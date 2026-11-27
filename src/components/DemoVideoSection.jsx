@@ -199,7 +199,12 @@ export default function DemoVideoSection() {
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      videoContainerRef.current?.requestFullscreen?.();
+      const req = videoContainerRef.current?.requestFullscreen?.();
+      if (req && typeof req.then === 'function') {
+        req.then(() => {
+          videoContainerRef.current?.focus({ preventScroll: true });
+        }).catch(() => {});
+      }
       setIsFullscreen(true);
     } else {
       document.exitFullscreen?.();
@@ -207,7 +212,19 @@ export default function DemoVideoSection() {
     }
   };
 
-  // Keyboard shortcut: Spacebar Play / Pause toggle with input safety guards
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      if (active) {
+        videoContainerRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  // Keyboard shortcut: Spacebar Play / Pause toggle (works in normal & fullscreen mode)
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.code !== 'Space' && e.key !== ' ') return;
@@ -226,14 +243,15 @@ export default function DemoVideoSection() {
 
       if (isInput) return;
 
-      // Prevent window scroll on Space press
+      // Prevent page scroll and prevent focused player buttons (e.g. fullscreen toggle) from re-triggering
       e.preventDefault();
+      e.stopPropagation();
       togglePlay();
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isPlaying, videoError]);
 
@@ -338,7 +356,8 @@ export default function DemoVideoSection() {
           <div className="lg:col-span-8">
             <div
               ref={videoContainerRef}
-              className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 shadow-md border border-slate-800 flex items-center justify-center select-none"
+              tabIndex={-1}
+              className="relative w-full aspect-video rounded-xl overflow-hidden bg-slate-950 shadow-md border border-slate-800 flex items-center justify-center select-none outline-none"
             >
               {/* Native HTML5 Video Element */}
               <video
