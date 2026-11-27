@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiUrl } from '../../config/api';
 import {
   Cpu,
   Database,
@@ -99,7 +100,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
     setConnectionResult(null);
     const start = Date.now();
     try {
-      const res = await fetch('/api/health');
+      const res = await fetch(apiUrl('/api/health'));
       const data = await res.json();
       const latency = Date.now() - start;
       setTestingConnection(false);

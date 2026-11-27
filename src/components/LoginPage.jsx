@@ -180,14 +180,14 @@ export default function LoginPage({ onNavigate, notice }) {
 
   return (
     <div
-      className={`min-h-screen w-full relative flex items-center justify-center p-3 sm:p-5 lg:p-6 overflow-y-auto font-sans antialiased transition-colors duration-300 selection:bg-emerald-100 selection:text-emerald-900 ${
+      className={`min-h-screen w-full relative flex flex-col items-center justify-center p-3 sm:p-5 lg:p-6 overflow-y-auto font-sans antialiased transition-colors duration-300 selection:bg-emerald-100 selection:text-emerald-900 ${
         isDark
           ? 'bg-gradient-to-br from-[#080D1A] via-[#0B132B] to-[#040814] text-slate-100'
           : 'bg-gradient-to-br from-[#ECFDF5] via-[#F6FBF8] to-[#E6F7EE] text-slate-900'
       }`}
     >
       {/* Top Floating Controls: Back button, Language Selector & Dark/Light Mode Toggle */}
-      <div className="absolute top-3 sm:top-5 left-3 sm:left-6 right-3 sm:right-6 z-30 flex items-center justify-between pointer-events-auto">
+      <div className="relative z-30 w-full max-w-[1240px] mx-auto mb-4 lg:mb-0 lg:absolute lg:top-5 lg:left-6 lg:right-6 flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
         <button
           type="button"
           onClick={() => onNavigate ? onNavigate('/') : (window.location.pathname = '/')}
@@ -237,7 +237,7 @@ export default function LoginPage({ onNavigate, notice }) {
       </div>
 
       {/* 2. MAIN 2-COLUMN VIEWPORT-FITTING CONTAINER */}
-      <div className="relative z-10 w-full max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-center my-auto pt-10 sm:pt-6 lg:pt-0">
+      <div className="relative z-10 w-full max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-center my-auto pt-2 lg:pt-10">
         
         {/* ================= LEFT SIDE: BRANDING & CLINICAL INTEL ================= */}
         <div className="lg:col-span-6 space-y-3 sm:space-y-4">

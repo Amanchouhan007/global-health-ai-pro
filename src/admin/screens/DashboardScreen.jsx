@@ -200,65 +200,65 @@ export default function DashboardScreen({ navigateTo, showToast }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
 
             {/* Health Item 1: Model Connection */}
-            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between">
-              <div>
+            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'modelConnection', 'Model Connection')}</div>
                 <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{aiConfig.model}</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center gap-2">
+                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
                   <span>{t('admin', 'latencyLabel', 'Latency:')} <strong className="text-slate-900 dark:text-white">{aiConfig.latencyMs} ms</strong></span>
                   <span>•</span>
                   <span>{t('admin', 'providerLabel', 'Provider:')} <strong className="text-slate-900 dark:text-white">{aiConfig.provider}</strong></span>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
                 {t('admin', 'healthyBadge', 'Healthy')}
               </span>
             </div>
 
             {/* Health Item 2: Knowledge Retrieval */}
-            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between">
-              <div>
+            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'knowledgeRetrieval', 'Knowledge Retrieval')}</div>
                 <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t('admin', 'vectorHybridIndex', 'Vector Hybrid Index')}</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center gap-2">
+                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
                   <span>{t('admin', 'simThreshold', 'Sim. Threshold:')} <strong className="text-slate-900 dark:text-white">{aiConfig.retrievalSettings.similarityThreshold}</strong></span>
                   <span>•</span>
                   <span>{t('admin', 'topK', 'Top-K:')} <strong className="text-slate-900 dark:text-white">{aiConfig.retrievalSettings.topKChunks}</strong></span>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
                 {t('admin', 'healthyBadge', 'Healthy')}
               </span>
             </div>
 
             {/* Health Item 3: Response Quality */}
-            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between">
-              <div>
+            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'responseQuality', 'Response Quality')}</div>
                 <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t('admin', 'evidenceGrounded', 'Evidence Grounded')}</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center gap-2">
+                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
                   <span>{t('admin', 'groundingLabel', 'Grounding:')} <strong className="text-emerald-600 dark:text-emerald-400">98.2%</strong></span>
                   <span>•</span>
                   <span>{t('admin', 'hallucinationLabel', 'Hallucination:')} <strong className="text-emerald-600 dark:text-emerald-400">&lt; 0.5%</strong></span>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
                 {t('admin', 'healthyBadge', 'Healthy')}
               </span>
             </div>
 
             {/* Health Item 4: Safety Filters */}
-            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between">
-              <div>
+            <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'safetyFilters', 'Safety Filters')}</div>
                 <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t('admin', 'clinicalRedFlagGuard', 'Clinical Red-Flag Guard')}</div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center gap-2">
+                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
                   <span>{t('admin', 'noDiagnosisEnforced', 'No Diagnosis: Enforced')}</span>
                   <span>•</span>
                   <span>{t('admin', 'emergencyActive', 'Emergency: Active')}</span>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-[#0D5C3A] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-[#0D5C3A] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
                 {t('admin', 'protectedBadge', 'Protected')}
               </span>
             </div>

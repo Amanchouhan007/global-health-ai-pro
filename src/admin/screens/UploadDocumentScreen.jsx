@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { apiUrl } from '../../config/api';
 import {
   UploadCloud,
   FileText,
@@ -170,7 +171,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 uploadFormData.append('category', formData.category);
                 uploadFormData.append('sourceType', formData.sourceType);
 
-                fetch('/api/documents/upload', {
+                fetch(apiUrl('/api/documents/upload'), {
                   method: 'POST',
                   body: uploadFormData,
                 })
