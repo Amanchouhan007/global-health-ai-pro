@@ -1,6 +1,66 @@
 import { useState, useEffect } from 'react';
+import { apiUrl } from '../../config/api';
+import { getRealAuthToken } from '../../context/RealAuthContext';
 
 const STORAGE_KEY = 'globalhealth_admin_data_v1';
+
+function getOptionalAuthHeaders(extra = {}) {
+  const token = getRealAuthToken() || sessionStorage.getItem('globalhealth_auth_token');
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
+}
+
+function deriveFileType(fileName, sourceType) {
+  const name = (fileName || '').trim();
+  const dotIdx = name.lastIndexOf('.');
+  if (dotIdx !== -1 && dotIdx < name.length - 1) {
+    return name.slice(dotIdx + 1).toUpperCase();
+  }
+  const src = (sourceType || '').toUpperCase();
+  if (src.includes('PDF')) return 'PDF';
+  if (src.includes('DOCX') || src.includes('WORD')) return 'DOCX';
+  if (src.includes('TXT')) return 'TXT';
+  return 'DOC';
+}
+
+function formatUploadDate(createdAt) {
+  if (!createdAt) return '—';
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return String(createdAt);
+  return d.toISOString().replace('T', ' ').substring(0, 16);
+}
+
+function mapBackendDocument(doc) {
+  const fileName = doc.file_name || doc.fileName || '';
+  const sourceType = doc.source_type || doc.sourceType || 'PDF Document';
+  const category = doc.category || 'General';
+  return {
+    id: doc.id,
+    title: doc.title || fileName || doc.id,
+    category,
+    sourceType,
+    fileType: deriveFileType(fileName, sourceType),
+    fileSize: doc.file_size || doc.fileSize || '—',
+    language: doc.language || 'English',
+    uploadDate: formatUploadDate(doc.created_at),
+    createdAt: doc.created_at || null,
+    status: doc.status || 'Pending Review',
+    approvalStatus: doc.approval_status || (doc.status === 'Successfully Indexed' ? 'approved' : 'pending_review'),
+    ingestionStatus: doc.ingestion_status || 'extracted',
+    ingestionError: doc.ingestion_error || null,
+    approvedBy: doc.approved_by || null,
+    approvedAt: doc.approved_at || null,
+    description: doc.description || `Indexed in backend clinical knowledge base (${sourceType}).`,
+    tags: Array.isArray(doc.tags) && doc.tags.length > 0
+      ? doc.tags
+      : [category, sourceType].filter(Boolean),
+    chunksCount: Number(doc.chunks_count ?? doc.chunksCount ?? 0),
+    vectorDimension: null,
+    extractedTextSample: doc.extracted_text_preview || doc.extractedTextSample || '',
+    originalFileName: fileName,
+    version: doc.version || '1.0',
+    author: doc.author || 'Admin Verified',
+  };
+}
 
 // Initial realistic healthcare documents
 const INITIAL_DOCUMENTS = [
@@ -292,18 +352,32 @@ const INITIAL_SETTINGS = {
   }
 };
 
-// Load or initialize state from localStorage
+// Load non-document admin state from localStorage; documents always come from backend API
 function getStoredData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      return {
+        users: parsed.users || INITIAL_USERS,
+        activities: parsed.activities || INITIAL_ACTIVITIES,
+        aiConfig: parsed.aiConfig || INITIAL_AI_CONFIG,
+        settings: parsed.settings || INITIAL_SETTINGS,
+        documents: [],
+        documentsLoading: true,
+        documentsError: null,
+        backendTelemetry: null,
+      };
     }
   } catch (e) {
     console.error('Error reading admin store from localStorage', e);
   }
   return {
-    documents: INITIAL_DOCUMENTS,
+    documents: [],
+    documentsLoading: true,
+    documentsError: null,
+    backendTelemetry: null,
+    feedback: [],
     users: INITIAL_USERS,
     activities: INITIAL_ACTIVITIES,
     aiConfig: INITIAL_AI_CONFIG,
@@ -313,31 +387,102 @@ function getStoredData() {
 
 function persistData(data) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    // Never persist documents in localStorage — backend API is the single source of truth
+    const { documents, documentsLoading, documentsError, backendTelemetry, feedback, ...nonDocData } = data;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nonDocData));
   } catch (e) {
-    console.warn('LocalStorage quota limit reached, saving metadata without heavy base64 strings', e);
-    try {
-      const sanitizedData = {
-        ...data,
-        documents: (data.documents || []).map(doc => {
-          const { fileDataUrl, ...rest } = doc;
-          return rest;
-        })
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizedData));
-    } catch (err2) {
-      console.error('Failed to persist admin store', err2);
-    }
+    console.error('Failed to persist admin store', e);
   }
 }
 
 // Global state container with listeners
 let globalStore = getStoredData();
 const listeners = new Set();
+let hasFetchedDocuments = false;
+let documentsFetchPromise = null;
 
-function emitChange() {
-  persistData(globalStore);
+function emitChange(shouldPersist = true) {
+  if (shouldPersist) {
+    persistData(globalStore);
+  }
   listeners.forEach(listener => listener(globalStore));
+}
+
+async function fetchDocumentsFromBackend() {
+  if (documentsFetchPromise) {
+    return documentsFetchPromise;
+  }
+
+  globalStore = {
+    ...globalStore,
+    documentsLoading: true,
+    documentsError: null,
+  };
+  emitChange(false);
+
+  documentsFetchPromise = (async () => {
+    try {
+      const [res, telRes, usersRes, cfgRes, settingsRes, actRes, fbRes] = await Promise.all([
+        fetch(apiUrl('/api/documents'), { headers: getOptionalAuthHeaders() }),
+        fetch(apiUrl('/api/config/telemetry'), { headers: getOptionalAuthHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/users'), { headers: getOptionalAuthHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/config'), { headers: getOptionalAuthHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/settings'), { headers: getOptionalAuthHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/activities'), { headers: getOptionalAuthHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/feedback'), { headers: getOptionalAuthHeaders() }).catch(() => null),
+      ]);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !Array.isArray(data.documents)) {
+        throw new Error(data?.error || `Failed to load documents (${res.status})`);
+      }
+
+      const telData = telRes && telRes.ok ? await telRes.json().catch(() => null) : null;
+      const usersData = usersRes && usersRes.ok ? await usersRes.json().catch(() => null) : null;
+      const cfgData = cfgRes && cfgRes.ok ? await cfgRes.json().catch(() => null) : null;
+      const settingsData = settingsRes && settingsRes.ok ? await settingsRes.json().catch(() => null) : null;
+      const actData = actRes && actRes.ok ? await actRes.json().catch(() => null) : null;
+      const fbData = fbRes && fbRes.ok ? await fbRes.json().catch(() => null) : null;
+
+      hasFetchedDocuments = true;
+      globalStore = {
+        ...globalStore,
+        documents: data.documents.map(mapBackendDocument),
+        backendTelemetry: telData?.success ? telData.telemetry : globalStore.backendTelemetry,
+        feedback: fbData?.success && Array.isArray(fbData.feedback) ? fbData.feedback : globalStore.feedback,
+        users: usersData?.success && Array.isArray(usersData.users) ? usersData.users : globalStore.users,
+        aiConfig: cfgData?.success && cfgData.config
+          ? {
+              ...globalStore.aiConfig,
+              model: cfgData.config.model || globalStore.aiConfig.model,
+              temperature: cfgData.config.temperature !== undefined ? parseFloat(cfgData.config.temperature) : globalStore.aiConfig.temperature,
+              maxTokens: cfgData.config.max_tokens || globalStore.aiConfig.maxTokens,
+              systemPrompt: cfgData.config.system_prompt_chat || globalStore.aiConfig.systemPrompt,
+            }
+          : globalStore.aiConfig,
+        settings: settingsData?.success && settingsData.settings ? settingsData.settings : globalStore.settings,
+        activities: actData?.success && Array.isArray(actData.activities) && actData.activities.length > 0
+          ? actData.activities
+          : globalStore.activities,
+        documentsLoading: false,
+        documentsError: null,
+      };
+      emitChange(false);
+      return { ok: true, count: globalStore.documents.length };
+    } catch (err) {
+      hasFetchedDocuments = true;
+      globalStore = {
+        ...globalStore,
+        documentsLoading: false,
+        documentsError: err?.message || 'Unable to connect to backend document API.',
+      };
+      emitChange(false);
+      return { ok: false, error: globalStore.documentsError };
+    } finally {
+      documentsFetchPromise = null;
+    }
+  })();
+
+  return documentsFetchPromise;
 }
 
 export function useAdminStore() {
@@ -346,6 +491,9 @@ export function useAdminStore() {
   useEffect(() => {
     const handler = (newStore) => setStore({ ...newStore });
     listeners.add(handler);
+    if (!hasFetchedDocuments && !documentsFetchPromise) {
+      fetchDocumentsFromBackend();
+    }
     return () => listeners.delete(handler);
   }, []);
 
@@ -368,12 +516,10 @@ export function useAdminStore() {
     ? Math.round((successfullyIndexedDocs / totalDocuments) * 100) 
     : 0;
 
-  // AI Readiness (Dynamically calculated, not a hardcoded 100%)
-  // Factors: connection status (25 pts), safety rules enabled (25 pts), indexed docs ratio (50 pts)
-  const connectionPoints = store.aiConfig.connectionStatus === 'Healthy' ? 25 : 10;
-  const safetyPoints = Object.values(store.aiConfig.safetyInstructions).filter(v => v === true).length * 5;
-  const docsPoints = Math.round((successfullyIndexedDocs / Math.max(1, totalDocuments)) * 50);
-  const aiReadinessScore = Math.min(99.4, (connectionPoints + safetyPoints + docsPoints) * 0.98).toFixed(1);
+  // AI Readiness (measured from real approved / total documents ratio)
+  const aiReadinessScore = totalDocuments > 0
+    ? ((approvedDocuments / totalDocuments) * 100).toFixed(1)
+    : '0.0';
 
   // Content Distribution calculation for donut chart
   const categoryCounts = {
@@ -391,26 +537,38 @@ export function useAdminStore() {
   });
 
   // Actions
-  const addDocument = (newDoc) => {
-    const docWithId = {
-      ...newDoc,
-      id: 'doc-' + Date.now().toString(36),
-      uploadDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      status: 'Successfully Indexed',
-      chunksCount: Math.floor(Math.random() * 80) + 40,
-      vectorDimension: 1536,
-      version: '1.0'
-    };
+  const refreshDocuments = async () => {
+    return fetchDocumentsFromBackend();
+  };
+
+  const uploadDocument = async ({ file, title, category, sourceType }) => {
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', file);
+    uploadFormData.append('title', title);
+    uploadFormData.append('category', category);
+    uploadFormData.append('sourceType', sourceType);
+
+    const res = await fetch(apiUrl('/api/documents/upload'), {
+      method: 'POST',
+      headers: getOptionalAuthHeaders(),
+      body: uploadFormData,
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok || !result?.success || !result?.document) {
+      throw new Error(result?.error || `Document upload failed (${res.status})`);
+    }
+
+    await fetchDocumentsFromBackend();
+
     globalStore = {
       ...globalStore,
-      documents: [docWithId, ...globalStore.documents],
       activities: [
         {
           id: 'act-' + Date.now(),
           action: 'Document Uploaded & Indexed',
-          target: docWithId.title,
-          category: docWithId.category,
-          timestamp: docWithId.uploadDate,
+          target: result.document.title || title,
+          category: result.document.category || category,
+          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
           status: 'Completed',
           user: store.settings.profile.name
         },
@@ -418,66 +576,145 @@ export function useAdminStore() {
       ]
     };
     emitChange();
+    return mapBackendDocument(result.document);
+  };
+
+  const addDocument = (newDoc) => {
+    // Retained only for non-persistent local UI fallback if needed; primary flow uses uploadDocument()
+    const docWithId = {
+      ...newDoc,
+      id: newDoc.id || ('doc-' + Date.now().toString(36)),
+      uploadDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      status: newDoc.status || 'Successfully Indexed',
+    };
     return docWithId;
   };
 
-  const updateDocument = (id, updates) => {
-    globalStore = {
-      ...globalStore,
-      documents: globalStore.documents.map(d => d.id === id ? { ...d, ...updates } : d)
-    };
-    emitChange();
-  };
-
-  const deleteDocument = (id) => {
-    const docToDelete = globalStore.documents.find(d => d.id === id);
-    globalStore = {
-      ...globalStore,
-      documents: globalStore.documents.filter(d => d.id !== id),
-      activities: [
-        {
-          id: 'act-' + Date.now(),
-          action: 'Document Deleted',
-          target: docToDelete ? docToDelete.title : id,
-          category: docToDelete ? docToDelete.category : 'Library',
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          status: 'Removed',
-          user: store.settings.profile.name
-        },
-        ...globalStore.activities
-      ]
-    };
-    emitChange();
-  };
-
-  const reindexDocument = (id) => {
-    const doc = globalStore.documents.find(d => d.id === id);
-    if (doc) {
-      updateDocument(id, {
-        status: 'Successfully Indexed',
-        chunksCount: Math.floor(Math.random() * 90) + 50
+  const updateDocument = async (id, updates) => {
+    try {
+      const res = await fetch(apiUrl(`/api/documents/${encodeURIComponent(id)}`), {
+        method: 'PATCH',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          title: updates.title,
+          category: updates.category,
+          sourceType: updates.sourceType,
+        }),
       });
-      addActivity({
-        action: 'Document Reindexed',
-        target: doc.title,
-        category: doc.category,
-        status: 'Completed'
-      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { ok: false, error: data?.error || `Update failed (${res.status})` };
+      }
+      await fetchDocumentsFromBackend();
+      return { ok: true, document: data.document };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Failed to update document.' };
     }
   };
 
-  const reindexAll = () => {
+  const updateApprovalStatus = async (id, approvalStatus, reason = null) => {
+    try {
+      const res = await fetch(apiUrl(`/api/documents/${encodeURIComponent(id)}/approval`), {
+        method: 'PATCH',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ approval_status: approvalStatus, reason }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { ok: false, error: data?.error || `Approval update failed (${res.status})` };
+      }
+      await fetchDocumentsFromBackend();
+      globalStore = {
+        ...globalStore,
+        activities: [
+          {
+            id: 'act-' + Date.now(),
+            action: `Document ${approvalStatus}`,
+            target: data.document?.title || id,
+            category: 'Approval',
+            timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
+            status: 'Completed',
+            user: store.settings.profile.name
+          },
+          ...globalStore.activities
+        ]
+      };
+      emitChange();
+      return { ok: true, document: data.document };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Failed to update approval status.' };
+    }
+  };
+
+  const deleteDocument = async (id) => {
+    const docToDelete = globalStore.documents.find(d => d.id === id);
+    try {
+      const res = await fetch(apiUrl(`/api/documents/${encodeURIComponent(id)}`), {
+        method: 'DELETE',
+        headers: getOptionalAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = res.status === 404
+          ? 'Backend API does not support deleting documents yet (DELETE /api/documents/:id returned 404).'
+          : (data?.error || `Delete failed (${res.status})`);
+        return { ok: false, error: msg };
+      }
+
+      await fetchDocumentsFromBackend();
+      globalStore = {
+        ...globalStore,
+        activities: [
+          {
+            id: 'act-' + Date.now(),
+            action: 'Document Deleted',
+            target: docToDelete ? docToDelete.title : id,
+            category: docToDelete ? docToDelete.category : 'Library',
+            timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
+            status: 'Removed',
+            user: store.settings.profile.name
+          },
+          ...globalStore.activities
+        ]
+      };
+      emitChange();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Failed to delete document from backend.' };
+    }
+  };
+
+  const reindexDocument = async (id) => {
+    try {
+      const res = await fetch(apiUrl(`/api/documents/${encodeURIComponent(id)}/reindex`), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ allowApprovedOverwrite: true }),
+      });
+      if (res.ok) {
+        await fetchDocumentsFromBackend();
+        return { ok: true };
+      }
+      await fetchDocumentsFromBackend();
+      return {
+        ok: false,
+        synced: true,
+        error: 'Synced latest status from backend; server-side reindex endpoint is not available.'
+      };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Failed to sync document status from backend.' };
+    }
+  };
+
+  const reindexAll = async () => {
+    await fetchDocumentsFromBackend();
     globalStore = {
       ...globalStore,
-      documents: globalStore.documents.map(d => ({
-        ...d,
-        status: 'Successfully Indexed'
-      })),
       activities: [
         {
           id: 'act-' + Date.now(),
-          action: 'Full Knowledge Base Reindexed',
-          target: `All ${globalStore.documents.length} documents updated`,
+          action: 'Knowledge Base Synced',
+          target: `Synced ${globalStore.documents.length} documents from backend`,
           category: 'AI Management',
           timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
           status: 'Completed',
@@ -489,59 +726,102 @@ export function useAdminStore() {
     emitChange();
   };
 
-  const updateAIConfig = (newConfig) => {
+  const updateAIConfig = async (newConfig) => {
+    const merged = { ...globalStore.aiConfig, ...newConfig };
     globalStore = {
       ...globalStore,
-      aiConfig: {
-        ...globalStore.aiConfig,
-        ...newConfig
-      },
-      activities: [
-        {
-          id: 'act-' + Date.now(),
-          action: 'AI Model Configuration Updated',
-          target: `${newConfig.model || globalStore.aiConfig.model} settings saved`,
-          category: 'AI Management',
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          status: 'Applied',
-          user: store.settings.profile.name
-        },
-        ...globalStore.activities
-      ]
+      aiConfig: merged,
     };
     emitChange();
+    try {
+      await fetch(apiUrl('/api/config'), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          model: merged.model,
+          temperature: merged.temperature,
+          max_tokens: merged.maxTokens,
+          system_prompt_chat: merged.systemPrompt,
+        }),
+      });
+      await addActivity({
+        action: 'AI Model Configuration Updated',
+        target: `${merged.model} settings saved`,
+        category: 'AI Management',
+        status: 'Applied',
+      });
+    } catch {
+      // Ignore if backend unreachable
+    }
   };
 
-  const updateRetrievalSettings = (newSettings) => {
-    globalStore = {
-      ...globalStore,
-      aiConfig: {
-        ...globalStore.aiConfig,
-        retrievalSettings: {
-          ...globalStore.aiConfig.retrievalSettings,
-          ...newSettings
-        }
+  const updateRetrievalSettings = async (newSettings) => {
+    const nextAiConfig = {
+      ...globalStore.aiConfig,
+      retrievalSettings: {
+        ...globalStore.aiConfig.retrievalSettings,
+        ...newSettings
       }
     };
+    globalStore = { ...globalStore, aiConfig: nextAiConfig };
     emitChange();
+    try {
+      await fetch(apiUrl('/api/settings'), {
+        method: 'PUT',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ settings: { ...globalStore.settings, retrievalSettings: nextAiConfig.retrievalSettings } }),
+      });
+    } catch {
+      // Ignore if backend unreachable
+    }
   };
 
-  const updateSafetyInstructions = (newInstructions) => {
-    globalStore = {
-      ...globalStore,
-      aiConfig: {
-        ...globalStore.aiConfig,
-        safetyInstructions: {
-          ...globalStore.aiConfig.safetyInstructions,
-          ...newInstructions
-        }
+  const updateSafetyInstructions = async (newInstructions) => {
+    const nextAiConfig = {
+      ...globalStore.aiConfig,
+      safetyInstructions: {
+        ...globalStore.aiConfig.safetyInstructions,
+        ...newInstructions
       }
     };
+    globalStore = { ...globalStore, aiConfig: nextAiConfig };
     emitChange();
+    try {
+      await fetch(apiUrl('/api/settings'), {
+        method: 'PUT',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ settings: { ...globalStore.settings, safetyInstructions: nextAiConfig.safetyInstructions } }),
+      });
+    } catch {
+      // Ignore if backend unreachable
+    }
   };
 
-  const addUser = (userData) => {
-    const newUser = {
+  const updateFeedbackStatus = async (id, status, adminNotes = null) => {
+    try {
+      const res = await fetch(apiUrl(`/api/feedback/${encodeURIComponent(id)}`), {
+        method: 'PATCH',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status, admin_notes: adminNotes }),
+      });
+      if (res.ok) {
+        globalStore = {
+          ...globalStore,
+          feedback: (globalStore.feedback || []).map((f) =>
+            f.id === id ? { ...f, status, admin_notes: adminNotes ?? f.admin_notes } : f
+          ),
+        };
+        emitChange(false);
+        return { ok: true };
+      }
+      return { ok: false };
+    } catch {
+      return { ok: false };
+    }
+  };
+
+  const addUser = async (userData) => {
+    const fallbackUser = {
       ...userData,
       id: 'usr-' + Date.now().toString(36),
       registeredDate: new Date().toISOString().substring(0, 10),
@@ -549,14 +829,35 @@ export function useAdminStore() {
       status: 'Active',
       avatar: (userData.name || 'User').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
     };
+
+    let createdUser = fallbackUser;
+    try {
+      const res = await fetch(apiUrl('/api/users'), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          name: userData.name,
+          email: userData.email,
+          role: userData.role,
+          password: userData.password || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success && data.user) {
+        createdUser = data.user;
+      }
+    } catch {
+      // Offline/localStorage fallback preserved
+    }
+
     globalStore = {
       ...globalStore,
-      users: [newUser, ...globalStore.users],
+      users: [createdUser, ...globalStore.users.filter(u => u.email !== createdUser.email)],
       activities: [
         {
           id: 'act-' + Date.now(),
           action: 'User Added',
-          target: `${newUser.name} (${newUser.email}) [${newUser.role}]`,
+          target: `${createdUser.name} (${createdUser.email}) [${createdUser.role}]`,
           category: 'User Management',
           timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
           status: 'Active',
@@ -566,18 +867,27 @@ export function useAdminStore() {
       ]
     };
     emitChange();
-    return newUser;
+    return createdUser;
   };
 
-  const updateUser = (id, updates) => {
+  const updateUser = async (id, updates) => {
     globalStore = {
       ...globalStore,
       users: globalStore.users.map(u => u.id === id ? { ...u, ...updates } : u)
     };
     emitChange();
+    try {
+      await fetch(apiUrl(`/api/users/${encodeURIComponent(id)}`), {
+        method: 'PATCH',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(updates),
+      });
+    } catch {
+      // Ignore if backend unreachable
+    }
   };
 
-  const deleteUser = (id) => {
+  const deleteUser = async (id) => {
     const userToDelete = globalStore.users.find(u => u.id === id);
     globalStore = {
       ...globalStore,
@@ -596,6 +906,14 @@ export function useAdminStore() {
       ]
     };
     emitChange();
+    try {
+      await fetch(apiUrl(`/api/users/${encodeURIComponent(id)}`), {
+        method: 'DELETE',
+        headers: getOptionalAuthHeaders(),
+      });
+    } catch {
+      // Ignore if backend unreachable
+    }
   };
 
   const toggleUserStatus = (id) => {
@@ -605,32 +923,45 @@ export function useAdminStore() {
     updateUser(id, { status: newStatus });
   };
 
-  const resetUserPassword = (id, newPassword) => {
+  const resetUserPassword = async (id, newPassword) => {
     const targetUser = globalStore.users.find(u => u.id === id);
     if (!targetUser) return;
-    addActivity({
+    if (newPassword && String(newPassword).trim().length >= 6) {
+      await updateUser(id, { password: String(newPassword).trim() });
+    }
+    await addActivity({
       action: 'Password Reset',
-      target: `Security token sent to ${targetUser.email}`,
+      target: `Security update applied for ${targetUser.email}`,
       category: 'User Management',
       status: 'Secured'
     });
   };
 
-  const updateSettings = (section, updates) => {
-    globalStore = {
-      ...globalStore,
-      settings: {
-        ...globalStore.settings,
-        [section]: {
-          ...globalStore.settings[section],
-          ...updates
-        }
+  const updateSettings = async (section, updates) => {
+    const nextSettings = {
+      ...globalStore.settings,
+      [section]: {
+        ...globalStore.settings[section],
+        ...updates
       }
     };
+    globalStore = {
+      ...globalStore,
+      settings: nextSettings
+    };
     emitChange();
+    try {
+      await fetch(apiUrl('/api/settings'), {
+        method: 'PUT',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ settings: nextSettings }),
+      });
+    } catch {
+      // Ignore if backend unreachable
+    }
   };
 
-  const addActivity = (act) => {
+  const addActivity = async (act) => {
     const newAct = {
       id: 'act-' + Date.now(),
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
@@ -642,17 +973,27 @@ export function useAdminStore() {
       activities: [newAct, ...globalStore.activities]
     };
     emitChange();
+    try {
+      await fetch(apiUrl('/api/activities'), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(newAct),
+      });
+    } catch {
+      // Ignore if backend unreachable
+    }
   };
 
   const resetToDefaultDemo = () => {
     globalStore = {
-      documents: INITIAL_DOCUMENTS,
+      ...globalStore,
       users: INITIAL_USERS,
       activities: INITIAL_ACTIVITIES,
       aiConfig: INITIAL_AI_CONFIG,
       settings: INITIAL_SETTINGS
     };
     emitChange();
+    fetchDocumentsFromBackend();
   };
 
   // Real Simulated RAG for AI Playground
@@ -729,8 +1070,32 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
     };
   };
 
+  const fetchDocumentChunks = async (docId) => {
+    try {
+      const res = await fetch(apiUrl(`/api/documents/${encodeURIComponent(docId)}/chunks`), {
+        headers: getOptionalAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { available: false, chunks: [], cards: [], error: data?.error || `HTTP ${res.status}` };
+      }
+      return {
+        available: Boolean(data.available),
+        chunks: data.chunks || [],
+        cards: data.cards || [],
+        error: data.error || null,
+      };
+    } catch (err) {
+      return { available: false, chunks: [], cards: [], error: err?.message || 'Failed to load chunks.' };
+    }
+  };
+
   return {
     documents: store.documents,
+    documentsLoading: store.documentsLoading,
+    documentsError: store.documentsError,
+    backendTelemetry: store.backendTelemetry,
+    feedback: store.feedback || [],
     users: store.users,
     activities: store.activities,
     aiConfig: store.aiConfig,
@@ -746,6 +1111,10 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
     categoryCounts,
 
     // CRUD operations
+    refreshDocuments,
+    fetchDocumentChunks,
+    uploadDocument,
+    updateApprovalStatus,
     addDocument,
     updateDocument,
     deleteDocument,
@@ -760,6 +1129,7 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
     toggleUserStatus,
     resetUserPassword,
     updateSettings,
+    updateFeedbackStatus,
     addActivity,
     resetToDefaultDemo,
     runPlaygroundQuery

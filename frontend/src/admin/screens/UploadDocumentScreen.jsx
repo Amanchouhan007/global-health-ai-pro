@@ -21,7 +21,7 @@ import { useAdminStore } from '../store/adminStore';
 import { useLanguage } from '../../context/LanguageContext';
 
 export default function UploadDocumentScreen({ navigateTo, showToast }) {
-  const { addDocument, documents, settings } = useAdminStore();
+  const { uploadDocument, documents, settings } = useAdminStore();
   const { t } = useLanguage();
 
   const [files, setFiles] = useState([]);
@@ -102,7 +102,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
     setFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleStartPipeline = () => {
+  const handleStartPipeline = async () => {
     if (files.length === 0) {
       alert('Please select at least one document to upload.');
       return;
@@ -112,99 +112,35 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
       return;
     }
 
-    // Step 1: Validating & Uploading
-    setPipelineState({ step: 'validating', progress: 15 });
+    const file = files[0];
+    setPipelineState({ step: 'validating', progress: 20 });
 
-    setTimeout(() => {
-      // Step 2: Text Extraction & OCR
-      setPipelineState({ step: 'extracting', progress: 45 });
+    try {
+      setPipelineState({ step: 'extracting', progress: 50 });
 
-      setTimeout(() => {
-        // Step 3: Text Chunking & Metadata Processing
-        setPipelineState({ step: 'chunking', progress: 70 });
+      const uploadedDoc = await uploadDocument({
+        file,
+        title: formData.title.trim(),
+        category: formData.category,
+        sourceType: formData.sourceType,
+      });
 
-        setTimeout(() => {
-          // Step 4: Embedding Generation & Indexing
-          setPipelineState({ step: 'indexing', progress: 90 });
+      setPipelineState({ step: 'indexing', progress: 90 });
 
-          setTimeout(() => {
-            // Completed!
-            const file = files[0];
-            const ext = file.name.split('.').pop().toUpperCase();
-            const tagArray = formData.tags.split(',').map(t => t.trim()).filter(Boolean);
+      const fileBlobUrl = URL.createObjectURL(file);
+      window.__GLOBAL_HEALTH_FILE_CACHE__ = window.__GLOBAL_HEALTH_FILE_CACHE__ || {};
+      window.__GLOBAL_HEALTH_FILE_CACHE__[uploadedDoc.id] = {
+        file,
+        url: fileBlobUrl,
+        name: file.name
+      };
 
-            // Create real Object URL for viewing the original PDF/File
-            const fileBlobUrl = URL.createObjectURL(file);
-            window.__GLOBAL_HEALTH_FILE_CACHE__ = window.__GLOBAL_HEALTH_FILE_CACHE__ || {};
-
-            const finalizeDocCreation = (dataUrl = null) => {
-              const newDoc = addDocument({
-                title: formData.title,
-                category: formData.category,
-                sourceType: formData.sourceType,
-                fileType: ext,
-                fileSize: (file.size / (1024 * 1024)).toFixed(1) + ' MB',
-                language: formData.language,
-                description: formData.description || 'Clinical knowledge source uploaded and verified by Administrator.',
-                tags: tagArray.length > 0 ? tagArray : ['Clinical Knowledge'],
-                extractedTextSample: `Extracted from ${file.name}: Comprehensive guidelines detailing evidence-based practices, clinical recommendations, and patient safety criteria under ${formData.category}. Indexed for high-precision retrieval.`,
-                fileUrl: fileBlobUrl,
-                fileDataUrl: dataUrl,
-                originalFileName: file.name
-              });
-
-              window.__GLOBAL_HEALTH_FILE_CACHE__[newDoc.id] = {
-                file,
-                url: fileBlobUrl,
-                dataUrl: dataUrl,
-                name: file.name
-              };
-
-              setPipelineState({ step: 'completed', progress: 100, docId: newDoc.id });
-              showToast('Document successfully processed and indexed into AI Knowledge Base!');
-
-              // Persist document to global_db backend and extract text via pdf-parse
-              try {
-                const uploadFormData = new FormData();
-                uploadFormData.append('file', file);
-                uploadFormData.append('title', formData.title);
-                uploadFormData.append('category', formData.category);
-                uploadFormData.append('sourceType', formData.sourceType);
-
-                fetch(apiUrl('/api/documents/upload'), {
-                  method: 'POST',
-                  body: uploadFormData,
-                })
-                  .then((res) => res.json())
-                  .then((result) => {
-                    if (result.success && result.document) {
-                      console.log('[Backend Indexing] Successfully stored in global_db:', result.document);
-                    }
-                  })
-                  .catch((err) => {
-                    console.warn('[Backend Indexing] Backend server offline or upload skipped:', err.message);
-                  });
-              } catch (apiErr) {
-                console.warn('[Backend Indexing] API upload error:', apiErr);
-              }
-            };
-
-            if (file.size < 3.5 * 1024 * 1024) {
-              const reader = new FileReader();
-              reader.onload = (e) => {
-                finalizeDocCreation(e.target.result);
-              };
-              reader.onerror = () => {
-                finalizeDocCreation(null);
-              };
-              reader.readAsDataURL(file);
-            } else {
-              finalizeDocCreation(null);
-            }
-          }, 700);
-        }, 700);
-      }, 700);
-    }, 700);
+      setPipelineState({ step: 'completed', progress: 100, docId: uploadedDoc.id });
+      if (showToast) showToast('Document successfully uploaded and indexed in backend database!');
+    } catch (err) {
+      setPipelineState({ step: 'failed', progress: 0, error: err?.message || 'Upload failed.' });
+      if (showToast) showToast(err?.message || 'Failed to upload document to backend.');
+    }
   };
 
   const resetForm = () => {
@@ -524,6 +460,18 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                       className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-white border border-emerald-200/80 text-slate-900 font-bold text-xs hover:bg-slate-50 transition-colors cursor-pointer text-center"
                     >
                       Upload Another Document
+                    </button>
+                  </div>
+                )}
+
+                {pipelineState.step === 'failed' && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center justify-between gap-3">
+                    <span>{pipelineState.error || 'Upload failed. Please check backend connection and try again.'}</span>
+                    <button
+                      onClick={() => setPipelineState(null)}
+                      className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 cursor-pointer shrink-0"
+                    >
+                      Try Again
                     </button>
                   </div>
                 )}

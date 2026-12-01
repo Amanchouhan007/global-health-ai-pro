@@ -1,9 +1,31 @@
 import express from 'express';
 import { callOpenAI } from '../services/openaiService.js';
-import { getContextForQuery, faqs } from '../services/documentStore.js';
+import { retrieveGroundedContext } from '../services/documentStore.js';
+import { extractConversationState, buildConversationGuidancePrompt } from '../services/conversationState.js';
 import { pool } from '../config/db.js';
 
 const router = express.Router();
+
+const MAX_MESSAGE_CHARS = 2000;
+const CHAT_RATE_WINDOW_MS = 60 * 1000;
+const CHAT_RATE_MAX = 30;
+const chatRateBuckets = new Map();
+
+function checkChatRateLimit(ip) {
+  const key = String(ip || 'unknown');
+  const now = Date.now();
+  const entry = chatRateBuckets.get(key);
+  if (!entry || now - entry.windowStart >= CHAT_RATE_WINDOW_MS) {
+    chatRateBuckets.set(key, { count: 1, windowStart: now });
+    return { allowed: true, retryAfter: 0 };
+  }
+  if (entry.count >= CHAT_RATE_MAX) {
+    const retryAfter = Math.max(1, Math.ceil((CHAT_RATE_WINDOW_MS - (now - entry.windowStart)) / 1000));
+    return { allowed: false, retryAfter };
+  }
+  entry.count += 1;
+  return { allowed: true, retryAfter: 0 };
+}
 
 const EMERGENCY_TRIGGERS = [
   'crushing chest pain',
@@ -70,10 +92,22 @@ Rules for JSON:
  */
 router.post('/chat', async (req, res) => {
   try {
+    const rl = checkChatRateLimit(req.ip);
+    if (!rl.allowed) {
+      res.set('Retry-After', String(rl.retryAfter));
+      return res.status(429).json({
+        success: false,
+        error: 'Too many chat requests. Please wait a moment before sending another message.',
+      });
+    }
+
     const { message, history = [], documentId = null, category = 'General', userId = null, language = 'EN' } = req.body;
 
     if (!message || typeof message !== 'string' || !message.trim()) {
       return res.status(400).json({ error: 'Field "message" is required and cannot be empty.' });
+    }
+    if (message.trim().length > MAX_MESSAGE_CHARS) {
+      return res.status(400).json({ error: `Field "message" exceeds ${MAX_MESSAGE_CHARS} characters.` });
     }
 
     const trimmedMsg = message.trim();
@@ -83,40 +117,62 @@ router.post('/chat', async (req, res) => {
     const safeHistory = Array.isArray(history)
       ? history.slice(-6).map(h => ({
         role: h.role === 'assistant' || h.role === 'model' || h.sender === 'ai' ? 'assistant' : 'user',
-        content: h.content || h.text || h.message || '',
+        content: String(h.content || h.text || h.message || '').slice(0, 1000),
       })).filter(h => h.content)
       : [];
 
-    // 1. Retrieve document context from memory/database
+    const conversationState = extractConversationState(trimmedMsg, safeHistory);
+
+    // 1. Retrieve ONLY approved, extracted, relevant chunks from database (no legacy FAQ bypass)
     const searchQuery = (safeHistory.length > 0 && trimmedMsg.split(/\s+/).length <= 5)
       ? `${safeHistory[safeHistory.length - 1].content} ${trimmedMsg}`
       : trimmedMsg;
-    let documentContext = getContextForQuery(searchQuery, documentId) || '';
+    const retrieval = await retrieveGroundedContext(searchQuery, { documentId, topK: 5, language });
+    const documentContext = retrieval.contextText || '';
 
-    // 2. Detect mentioned topics/countries to append relevant .md FAQ (Exact user code pattern)
+    // 2. If no approved relevant source is found and no emergency trigger, return honest insufficient-information response without asking LLM to guess
+    if (!documentContext && !isEmergency) {
+      const insufficientReply =
+        "I'm sorry, information about this topic is not available in our company-approved clinical documents right now. Please consult a qualified healthcare professional for personalized medical advice.";
+      return res.json({
+        success: true,
+        replyText: insufficientReply,
+        reply: insufficientReply,
+        sources: [],
+        sourceDetails: [],
+        metadata: {
+          answered_from_pdf: false,
+          confidence_score: 0,
+          topic: null,
+          urgency: 'GREEN',
+          name: null,
+          phone: null,
+          lead_score: 0,
+          appointment_requested: false,
+          appointment_date: null,
+          appointment_type: null,
+        },
+        extractedData: {
+          answered_from_pdf: false,
+          confidence_score: 0,
+          urgency: 'GREEN',
+        },
+        urgency: 'GREEN',
+        tokensUsed: 0,
+      });
+    }
+
     const langLabel = (!language || language.toUpperCase() === 'EN')
       ? 'English ONLY (Respond strictly in pure English. NEVER use Hinglish, Hindi, or any other language.)'
       : language;
-    let dynamicSystemPrompt = STRICT_DOCUMENT_SYSTEM_PROMPT + `\n\n[SELECTED UI LANGUAGE]: ${langLabel}`;
-    const allText = trimmedMsg.toLowerCase() + ' ' + safeHistory.map(c => (c.content || '').toLowerCase()).join(' ');
-    const mentionedTopics = [];
+    let dynamicSystemPrompt = STRICT_DOCUMENT_SYSTEM_PROMPT +
+      `\n\n[SELECTED UI LANGUAGE]: ${langLabel}\n\n${buildConversationGuidancePrompt(conversationState)}`;
 
-    for (const key of Object.keys(faqs)) {
-      if (allText.includes(key)) {
-        mentionedTopics.push(key);
-      }
+    if (documentContext) {
+      dynamicSystemPrompt += `\n\n[VERIFIED APPROVED DOCUMENT CONTEXT]\n${documentContext}\n`;
     }
-
-    if (mentionedTopics.length > 0) {
-      dynamicSystemPrompt += '\n\n[DETAILED FAQs FOR CONTEXT]\n';
-      for (const topic of mentionedTopics) {
-        if (faqs[topic]) {
-          dynamicSystemPrompt += `\n--- ${topic.toUpperCase()} FAQ ---\n${faqs[topic]}\n`;
-        }
-      }
-      dynamicSystemPrompt += '\nUse the detailed FAQ above to answer the user questions accurately.';
-    } else if (documentContext) {
-      dynamicSystemPrompt += `\n\n[VERIFIED DOCUMENT CONTEXT FROM DATABASE/PDFs]\n${documentContext}\n`;
+    if (retrieval.hasConflict) {
+      dynamicSystemPrompt += '\nCONFLICT DISCLOSURE RULE: Multiple approved sources matched with potentially differing guidance. Explicitly disclose the differing details and cite each source rather than silently choosing one.';
     }
 
     if (isEmergency) {
@@ -163,6 +219,14 @@ router.post('/chat', async (req, res) => {
       }
     }
 
+    // Validate that any CARD-XXX cited in cleanReply actually exists in retrieved sourceDetails
+    const validCardIds = new Set((retrieval.sourceDetails || []).map((s) => s.cardId).filter(Boolean));
+    const mentionedCards = cleanReply.match(/\bCARD-\d{3,4}\b/gi) || [];
+    const unverifiedCitations = mentionedCards.filter((cid) => !validCardIds.has(cid.toUpperCase()));
+    if (unverifiedCitations.length > 0) {
+      metadata.unverified_citations = Array.from(new Set(unverifiedCitations));
+    }
+
     // 6. If lead/appointment captured, save to global_db.chat_leads
     if (metadata.name || metadata.phone || metadata.appointment_requested) {
       try {
@@ -190,6 +254,8 @@ router.post('/chat', async (req, res) => {
       success: true,
       replyText: cleanReply,
       reply: cleanReply,
+      sources: retrieval.sources || [],
+      sourceDetails: retrieval.sourceDetails || [],
       metadata,
       extractedData: metadata,
       urgency: metadata.urgency || (isEmergency ? 'RED' : 'GREEN'),

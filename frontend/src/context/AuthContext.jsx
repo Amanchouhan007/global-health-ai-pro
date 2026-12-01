@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { googleAuthService } from '../services/googleAuth';
+import { apiUrl } from '../config/api';
 
 const AuthContext = createContext(null);
 
@@ -44,6 +45,34 @@ export function AuthProvider({ children }) {
       return { success: false, error: 'An account with this email already exists.' };
     }
 
+    // Try backend registration first
+    try {
+      const res = await fetch(apiUrl('/api/auth/register'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: cleanName, email: cleanEmail, password: cleanPass }),
+      });
+      if (res.status !== 404) {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.success) {
+          return { success: false, error: data?.error || 'Registration failed.' };
+        }
+        const authUser = data.user;
+        if (data.token) {
+          sessionStorage.setItem('globalhealth_auth_token', data.token);
+        }
+        setUser(authUser);
+        localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
+        return {
+          success: true,
+          redirect: authUser.role === 'admin' ? '/admin/dashboard' : '/user/dashboard',
+          user: authUser,
+        };
+      }
+    } catch {
+      // Fallback to localStorage if backend is offline
+    }
+
     const newUser = {
       name: cleanName,
       email: cleanEmail,
@@ -75,24 +104,34 @@ export function AuthProvider({ children }) {
     const cleanEmail = email.trim().toLowerCase();
     const cleanPass = password.trim();
 
-    // 1. Check Default Demo Credentials
-    if (role === 'admin') {
-      if (cleanEmail === 'admin@gmail.com' && cleanPass === '12345678') {
-        const authUser = { email: 'admin@gmail.com', name: 'Clinical Administrator', role: 'admin' };
-        setUser(authUser);
-        localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
-        return { success: true, redirect: '/admin/dashboard' };
+    // 1. Authenticate against Backend DB (app_users)
+    try {
+      const res = await fetch(apiUrl('/api/auth/login'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password: cleanPass, role }),
+      });
+      if (res.status !== 404) {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.success && data.user) {
+          const authUser = data.user;
+          if (data.token) {
+            sessionStorage.setItem('globalhealth_auth_token', data.token);
+          }
+          setUser(authUser);
+          localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
+          return {
+            success: true,
+            redirect: authUser.role === 'admin' ? '/admin/dashboard' : '/user/dashboard',
+          };
+        }
+        return { success: false, error: data?.error || 'Invalid credentials.' };
       }
-    } else {
-      if (cleanEmail === 'user@gmail.com' && cleanPass === '12345678') {
-        const authUser = { email: 'user@gmail.com', name: 'Patient / Family User', role: 'user' };
-        setUser(authUser);
-        localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
-        return { success: true, redirect: '/user/dashboard' };
-      }
+    } catch {
+      // Fallback to localStorage only if backend is unreachable
     }
 
-    // 2. Check Custom Registered Users
+    // 2. Check Custom Registered Users (offline fallback)
     const registeredUsers = getRegisteredUsers();
     const match = registeredUsers.find(
       u => u.email === cleanEmail && u.password === cleanPass
@@ -132,6 +171,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('globalhealth_auth');
+    sessionStorage.removeItem('globalhealth_auth_token');
   };
 
   return (

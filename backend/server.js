@@ -4,9 +4,14 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import { initializeDatabase } from './config/db.js';
+import { initializeDatabase, pool } from './config/db.js';
 import { loadDocumentsToMemory } from './services/documentStore.js';
 import { getAiCredentials } from './services/openaiService.js';
+import { requireAdminAccess } from './middleware/realAuthMiddleware.js';
+import realAuthRoutes from './routes/realAuthRoutes.js';
+import { authRouter, usersRouter, ensureAppUsersTable } from './routes/authUsersRoutes.js';
+import { feedbackRouter, settingsRouter, activitiesRouter, ensurePlatformTables } from './routes/platformRoutes.js';
+import { portalRouter, ensurePortalTables } from './routes/portalRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import configRoutes from './routes/configRoutes.js';
@@ -19,8 +24,24 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.set('trust proxy', 1);
+
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'https://globalhealthai.netlify.app')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -28,15 +49,30 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // API Routes
+app.use('/api/real-auth', realAuthRoutes);
+app.use('/api/auth', authRouter);
+app.use('/api/users', requireAdminAccess, usersRouter);
+app.use('/api/feedback', feedbackRouter);
+app.use('/api/settings', settingsRouter);
+app.use('/api/activities', activitiesRouter);
+app.use('/api/portal', portalRouter);
 app.use('/api', chatRoutes);
-app.use('/api/documents', documentRoutes);
-app.use('/api/config', configRoutes);
+app.use('/api/documents', requireAdminAccess, documentRoutes);
+app.use('/api/config', requireAdminAccess, configRoutes);
 
-// Health check endpoint
-app.get('/api/health', (req, res) => {
+// Health check endpoint (with real DB ping)
+app.get('/api/health', async (req, res) => {
   const creds = getAiCredentials();
-  res.json({
-    status: 'healthy',
+  let dbConnected = false;
+  try {
+    await pool.query('SELECT 1');
+    dbConnected = true;
+  } catch {
+    dbConnected = false;
+  }
+  return res.status(dbConnected ? 200 : 503).json({
+    status: dbConnected ? 'healthy' : 'degraded',
+    dbConnected,
     timestamp: new Date().toISOString(),
     service: 'Global Health AI Backend',
     database: process.env.DB_NAME || 'global_db',
@@ -49,6 +85,11 @@ app.get('/api/health', (req, res) => {
 async function startServer() {
   console.log('[Server] Connecting to database global_db...');
   await initializeDatabase();
+  await Promise.all([
+    ensureAppUsersTable(),
+    ensurePlatformTables(),
+    ensurePortalTables(),
+  ]);
   await loadDocumentsToMemory();
 
   const creds = getAiCredentials();

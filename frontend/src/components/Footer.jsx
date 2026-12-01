@@ -14,6 +14,19 @@ export default function Footer({ onOpenDisclaimer, onOpenAgeGate, onNavigate }) 
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (targetId === 'chat-assistant') {
+      const chatEl =
+        document.getElementById('chat-assistant') ||
+        document.getElementById('inline-category-chatboard') ||
+        document.getElementById('categories');
+      if (chatEl) {
+        chatEl.scrollIntoView({
+          behavior: 'smooth',
+          block: chatEl.id === 'inline-category-chatboard' ? 'center' : 'start',
+        });
+      }
+      return;
+    }
     const el = document.getElementById(targetId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });

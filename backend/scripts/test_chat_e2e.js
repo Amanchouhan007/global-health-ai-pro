@@ -25,7 +25,7 @@ async function runTest() {
   const testQuestion = 'What is the blood pressure threshold for hypertension pharmacological treatment according to WHO?';
   console.log(`\nUser Question: "${testQuestion}"`);
 
-  const context = getContextForQuery(testQuestion);
+  const context = await getContextForQuery(testQuestion);
   console.log(`Retrieved Context Length: ${context.length} characters`);
 
   const creds = getAiCredentials();

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MessageSquare, Star, Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { apiUrl } from '../config/api';
 
 export default function FeedbackCard() {
   const { t } = useLanguage();
@@ -12,7 +13,7 @@ export default function FeedbackCard() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -22,23 +23,22 @@ export default function FeedbackCard() {
     }
 
     setIsSubmitting(true);
-
-    // Save feedback to localStorage & notify
-    setTimeout(() => {
-      try {
-        const existing = JSON.parse(localStorage.getItem('healthorbit_patient_feedback') || '[]');
-        const newEntry = {
-          id: `fb-${Date.now()}`,
-          type: feedbackType,
+    try {
+      const res = await fetch(apiUrl('/api/feedback'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: feedbackType,
           rating,
           message: message.trim(),
-          email: email.trim() || 'Anonymous',
-          submittedAt: new Date().toISOString()
-        };
-        existing.push(newEntry);
-        localStorage.setItem('healthorbit_patient_feedback', JSON.stringify(existing));
-      } catch (err) {
-        console.error('Feedback save error:', err);
+          email: email.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        setErrorMsg(data?.error || 'Unable to submit feedback right now.');
+        setIsSubmitting(false);
+        return;
       }
 
       setIsSubmitting(false);
@@ -46,7 +46,10 @@ export default function FeedbackCard() {
       setMessage('');
       setEmail('');
       setTimeout(() => setIsSuccess(false), 5000);
-    }, 600);
+    } catch {
+      setErrorMsg('Network error while submitting feedback. Please try again.');
+      setIsSubmitting(false);
+    }
   };
 
   return (

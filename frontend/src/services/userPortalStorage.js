@@ -1,5 +1,16 @@
 // GlobalHealthAI - User Portal Persistent Storage Service
-// Handles client-side persistence for conversations, saved reports, profile details, and user settings
+// Syncs conversations, saved reports, profile details, and user settings with backend /api/portal/*
+import { apiUrl } from '../config/api';
+
+function getPortalHeaders(email, extra = {}) {
+  const token = sessionStorage.getItem('globalhealth_auth_token');
+  const headers = {
+    'x-portal-user': (email || 'user@gmail.com').toLowerCase().trim(),
+    ...extra,
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
 
 const STORAGE_KEYS = {
   CONVERSATIONS: 'globalhealth_conversations_',
@@ -111,6 +122,45 @@ const getInitialReports = () => [
 ];
 
 export const userPortalStorage = {
+  async fetchFromBackend(email) {
+    const cleanEmail = (email || 'user@gmail.com').toLowerCase().trim();
+    try {
+      const [convRes, repRes, profRes] = await Promise.all([
+        fetch(apiUrl('/api/portal/conversations'), { headers: getPortalHeaders(cleanEmail) }),
+        fetch(apiUrl('/api/portal/reports'), { headers: getPortalHeaders(cleanEmail) }),
+        fetch(apiUrl('/api/portal/profile'), { headers: getPortalHeaders(cleanEmail) }),
+      ]);
+      let conversations = null;
+      let reports = null;
+      if (convRes.ok) {
+        const cData = await convRes.json().catch(() => ({}));
+        if (cData?.success && Array.isArray(cData.conversations) && cData.conversations.length > 0) {
+          conversations = cData.conversations;
+          localStorage.setItem(getStorageKey(STORAGE_KEYS.CONVERSATIONS, cleanEmail), JSON.stringify(conversations));
+        }
+      }
+      if (repRes.ok) {
+        const rData = await repRes.json().catch(() => ({}));
+        if (rData?.success && Array.isArray(rData.reports) && rData.reports.length > 0) {
+          reports = rData.reports;
+          localStorage.setItem(getStorageKey(STORAGE_KEYS.REPORTS, cleanEmail), JSON.stringify(reports));
+        }
+      }
+      if (profRes.ok) {
+        const pData = await profRes.json().catch(() => ({}));
+        if (pData?.success && pData.profile) {
+          localStorage.setItem(getStorageKey(STORAGE_KEYS.PROFILE, cleanEmail), JSON.stringify(pData.profile));
+        }
+        if (pData?.success && pData.settings) {
+          localStorage.setItem(getStorageKey(STORAGE_KEYS.SETTINGS, cleanEmail), JSON.stringify(pData.settings));
+        }
+      }
+      return { conversations, reports };
+    } catch {
+      return { conversations: null, reports: null };
+    }
+  },
+
   // --- Conversations ---
   getConversations(email) {
     try {
@@ -138,6 +188,11 @@ export const userPortalStorage = {
         updated = [conversation, ...list];
       }
       localStorage.setItem(getStorageKey(STORAGE_KEYS.CONVERSATIONS, email), JSON.stringify(updated));
+      fetch(apiUrl('/api/portal/conversations'), {
+        method: 'POST',
+        headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ conversation }),
+      }).catch(() => {});
       return updated;
     } catch (e) {
       console.warn('Storage save error:', e);
@@ -150,6 +205,10 @@ export const userPortalStorage = {
       const list = this.getConversations(email);
       const updated = list.filter(c => c.id !== conversationId);
       localStorage.setItem(getStorageKey(STORAGE_KEYS.CONVERSATIONS, email), JSON.stringify(updated));
+      fetch(apiUrl(`/api/portal/conversations/${encodeURIComponent(conversationId)}`), {
+        method: 'DELETE',
+        headers: getPortalHeaders(email),
+      }).catch(() => {});
       return updated;
     } catch {
       return [];
@@ -161,6 +220,14 @@ export const userPortalStorage = {
       const list = this.getConversations(email);
       const updated = list.map(c => c.id === conversationId ? { ...c, title: newTitle } : c);
       localStorage.setItem(getStorageKey(STORAGE_KEYS.CONVERSATIONS, email), JSON.stringify(updated));
+      const target = updated.find(c => c.id === conversationId);
+      if (target) {
+        fetch(apiUrl('/api/portal/conversations'), {
+          method: 'POST',
+          headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ conversation: target }),
+        }).catch(() => {});
+      }
       return updated;
     } catch {
       return [];
@@ -187,6 +254,11 @@ export const userPortalStorage = {
       const list = this.getReports(email);
       const updated = [report, ...list];
       localStorage.setItem(getStorageKey(STORAGE_KEYS.REPORTS, email), JSON.stringify(updated));
+      fetch(apiUrl('/api/portal/reports'), {
+        method: 'POST',
+        headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ report }),
+      }).catch(() => {});
       return updated;
     } catch (e) {
       console.warn(e);
@@ -199,6 +271,10 @@ export const userPortalStorage = {
       const list = this.getReports(email);
       const updated = list.filter(r => r.id !== reportId);
       localStorage.setItem(getStorageKey(STORAGE_KEYS.REPORTS, email), JSON.stringify(updated));
+      fetch(apiUrl(`/api/portal/reports/${encodeURIComponent(reportId)}`), {
+        method: 'DELETE',
+        headers: getPortalHeaders(email),
+      }).catch(() => {});
       return updated;
     } catch {
       return [];
@@ -224,6 +300,11 @@ export const userPortalStorage = {
   saveProfile(email, profileData) {
     try {
       localStorage.setItem(getStorageKey(STORAGE_KEYS.PROFILE, email), JSON.stringify(profileData));
+      fetch(apiUrl('/api/portal/profile'), {
+        method: 'PUT',
+        headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ profile: profileData, settings: this.getSettings(email) }),
+      }).catch(() => {});
     } catch (e) {
       console.warn(e);
     }
@@ -248,6 +329,11 @@ export const userPortalStorage = {
   saveSettings(email, settingsData) {
     try {
       localStorage.setItem(getStorageKey(STORAGE_KEYS.SETTINGS, email), JSON.stringify(settingsData));
+      fetch(apiUrl('/api/portal/profile'), {
+        method: 'PUT',
+        headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ profile: this.getProfile(email), settings: settingsData }),
+      }).catch(() => {});
     } catch (e) {
       console.warn(e);
     }

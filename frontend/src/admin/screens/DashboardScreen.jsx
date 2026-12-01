@@ -29,11 +29,21 @@ export default function DashboardScreen({ navigateTo, showToast }) {
     knowledgeTopicsCount,
     totalChunks,
     indexedContentPercent,
-    aiReadinessScore,
+    backendTelemetry,
+    feedback,
+    updateFeedbackStatus,
     categoryCounts,
     activities,
-    aiConfig
   } = useAdminStore();
+
+  const measuredApprovalPercent = totalDocuments > 0
+    ? ((approvedDocuments / totalDocuments) * 100).toFixed(1)
+    : '0.0';
+  const activeModel = backendTelemetry?.model || 'Not Connected';
+  const activeProvider = backendTelemetry?.provider || 'Unavailable';
+  const embeddingActive = Boolean(backendTelemetry?.embeddingConfigured);
+  const retrievalLabel = embeddingActive ? 'Hybrid (FULLTEXT + Embeddings)' : 'MySQL FULLTEXT / Keyword';
+  const totalCardsCount = backendTelemetry?.kbStats?.totalCards;
 
   // Category translation helper
   const getCategoryName = (cat) => {
@@ -152,22 +162,22 @@ export default function DashboardScreen({ navigateTo, showToast }) {
           </div>
         </div>
 
-        {/* Card 5: AI Readiness (Dynamic calculation, not a hardcoded 100%) */}
+        {/* Card 5: Measured Approval Coverage */}
         <div className="bg-white dark:bg-[#0B132B] rounded-2xl p-5 border border-emerald-200/80 dark:border-slate-800 shadow-xs hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              {t('admin', 'aiReadiness', 'AI Readiness')}
+              {t('admin', 'aiReadiness', 'Approval Coverage')}
             </span>
             <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#0D5C3A] flex items-center justify-center">
               <Activity className="w-4 h-4 stroke-[2.3]" />
             </div>
           </div>
           <div className="text-2xl sm:text-3xl font-black text-[#0D5C3A] dark:text-emerald-400 mb-1">
-            {aiReadinessScore}%
+            {measuredApprovalPercent}%
           </div>
           <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>{t('admin', 'kpiRealtimeHealth', 'Real-time system health')}</span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>{approvedDocuments} / {totalDocuments} docs approved</span>
           </div>
         </div>
 
@@ -203,15 +213,15 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'modelConnection', 'Model Connection')}</div>
-                <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{aiConfig.model}</div>
+                <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{activeModel}</div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
-                  <span>{t('admin', 'latencyLabel', 'Latency:')} <strong className="text-slate-900 dark:text-white">{aiConfig.latencyMs} ms</strong></span>
+                  <span>{t('admin', 'providerLabel', 'Provider:')} <strong className="text-slate-900 dark:text-white">{activeProvider}</strong></span>
                   <span>•</span>
-                  <span>{t('admin', 'providerLabel', 'Provider:')} <strong className="text-slate-900 dark:text-white">{aiConfig.provider}</strong></span>
+                  <span>Temp: <strong className="text-slate-900 dark:text-white">{backendTelemetry?.temperature ?? '—'}</strong></span>
                 </div>
               </div>
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
-                {t('admin', 'healthyBadge', 'Healthy')}
+              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${backendTelemetry ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+                {backendTelemetry ? t('admin', 'healthyBadge', 'Connected') : 'Unavailable'}
               </span>
             </div>
 
@@ -219,31 +229,33 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'knowledgeRetrieval', 'Knowledge Retrieval')}</div>
-                <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t('admin', 'vectorHybridIndex', 'Vector Hybrid Index')}</div>
+                <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{retrievalLabel}</div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
-                  <span>{t('admin', 'simThreshold', 'Sim. Threshold:')} <strong className="text-slate-900 dark:text-white">{aiConfig.retrievalSettings.similarityThreshold}</strong></span>
+                  <span>Embeddings: <strong className="text-slate-900 dark:text-white">{embeddingActive ? 'Configured' : 'Not Configured'}</strong></span>
                   <span>•</span>
-                  <span>{t('admin', 'topK', 'Top-K:')} <strong className="text-slate-900 dark:text-white">{aiConfig.retrievalSettings.topKChunks}</strong></span>
+                  <span>Top-K: <strong className="text-slate-900 dark:text-white">5</strong></span>
                 </div>
               </div>
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
-                {t('admin', 'healthyBadge', 'Healthy')}
+              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${embeddingActive ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                {embeddingActive ? 'Hybrid' : 'Lexical'}
               </span>
             </div>
 
-            {/* Health Item 3: Response Quality */}
+            {/* Health Item 3: Knowledge Base & Ingestion Telemetry */}
             <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'responseQuality', 'Response Quality')}</div>
-                <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t('admin', 'evidenceGrounded', 'Evidence Grounded')}</div>
+                <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'responseQuality', 'Knowledge Inventory')}</div>
+                <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+                  {totalCardsCount !== null && totalCardsCount !== undefined ? `${totalCardsCount} Parsed Clinical Cards` : 'Migration Pending'}
+                </div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
-                  <span>{t('admin', 'groundingLabel', 'Grounding:')} <strong className="text-emerald-600 dark:text-emerald-400">98.2%</strong></span>
+                  <span>OCR: <strong className="text-slate-900 dark:text-white">{backendTelemetry?.ocrConfigured ? 'Configured' : 'Not Configured'}</strong></span>
                   <span>•</span>
-                  <span>{t('admin', 'hallucinationLabel', 'Hallucination:')} <strong className="text-emerald-600 dark:text-emerald-400">&lt; 0.5%</strong></span>
+                  <span>Storage: <strong className="text-slate-900 dark:text-white">{backendTelemetry?.persistentStorageConfigured ? 'Persistent' : 'Ephemeral'}</strong></span>
                 </div>
               </div>
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
-                {t('admin', 'healthyBadge', 'Healthy')}
+              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                Measured
               </span>
             </div>
 
@@ -479,6 +491,65 @@ export default function DashboardScreen({ navigateTo, showToast }) {
           </div>
         </div>
 
+      </div>
+
+      {/* 4. PATIENT FEEDBACK INBOX (Live from MariaDB /api/feedback) */}
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-emerald-200/80 shadow-xs">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-sm sm:text-base font-black text-slate-900">Patient Feedback Inbox</h3>
+            <p className="text-xs text-slate-500">Submitted feedback stored in backend database</p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-[#EBF5F0] text-[#0D5C3A] text-xs font-bold">
+            {feedback.length} entries
+          </span>
+        </div>
+        {feedback.length === 0 ? (
+          <div className="text-xs text-slate-500 py-4 text-center border border-dashed border-slate-200 rounded-xl">
+            No patient feedback submitted yet.
+          </div>
+        ) : (
+          <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+            {feedback.slice(0, 10).map((fb) => (
+              <div key={fb.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-bold text-slate-900 flex items-center gap-2">
+                    <span>{fb.category || 'General'}</span>
+                    <span className="text-amber-600">★ {fb.rating}/5</span>
+                    <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] uppercase">{fb.status}</span>
+                  </div>
+                  <p className="text-slate-600 truncate">{fb.message}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {fb.status !== 'reviewed' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const r = await updateFeedbackStatus(fb.id, 'reviewed');
+                        if (r.ok && showToast) showToast('Feedback marked as reviewed.');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#0D5C3A] text-slate-700 font-semibold cursor-pointer"
+                    >
+                      Mark Reviewed
+                    </button>
+                  )}
+                  {fb.status !== 'resolved' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const r = await updateFeedbackStatus(fb.id, 'resolved');
+                        if (r.ok && showToast) showToast('Feedback marked as resolved.');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#0D5C3A] text-white font-semibold hover:bg-[#0A4D30] cursor-pointer"
+                    >
+                      Resolve
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
     </div>

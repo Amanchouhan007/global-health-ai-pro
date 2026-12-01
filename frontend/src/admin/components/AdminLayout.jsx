@@ -48,6 +48,13 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
   const { settings, aiReadinessScore, activities } = useAdminStore();
   const { t, currentLang } = useLanguage();
 
+  const isCustomAdmin = Boolean(user?.email && user.email !== 'admin@gmail.com');
+  const displayName = isCustomAdmin ? (user.name || user.email) : settings.profile.name;
+  const displayEmail = isCustomAdmin ? user.email : settings.profile.email;
+  const displayAvatar = isCustomAdmin
+    ? (user.name || 'AD').split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
+    : settings.profile.avatar;
+
   // Exactly 6 menus as strictly required
   const navigationItems = [
     { id: 'dashboard', label: t('admin', 'dashboard', 'Dashboard'), icon: LayoutDashboard },
@@ -204,12 +211,12 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                 }`}
               >
                 <div className="w-8 h-8 rounded-full bg-[#0D5C3A] border border-emerald-400/30 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
-                  {settings.profile.avatar}
+                  {displayAvatar}
                 </div>
                 {!sidebarCollapsed && (
                   <div className="flex-1 min-w-0">
                     <div className={`text-xs font-black truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      {settings.profile.name}
+                      {displayName}
                     </div>
                     <div className="text-[10px] text-slate-400 font-medium truncate">
                       {t('admin', 'adminRole', 'Administrator')}
@@ -227,8 +234,8 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                   isDark ? 'bg-[#0F1C36] border-slate-700 text-slate-100' : 'bg-white border-emerald-200 text-slate-800'
                 }`}>
                   <div className={`px-3 py-2 border-b ${isDark ? 'border-slate-700/80' : 'border-slate-100'}`}>
-                    <div className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{settings.profile.name}</div>
-                    <div className="text-[11px] text-slate-400 truncate">{settings.profile.email}</div>
+                    <div className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{displayName}</div>
+                    <div className="text-[11px] text-slate-400 truncate">{displayEmail}</div>
                   </div>
                   <button
                     onClick={() => {
@@ -456,10 +463,10 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                 isDark ? 'border-slate-700' : 'border-slate-200'
               }`}>
                 <div className="w-7 h-7 rounded-full bg-[#0D5C3A] border border-emerald-400/40 text-white font-bold text-[11px] flex items-center justify-center">
-                  {settings.profile.avatar}
+                  {displayAvatar}
                 </div>
                 <div className="text-left text-xs leading-none">
-                  <div className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{settings.profile.name}</div>
+                  <div className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{displayName}</div>
                   <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">● {t('admin', 'adminRole', 'Admin')}</div>
                 </div>
               </div>

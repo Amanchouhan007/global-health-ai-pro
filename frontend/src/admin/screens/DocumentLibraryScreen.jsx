@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
   Search,
@@ -8,11 +8,14 @@ import {
   Eye,
   Download,
   RefreshCw,
+  Archive,
+  XCircle,
   ExternalLink,
   ChevronLeft,
   ChevronRight,
   X,
   CheckCircle2,
+  AlertTriangle,
   Layers,
   Database,
   Calendar,
@@ -27,7 +30,18 @@ import { useAdminStore } from '../store/adminStore';
 import { useLanguage } from '../../context/LanguageContext';
 
 export default function DocumentLibraryScreen({ navigateTo, showToast }) {
-  const { documents, deleteDocument, reindexDocument, updateDocument } = useAdminStore();
+  const {
+    documents,
+    backendTelemetry,
+    documentsLoading,
+    documentsError,
+    refreshDocuments,
+    fetchDocumentChunks,
+    updateApprovalStatus,
+    deleteDocument,
+    reindexDocument,
+    updateDocument
+  } = useAdminStore();
   const { t } = useLanguage();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,6 +61,26 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
 
   // Delete Confirmation Modal
   const [docToDelete, setDocToDelete] = useState(null);
+  const [approvalUpdatingId, setApprovalUpdatingId] = useState(null);
+  const [drawerChunksState, setDrawerChunksState] = useState({ loading: false, available: false, chunks: [], cards: [], error: null });
+
+  useEffect(() => {
+    if (!activeDoc || drawerTab !== 'chunks') return;
+    let cancelled = false;
+    setDrawerChunksState({ loading: true, available: false, chunks: [], cards: [], error: null });
+    fetchDocumentChunks(activeDoc.id).then((res) => {
+      if (!cancelled) {
+        setDrawerChunksState({
+          loading: false,
+          available: Boolean(res.available),
+          chunks: res.chunks || [],
+          cards: res.cards || [],
+          error: res.error || null,
+        });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [activeDoc, drawerTab]);
 
   // Effective File URL for Original Document Preview
   const effectiveFileUrl = useMemo(() => {
@@ -111,8 +145,8 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
 
       return matchesSearch && matchesCat && matchesType && matchesLang && matchesStatus;
     }).sort((a, b) => {
-      if (sortBy === 'newest') return new Date(b.uploadDate) - new Date(a.uploadDate);
-      if (sortBy === 'oldest') return new Date(a.uploadDate) - new Date(b.uploadDate);
+      if (sortBy === 'newest') return new Date(b.createdAt || b.uploadDate) - new Date(a.createdAt || a.uploadDate);
+      if (sortBy === 'oldest') return new Date(a.createdAt || a.uploadDate) - new Date(b.createdAt || b.uploadDate);
       if (sortBy === 'title') return a.title.localeCompare(b.title);
       if (sortBy === 'chunks') return (b.chunksCount || 0) - (a.chunksCount || 0);
       return 0;
@@ -120,21 +154,66 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
   }, [documents, searchQuery, selectedCategory, selectedFileType, selectedLanguage, selectedStatus, sortBy]);
 
   const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage) || 1;
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const paginatedDocs = filteredDocuments.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-  const handleDelete = (id) => {
-    deleteDocument(id);
-    setDocToDelete(null);
-    if (activeDoc && activeDoc.id === id) setActiveDoc(null);
-    showToast('Document deleted from knowledge base.');
+  const handleRefresh = async () => {
+    const res = await refreshDocuments();
+    if (showToast) {
+      if (res?.ok) {
+        showToast(`Synced ${res.count} documents from backend.`);
+      } else {
+        showToast(res?.error || 'Failed to refresh documents from backend.');
+      }
+    }
   };
 
-  const handleReindex = (doc) => {
-    reindexDocument(doc.id);
-    showToast(`Reindexing started for "${doc.title}"`);
+  const handleApprovalChange = async (doc, newStatus) => {
+    setApprovalUpdatingId(doc.id);
+    try {
+      const res = await updateApprovalStatus(doc.id, newStatus);
+      if (res?.ok) {
+        if (activeDoc && activeDoc.id === doc.id) {
+          setActiveDoc(prev => ({ ...prev, approvalStatus: newStatus, status: res.document?.status || prev.status }));
+        }
+        if (showToast) showToast(`Document "${doc.title}" marked as ${newStatus}.`);
+      } else if (showToast) {
+        showToast(res?.error || `Failed to update status to ${newStatus}.`);
+      }
+    } finally {
+      setApprovalUpdatingId(null);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    const res = await deleteDocument(id);
+    setDocToDelete(null);
+    if (res?.ok) {
+      if (activeDoc && activeDoc.id === id) setActiveDoc(null);
+      if (showToast) showToast('Document deleted from backend knowledge base.');
+    } else if (showToast) {
+      showToast(res?.error || 'Failed to delete document.');
+    }
+  };
+
+  const handleReindex = async (doc) => {
+    const res = await reindexDocument(doc.id);
+    if (showToast) {
+      if (res?.ok) {
+        showToast(`Reindexing completed for "${doc.title}"`);
+      } else {
+        showToast(res?.error || `Synced status for "${doc.title}"`);
+      }
+    }
   };
 
   const handleDownload = (doc) => {
@@ -164,13 +243,25 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
           </p>
         </div>
 
-        <button
-          onClick={() => navigateTo('upload')}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-black text-xs transition-colors self-start sm:self-auto shadow-xs cursor-pointer"
-        >
-          <Upload className="w-4 h-4 stroke-[2.2]" />
-          <span>{t('admin', 'upload', 'Upload New Document')}</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            onClick={handleRefresh}
+            disabled={documentsLoading}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-emerald-200/80 bg-[#F4F9F6] hover:bg-[#EBF5F0] text-[#0D5C3A] font-black text-xs transition-colors cursor-pointer disabled:opacity-60"
+            title="Refresh documents from backend"
+          >
+            <RefreshCw className={`w-4 h-4 ${documentsLoading ? 'animate-spin' : ''}`} />
+            <span>{t('admin', 'refresh', 'Refresh')}</span>
+          </button>
+
+          <button
+            onClick={() => navigateTo('upload')}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-black text-xs transition-colors shadow-xs cursor-pointer"
+          >
+            <Upload className="w-4 h-4 stroke-[2.2]" />
+            <span>{t('admin', 'upload', 'Upload New Document')}</span>
+          </button>
+        </div>
       </div>
 
       {/* SEARCH & FILTERS BAR */}
@@ -233,6 +324,10 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
             <option value="Medical Research">{t('admin', 'catMedicalResearch', 'Medical Research')}</option>
             <option value="Educational Content">{t('admin', 'catEducationalContent', 'Educational Content')}</option>
             <option value="Clinical Practice">{t('admin', 'catClinicalPractice', 'Clinical Practice')}</option>
+            <option value="Clinical Guidance">Clinical Guidance</option>
+            <option value="Cardiology">Cardiology</option>
+            <option value="Endocrinology">Endocrinology</option>
+            <option value="Pediatrics">Pediatrics</option>
             <option value="Pharmacology">{t('admin', 'catPharmacology', 'Pharmacology')}</option>
           </select>
 
@@ -245,6 +340,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
             <option value="All">{t('admin', 'allTypes', 'All Types')}</option>
             <option value="PDF">PDF</option>
             <option value="DOCX">DOCX</option>
+            <option value="MD">MD</option>
             <option value="TXT">TXT</option>
           </select>
 
@@ -309,12 +405,39 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {paginatedDocs.length === 0 ? (
+              {documentsLoading && documents.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                    <RefreshCw className="w-7 h-7 mx-auto mb-2 text-[#0D5C3A] animate-spin" />
+                    <div className="font-bold text-slate-700">Loading documents from backend...</div>
+                    <div className="text-xs text-slate-400 mt-1">Fetching indexed records from Railway database.</div>
+                  </td>
+                </tr>
+              ) : documentsError && documents.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-rose-600">
+                    <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-rose-500" />
+                    <div className="font-bold text-slate-800">Failed to load documents from backend</div>
+                    <div className="text-xs text-rose-500 mt-1">{documentsError}</div>
+                    <button
+                      onClick={handleRefresh}
+                      className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D5C3A] text-white font-bold text-xs hover:bg-[#0A4D30] cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Retry</span>
+                    </button>
+                  </td>
+                </tr>
+              ) : paginatedDocs.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
                     <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
                     <div className="font-bold text-slate-600">{t('admin', 'noDocsFound', 'No documents found')}</div>
-                    <div className="text-xs text-slate-400 mt-1">{t('admin', 'noDocsFoundSub', 'Try clearing your search query or filters.')}</div>
+                    <div className="text-xs text-slate-400 mt-1">
+                      {documents.length === 0
+                        ? 'No documents are currently stored in the backend database.'
+                        : t('admin', 'noDocsFoundSub', 'Try clearing your search query or filters.')}
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -372,18 +495,26 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
 
                     {/* Status */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                        doc.status === 'Successfully Indexed'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : doc.status === 'Processing Failed'
-                          ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${
-                          doc.status === 'Successfully Indexed' ? 'bg-emerald-500' : 'bg-amber-500'
-                        }`}></span>
-                        <span>{getStatusName(doc.status)}</span>
-                      </span>
+                      <div className="flex flex-col gap-1 items-start">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          doc.approvalStatus === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : doc.approvalStatus === 'rejected'
+                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                            : doc.approvalStatus === 'archived'
+                            ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}>
+                          <span>{doc.approvalStatus || 'pending_review'}</span>
+                        </span>
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                          doc.ingestionStatus === 'parsing_failed'
+                            ? 'bg-rose-50 text-rose-600'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {doc.ingestionStatus || 'extracted'}
+                        </span>
+                      </div>
                     </td>
 
                     {/* Actions */}
@@ -400,29 +531,38 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                           <Eye className="w-4 h-4" />
                         </button>
 
-                        <button
-                          onClick={() => handleDownload(doc)}
-                          title="Download Document"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#0A4D30] hover:bg-slate-100 transition-colors"
-                        >
-                          <Download className="w-4 h-4" />
-                        </button>
+                        {doc.approvalStatus !== 'approved' && doc.ingestionStatus === 'extracted' && (
+                          <button
+                            disabled={approvalUpdatingId === doc.id}
+                            onClick={() => handleApprovalChange(doc, 'approved')}
+                            title="Approve Document for AI Retrieval"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-40"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                          </button>
+                        )}
 
-                        <button
-                          onClick={() => handleReindex(doc)}
-                          title="Reindex Knowledge Chunks"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-                        >
-                          <RefreshCw className="w-4 h-4" />
-                        </button>
+                        {doc.approvalStatus !== 'rejected' && (
+                          <button
+                            disabled={approvalUpdatingId === doc.id}
+                            onClick={() => handleApprovalChange(doc, 'rejected')}
+                            title="Reject Document"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-40"
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </button>
+                        )}
 
-                        <button
-                          onClick={() => setDocToDelete(doc)}
-                          title="Delete Document"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {doc.approvalStatus !== 'archived' && (
+                          <button
+                            disabled={approvalUpdatingId === doc.id}
+                            onClick={() => handleApprovalChange(doc, 'archived')}
+                            title="Archive Document"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-40"
+                          >
+                            <Archive className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -663,7 +803,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                             Reviewed by: <strong className="text-slate-900 dark:text-white">Dr. Pratap Madhukar</strong> (Physician • Clinical Editor)
                           </div>
                           <div className="italic">
-                            Indexed into {activeDoc.chunksCount} semantic vector chunks • 1536-dim Embedding Space
+                            Indexed into {activeDoc.chunksCount} chunks • {backendTelemetry?.embeddingConfigured ? 'Hybrid Vector + FULLTEXT' : 'MySQL FULLTEXT'}
                           </div>
                         </div>
                       </div>
@@ -712,23 +852,56 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
               {drawerTab === 'chunks' && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pb-1">
-                    <span>Semantic Chunk Inspection (500 tokens / chunk)</span>
-                    <span className="font-bold text-emerald-500">Embedding Vector Status: 1536-dim Active</span>
+                    <span>Clinical Validation & Chunk Inspection</span>
+                    <span className="font-bold text-[#0D5C3A]">
+                      {drawerChunksState.loading
+                        ? 'Loading from backend...'
+                        : drawerChunksState.available
+                        ? `${drawerChunksState.cards.length} Cards • ${drawerChunksState.chunks.length} Chunks`
+                        : 'Chunk table pending migration'}
+                    </span>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-slate-900/90 border border-emerald-200/80 dark:border-slate-700 space-y-2">
-                    <div className="flex items-center justify-between font-bold text-[11px] text-slate-900 dark:text-white">
-                      <span>Chunk #1 [Characters 0-480]</span>
-                      <span className="text-[#0D5C3A] dark:text-emerald-400 font-bold">Relevance Index: 0.94</span>
+                  {drawerChunksState.loading ? (
+                    <div className="p-6 text-center text-xs text-slate-500">Loading parsed cards and chunks...</div>
+                  ) : drawerChunksState.chunks.length > 0 ? (
+                    <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                      {drawerChunksState.chunks.slice(0, 20).map((ch) => (
+                        <div key={ch.chunk_id} className="p-3.5 rounded-xl bg-[#F4F9F6] dark:bg-slate-900/90 border border-emerald-200/80 dark:border-slate-700 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 font-bold text-[11px] text-slate-900 dark:text-white">
+                            <span>
+                              {ch.card_id ? `${ch.card_id} — ` : ''}{ch.title || `Chunk #${ch.chunk_index}`}
+                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {ch.page_start && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[10px]">
+                                  p. {ch.page_start}{ch.page_end && ch.page_end !== ch.page_start ? `-${ch.page_end}` : ''}
+                                </span>
+                              )}
+                              {Boolean(ch.is_duplicate_id) && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Duplicate ID</span>
+                              )}
+                              {Boolean(ch.is_incomplete) && (
+                                <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">Incomplete</span>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-mono text-[11px] line-clamp-4">
+                            {ch.content}
+                          </p>
+                        </div>
+                      ))}
                     </div>
-                    <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-mono text-[11px]">
-                      {activeDoc.extractedTextSample}
-                    </p>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 italic text-[11px]">
-                    + Remaining {activeDoc.chunksCount - 1} chunks are indexed into vector collection for semantic retrieval.
-                  </div>
+                  ) : (
+                    <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-slate-900/90 border border-emerald-200/80 dark:border-slate-700 space-y-2">
+                      <div className="font-bold text-[11px] text-slate-900 dark:text-white">
+                        Extracted Preview ({drawerChunksState.error ? 'Pre-migration fallback' : 'No stored chunks'})
+                      </div>
+                      <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-mono text-[11px]">
+                        {activeDoc.extractedTextSample}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 

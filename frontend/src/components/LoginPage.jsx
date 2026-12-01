@@ -417,21 +417,6 @@ export default function LoginPage({ onNavigate, notice }) {
               </div>
             </div>
 
-            {/* Quick Demo Credentials Pill */}
-            <div className={`mb-3.5 flex items-center justify-between px-3 py-1.5 rounded-xl border text-[11px] ${
-              isDark ? 'bg-slate-900/60 border-slate-700/80 text-slate-200' : 'bg-[#F4F9F6] border-emerald-200/80 text-slate-800'
-            }`}>
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#D81B60]" />
-                <span className="font-semibold">Demo Credentials:</span>
-              </div>
-              <span className={`font-bold px-2 py-0.5 rounded-md border ${
-                isDark ? 'bg-slate-800 border-slate-700 text-emerald-300' : 'bg-[#EBF5F0] border-emerald-200 text-[#0D5C3A]'
-              }`}>
-                {selectedRole === 'admin' ? 'admin@gmail.com' : 'user@gmail.com'}
-              </span>
-            </div>
-
             {/* Error Notification */}
             {errorMessage && (
               <div className="mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-semibold flex items-center gap-2 animate-in fade-in">

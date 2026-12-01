@@ -78,7 +78,8 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
     addUser({
       name: addForm.name,
       email: addForm.email,
-      role: addForm.role
+      role: addForm.role,
+      password: addForm.password,
     });
     setShowAddModal(false);
     setAddForm({ name: '', email: '', role: 'User', password: '' });
@@ -88,11 +89,15 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
   const handleEditSubmit = (e) => {
     e.preventDefault();
     if (!editingUser) return;
-    updateUser(editingUser.id, {
+    const payload = {
       name: editingUser.name,
       email: editingUser.email,
       role: editingUser.role
-    });
+    };
+    if (editingUser.password && editingUser.password.trim().length >= 6) {
+      payload.password = editingUser.password.trim();
+    }
+    updateUser(editingUser.id, payload);
     setEditingUser(null);
     showToast('User profile updated successfully.');
   };
@@ -387,6 +392,20 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
                 </select>
               </div>
 
+              <div>
+                <label className="block font-bold text-slate-900 dark:text-slate-200 mb-1">
+                  {t('admin', 'passwordLabel', 'Password (optional)')}
+                </label>
+                <input
+                  type="password"
+                  minLength={6}
+                  value={addForm.password}
+                  onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                  placeholder="Default: 12345678 if left blank"
+                  className="w-full px-3 py-2 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none text-xs"
+                />
+              </div>
+
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
@@ -457,6 +476,20 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
                   <option value="User" className="dark:bg-[#0B132B] dark:text-white">{t('admin', 'userRole', 'User')}</option>
                   <option value="Admin" className="dark:bg-[#0B132B] dark:text-white">{t('admin', 'adminRole', 'Admin')}</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-900 dark:text-slate-200 mb-1">
+                  New Password (optional)
+                </label>
+                <input
+                  type="password"
+                  minLength={6}
+                  value={editingUser.password || ''}
+                  onChange={(e) => setEditingUser({ ...editingUser, password: e.target.value })}
+                  placeholder="Leave blank to keep current password"
+                  className="w-full px-3 py-2 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none text-xs"
+                />
               </div>
 
               <div className="pt-2 flex justify-end gap-2">

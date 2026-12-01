@@ -13,12 +13,14 @@ import DisclaimerModal from './components/DisclaimerModal';
 import DraggableDisclaimerBox from './components/DraggableDisclaimerBox';
 import AgeVerificationModal from './components/AgeVerificationModal';
 import LoginPage from './components/LoginPage';
+import RealLoginPage from './components/RealLoginPage';
 import UserDashboard from './components/UserDashboard';
 import CategoryChatPage from './components/CategoryChatPage';
 import WorkflowStepPage from './components/WorkflowStepPage';
 import AdminLayout from './admin/components/AdminLayout';
 import Footer from './components/Footer';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { RealAuthProvider } from './context/RealAuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 
@@ -189,6 +191,15 @@ function MainRouter() {
     setInitialCategory(category);
     navigate(`/category/${category?.id || 'symptoms'}`);
   };
+
+  // Route: Separate Real Authentication Page (Coexists alongside protected demo /login)
+  if (currentPath === '/real-login' || window.location.hash.startsWith('#real-login')) {
+    return (
+      <RealAuthProvider>
+        <RealLoginPage onBackToLanding={() => navigate('/')} />
+      </RealAuthProvider>
+    );
+  }
 
   // Route: Login Page
   if (currentPath === '/login' || window.location.hash === '#login') {

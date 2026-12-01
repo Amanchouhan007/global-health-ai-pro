@@ -3,10 +3,24 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import mammoth from 'mammoth';
-import { extractTextFromPDF, chunkText } from '../services/pdfService.js';
-import { saveDocument, getAllDocuments } from '../services/documentStore.js';
+import { extractTextFromPDF, extractTextWithOcrIfNeeded, chunkTextWithPages } from '../services/pdfService.js';
+import {
+  saveDocument,
+  getAllDocuments,
+  updateDocumentApproval,
+  reprocessDocument,
+  updateDocumentMetadata,
+  deleteDocumentById,
+  getDocumentChunksAndCards,
+  getDocumentFileLocation,
+  VALID_APPROVAL_STATUSES,
+} from '../services/documentStore.js';
+import { storeOriginalFile, readStoredFile } from '../services/storageService.js';
+import { requireAdminAccess } from '../middleware/realAuthMiddleware.js';
 
 const router = express.Router();
+
+router.use(requireAdminAccess);
 
 // Ensure upload directory exists
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
@@ -30,12 +44,12 @@ const upload = multer({
   storage,
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB cap
   fileFilter: (req, file, cb) => {
-    const allowed = ['.pdf', '.txt', '.docx'];
+    const allowed = ['.pdf', '.txt', '.docx', '.md'];
     const ext = path.extname(file.originalname).toLowerCase();
     if (allowed.includes(ext) || file.mimetype === 'application/pdf') {
       cb(null, true);
     } else {
-      cb(new Error('Only .pdf, .docx, and .txt files are allowed.'));
+      cb(new Error('Only .pdf, .docx, .txt, and .md files are allowed.'));
     }
   },
 });
@@ -54,6 +68,7 @@ router.post('/upload', upload.single('file'), async (req, res) => {
       title = req.file.originalname,
       category = 'General Health',
       sourceType = 'PDF Document',
+      language = 'EN',
     } = req.body;
 
     const filePath = req.file.path;
@@ -62,59 +77,97 @@ router.post('/upload', upload.single('file'), async (req, res) => {
     const docId = 'doc-' + Date.now();
 
     let extractedText = '';
+    let extractedPages = [];
     const ext = path.extname(fileName).toLowerCase();
 
     if (ext === '.pdf') {
       const pdfData = await extractTextFromPDF(filePath);
-      extractedText = pdfData.text;
+      const ocrChecked = await extractTextWithOcrIfNeeded(filePath, pdfData);
+      if (ocrChecked.ocrError) {
+        await saveDocument({
+          id: docId,
+          title,
+          category,
+          sourceType,
+          fileName,
+          filePath,
+          fileSize: fileSizeMB,
+          extractedText: '',
+          pages: [],
+          chunksCount: 0,
+          ingestionStatus: 'parsing_failed',
+          ingestionError: ocrChecked.ocrError,
+        }).catch(() => {});
+        return res.status(422).json({
+          success: false,
+          error: ocrChecked.ocrError,
+        });
+      }
+      extractedText = ocrChecked.text;
+      extractedPages = ocrChecked.pages || [];
     } else if (ext === '.docx') {
       const docxResult = await mammoth.extractRawText({ path: filePath });
       extractedText = docxResult.value || '';
-    } else if (ext === '.txt') {
+    } else if (ext === '.txt' || ext === '.md') {
       extractedText = fs.readFileSync(filePath, 'utf-8');
     } else {
-      extractedText = `[Uploaded document: ${fileName}]`;
-    }
-
-    if (!extractedText.trim()) {
       return res.status(400).json({
         success: false,
-        error: 'Could not extract text from document. Ensure PDF contains selectable text (not scanned images).',
+        error: `Unsupported document format "${ext}".`,
       });
     }
 
-    const chunks = chunkText(extractedText);
-
-    // 1. Auto-save as Markdown (.md) file in backend/data/faqs (Matching user's exact architecture)
-    const faqsDir = path.resolve(process.cwd(), 'data', 'faqs');
-    if (!fs.existsSync(faqsDir)) {
-      fs.mkdirSync(faqsDir, { recursive: true });
+    if (!extractedText.trim() || extractedText.trim().startsWith('[Uploaded document:')) {
+      await saveDocument({
+        id: docId,
+        title,
+        category,
+        sourceType,
+        fileName,
+        filePath,
+        fileSize: fileSizeMB,
+        extractedText: '',
+        pages: [],
+        chunksCount: 0,
+        ingestionStatus: 'parsing_failed',
+        ingestionError: 'Could not extract selectable text from document.',
+      }).catch(() => {});
+      return res.status(400).json({
+        success: false,
+        error: 'Could not extract text from document. Ensure PDF contains selectable text or configure OCR.',
+      });
     }
 
-    const cleanSafeName = title.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_{2,}/g, '_');
-    const mdFileName = `${cleanSafeName}_Customer_Support_FAQ.md`;
-    const mdFilePath = path.join(faqsDir, mdFileName);
-    fs.writeFileSync(mdFilePath, `# ${title.toUpperCase()} FAQ\n\n${extractedText}`, 'utf-8');
-    console.log(`[Document Route] Saved Markdown FAQ file: ${mdFilePath}`);
+    const chunks = chunkTextWithPages(extractedPages, extractedText);
+    const storedFile = await storeOriginalFile({
+      documentId: docId,
+      originalFileName: fileName,
+      localFilePath: filePath,
+      mimeType: req.file.mimetype,
+    });
 
-    // 2. Save to global_db.documents and in-memory cache
-    await saveDocument({
+    const saveResult = await saveDocument({
       id: docId,
       title,
       category,
       sourceType,
-      fileName: mdFileName,
-      filePath: mdFilePath,
+      fileName,
+      filePath,
       fileSize: fileSizeMB,
       extractedText,
+      pages: extractedPages,
       chunksCount: chunks.length,
+      ingestionStatus: 'extracted',
+      storageProvider: storedFile.provider,
+      storageKey: storedFile.storageKey,
+      language,
     });
 
-    console.log(`[Document Route] Indexed "${title}" with ${chunks.length} chunks.`);
+    console.log(`[Document Route] Extracted "${title}" (${docId}) as pending_review; chunks stored: ${saveResult.chunksStored}.`);
 
     return res.json({
       success: true,
-      message: 'Document successfully parsed and indexed into global_db.',
+      message: 'Document extracted and saved as pending_review (awaiting clinical approval).',
       document: {
         id: docId,
         title,
@@ -122,7 +175,13 @@ router.post('/upload', upload.single('file'), async (req, res) => {
         sourceType,
         fileName,
         fileSize: fileSizeMB,
-        chunksCount: chunks.length,
+        pageCount: extractedPages.length || null,
+        chunksCount: saveResult.chunksStored || chunks.length,
+        cardsDetected: saveResult.cardsDetected,
+        isDuplicateContent: saveResult.isDuplicateContent,
+        storagePersistent: storedFile.persistent,
+        approvalStatus: 'pending_review',
+        ingestionStatus: 'extracted',
         extractedTextSample: extractedText.substring(0, 400),
       },
     });
@@ -132,6 +191,156 @@ router.post('/upload', upload.single('file'), async (req, res) => {
       success: false,
       error: error.message || 'Failed to process document upload.',
     });
+  }
+});
+
+/**
+ * PATCH /api/documents/:id/approval
+ * Approve, reject, archive, or reset a document's approval_status
+ */
+router.patch('/:id/approval', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { approval_status: newStatus, reason = null } = req.body || {};
+
+    if (!VALID_APPROVAL_STATUSES.includes(newStatus)) {
+      return res.status(400).json({
+        success: false,
+        error: `Invalid approval_status. Allowed: ${VALID_APPROVAL_STATUSES.join(', ')}`,
+      });
+    }
+
+    const updated = await updateDocumentApproval({
+      id,
+      newStatus,
+      changedBy: req.realUser?.email || 'admin',
+      reason,
+    });
+
+    if (!updated) {
+      return res.status(404).json({ success: false, error: 'Document not found.' });
+    }
+
+    return res.json({ success: true, document: updated });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/documents/:id/reprocess
+ * Explicit admin-controlled reprocessing of extracted text into normalized chunks/cards.
+ */
+router.post('/:id/reprocess', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const allowApprovedOverwrite = Boolean(req.body?.allowApprovedOverwrite);
+    const result = await reprocessDocument({
+      id,
+      changedBy: req.realUser?.email || 'admin',
+      allowApprovedOverwrite,
+    });
+    if (!result) {
+      return res.status(404).json({ success: false, error: 'Document not found.' });
+    }
+    return res.json({ success: true, document: result });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/documents/:id/reindex (alias for explicit reprocess)
+ */
+router.post('/:id/reindex', async (req, res) => {
+  try {
+    const result = await reprocessDocument({
+      id: req.params.id,
+      changedBy: req.realUser?.email || 'admin',
+      allowApprovedOverwrite: Boolean(req.body?.allowApprovedOverwrite),
+    });
+    if (!result) {
+      return res.status(404).json({ success: false, error: 'Document not found.' });
+    }
+    return res.json({ success: true, document: result });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * PATCH /api/documents/:id
+ * Update editable metadata (title, category, source_type)
+ */
+router.patch('/:id', async (req, res) => {
+  try {
+    const updated = await updateDocumentMetadata(req.params.id, {
+      title: req.body?.title,
+      category: req.body?.category,
+      sourceType: req.body?.sourceType ?? req.body?.source_type,
+    });
+    if (!updated) {
+      return res.status(404).json({ success: false, error: 'Document not found.' });
+    }
+    return res.json({ success: true, document: updated });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/documents/:id
+ * Safely delete a document and its child RAG records
+ */
+router.delete('/:id', async (req, res) => {
+  try {
+    const deleted = await deleteDocumentById(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, error: 'Document not found.' });
+    }
+    return res.json({ success: true, deletedId: req.params.id });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/documents/:id/chunks
+ * Retrieve parsed chunks and clinical cards for reviewer inspection
+ */
+router.get('/:id/chunks', async (req, res) => {
+  try {
+    const data = await getDocumentChunksAndCards(req.params.id);
+    return res.json({ success: true, ...data });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/documents/:id/file
+ * Retrieve original uploaded file from persistent or local storage
+ */
+router.get('/:id/file', async (req, res) => {
+  try {
+    const loc = await getDocumentFileLocation(req.params.id);
+    if (!loc) {
+      return res.status(404).json({ success: false, error: 'Document not found.' });
+    }
+    const stored = await readStoredFile({
+      storageProvider: loc.storage_provider || 'local-ephemeral',
+      storageKey: loc.storage_key || loc.file_path,
+    });
+    if (!stored) {
+      return res.status(404).json({
+        success: false,
+        error: 'Original file is unavailable (ephemeral container storage or persistent storage not configured).',
+      });
+    }
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(loc.file_name || 'document')}"`);
+    return res.send(stored.buffer);
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
   }
 });
 

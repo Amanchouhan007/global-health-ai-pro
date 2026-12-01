@@ -116,6 +116,10 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
     if (effectiveUser?.email) {
       setReports(userPortalStorage.getReports(effectiveUser.email));
       setConversations(userPortalStorage.getConversations(effectiveUser.email));
+      userPortalStorage.fetchFromBackend(effectiveUser.email).then(({ conversations: remoteConvs, reports: remoteReps }) => {
+        if (remoteConvs) setConversations(remoteConvs);
+        if (remoteReps) setReports(remoteReps);
+      });
     }
   }, [effectiveUser?.email]);
 
