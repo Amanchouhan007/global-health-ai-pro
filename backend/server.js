@@ -8,10 +8,12 @@ import { initializeDatabase, pool } from './config/db.js';
 import { loadDocumentsToMemory } from './services/documentStore.js';
 import { getAiCredentials } from './services/openaiService.js';
 import { requireAdminAccess } from './middleware/realAuthMiddleware.js';
+import { getValidatedJwtSecret } from './utils/realAuthUtils.js';
 import realAuthRoutes from './routes/realAuthRoutes.js';
 import { authRouter, usersRouter, ensureAppUsersTable } from './routes/authUsersRoutes.js';
 import { feedbackRouter, settingsRouter, activitiesRouter, ensurePlatformTables } from './routes/platformRoutes.js';
 import { portalRouter, ensurePortalTables } from './routes/portalRoutes.js';
+import { categoriesRouter, ensureClinicalCategoriesTable } from './routes/categoriesRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import configRoutes from './routes/configRoutes.js';
@@ -40,7 +42,7 @@ app.use(cors({
     return callback(null, false);
   },
   methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-portal-user'],
 }));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
@@ -56,6 +58,7 @@ app.use('/api/feedback', feedbackRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/activities', activitiesRouter);
 app.use('/api/portal', portalRouter);
+app.use('/api/categories', categoriesRouter);
 app.use('/api', chatRoutes);
 app.use('/api/documents', requireAdminAccess, documentRoutes);
 app.use('/api/config', requireAdminAccess, configRoutes);
@@ -89,16 +92,22 @@ async function startServer() {
     ensureAppUsersTable(),
     ensurePlatformTables(),
     ensurePortalTables(),
+    ensureClinicalCategoriesTable(),
   ]);
   await loadDocumentsToMemory();
 
   const creds = getAiCredentials();
+  const hasJwtSecret = Boolean(getValidatedJwtSecret());
+  if (process.env.NODE_ENV === 'production' && !hasJwtSecret && !(process.env.ADMIN_API_KEY || '').trim()) {
+    console.warn('[Security] WARNING: REAL_AUTH_JWT_SECRET (32+ chars) and ADMIN_API_KEY are missing in production; protected admin/auth routes will fail closed (503).');
+  }
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`=======================================================`);
     console.log(`🚀 Global Health AI Backend running on http://localhost:${PORT}`);
     console.log(`📚 Database: ${process.env.DB_NAME || 'global_db'}`);
     console.log(`🤖 AI Provider: ${creds?.provider || 'Kimi AI'} (${creds?.defaultModel || 'moonshot-v1-8k'})`);
+    console.log(`🔐 JWT Auth Configured: ${hasJwtSecret ? 'yes' : 'no (local dev mode)'}`);
     console.log(`=======================================================`);
   });
 }

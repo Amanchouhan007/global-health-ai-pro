@@ -40,6 +40,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
     updateApprovalStatus,
     deleteDocument,
     reindexDocument,
+    replaceDocumentFile,
     updateDocument
   } = useAdminStore();
   const { t } = useLanguage();
@@ -62,6 +63,9 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
   // Delete Confirmation Modal
   const [docToDelete, setDocToDelete] = useState(null);
   const [approvalUpdatingId, setApprovalUpdatingId] = useState(null);
+  const [editingMeta, setEditingMeta] = useState(false);
+  const [metaForm, setMetaForm] = useState({ title: '', category: '', sourceType: '' });
+  const [metaSaving, setMetaSaving] = useState(false);
   const [drawerChunksState, setDrawerChunksState] = useState({ loading: false, available: false, chunks: [], cards: [], error: null });
 
   useEffect(() => {
@@ -89,18 +93,27 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
     return activeDoc.fileUrl || activeDoc.fileDataUrl || cached || null;
   }, [activeDoc]);
 
-  const handleAttachFile = (e) => {
+  const handleAttachFile = async (e) => {
     const file = e.target.files && e.target.files[0];
-    if (file && activeDoc) {
-      const url = URL.createObjectURL(file);
-      if (typeof window !== 'undefined') {
-        window.__GLOBAL_HEALTH_FILE_CACHE__ = window.__GLOBAL_HEALTH_FILE_CACHE__ || {};
-        window.__GLOBAL_HEALTH_FILE_CACHE__[activeDoc.id] = { file, url, name: file.name };
-      }
-      updateDocument(activeDoc.id, { fileUrl: url, originalFileName: file.name });
-      setActiveDoc(prev => ({ ...prev, fileUrl: url, originalFileName: file.name }));
-      if (showToast) showToast(`Original file "${file.name}" linked successfully!`);
+    if (!file || !activeDoc) return;
+    const res = await replaceDocumentFile(activeDoc.id, file);
+    if (!res?.ok) {
+      if (showToast) showToast(res?.error || 'Failed to replace document file in backend.');
+      return;
     }
+    const url = URL.createObjectURL(file);
+    if (typeof window !== 'undefined') {
+      window.__GLOBAL_HEALTH_FILE_CACHE__ = window.__GLOBAL_HEALTH_FILE_CACHE__ || {};
+      window.__GLOBAL_HEALTH_FILE_CACHE__[activeDoc.id] = { file, url, name: file.name };
+    }
+    setActiveDoc(prev => ({
+      ...prev,
+      fileUrl: url,
+      originalFileName: file.name,
+      chunksCount: res.document?.chunksCount ?? prev.chunksCount,
+      approvalStatus: res.document?.approval_status ?? 'pending_review',
+    }));
+    if (showToast) showToast(`Original file "${file.name}" uploaded and re-indexed in backend!`);
   };
 
   const getCategoryName = (cat) => {
@@ -178,9 +191,15 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
   };
 
   const handleApprovalChange = async (doc, newStatus) => {
+    let reason = null;
+    if (newStatus === 'rejected' || newStatus === 'archived') {
+      const entered = window.prompt(`Optional reason for marking "${doc.title}" as ${newStatus}:`, '');
+      if (entered === null) return;
+      reason = entered.trim() || null;
+    }
     setApprovalUpdatingId(doc.id);
     try {
-      const res = await updateApprovalStatus(doc.id, newStatus);
+      const res = await updateApprovalStatus(doc.id, newStatus, reason);
       if (res?.ok) {
         if (activeDoc && activeDoc.id === doc.id) {
           setActiveDoc(prev => ({ ...prev, approvalStatus: newStatus, status: res.document?.status || prev.status }));
@@ -191,6 +210,30 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
       }
     } finally {
       setApprovalUpdatingId(null);
+    }
+  };
+
+  const handleSaveMetadata = async (e) => {
+    e.preventDefault();
+    if (!activeDoc || !metaForm.title.trim()) return;
+    setMetaSaving(true);
+    const res = await updateDocument(activeDoc.id, {
+      title: metaForm.title.trim(),
+      category: metaForm.category,
+      sourceType: metaForm.sourceType,
+    });
+    setMetaSaving(false);
+    if (res?.ok) {
+      setActiveDoc(prev => ({
+        ...prev,
+        title: metaForm.title.trim(),
+        category: metaForm.category,
+        sourceType: metaForm.sourceType,
+      }));
+      setEditingMeta(false);
+      showToast?.('Document metadata updated.');
+    } else {
+      showToast?.(res?.error || 'Failed to update document metadata.');
     }
   };
 
@@ -235,7 +278,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
       <div className="bg-white rounded-2xl p-6 border border-emerald-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-[#0D5C3A]" />
+            <BookOpen className="w-6 h-6 text-[#2E8B57]" />
             <span>{t('admin', 'libraryTitle', 'Clinical Document Library')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -247,7 +290,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
           <button
             onClick={handleRefresh}
             disabled={documentsLoading}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-emerald-200/80 bg-[#F4F9F6] hover:bg-[#EBF5F0] text-[#0D5C3A] font-black text-xs transition-colors cursor-pointer disabled:opacity-60"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-emerald-200/80 bg-[#F4F9F6] hover:bg-[#EBF5F0] text-[#2E8B57] font-black text-xs transition-colors cursor-pointer disabled:opacity-60"
             title="Refresh documents from backend"
           >
             <RefreshCw className={`w-4 h-4 ${documentsLoading ? 'animate-spin' : ''}`} />
@@ -256,7 +299,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
 
           <button
             onClick={() => navigateTo('upload')}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-black text-xs transition-colors shadow-xs cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white font-black text-xs transition-colors shadow-xs cursor-pointer"
           >
             <Upload className="w-4 h-4 stroke-[2.2]" />
             <span>{t('admin', 'upload', 'Upload New Document')}</span>
@@ -279,7 +322,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                 setCurrentPage(1);
               }}
               placeholder={t('admin', 'searchDocPlaceholder', 'Search documents by title, clinical tag, or keyword...')}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-emerald-200/80 focus:border-[#0D5C3A] outline-none text-xs sm:text-sm text-slate-900 font-medium"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-emerald-200/80 focus:border-[#2E8B57] outline-none text-xs sm:text-sm text-slate-900 font-medium"
             />
             {searchQuery && (
               <button
@@ -309,7 +352,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
         {/* Filter Pills / Dropdowns */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
           <div className="flex items-center gap-1.5 text-slate-400 font-bold mr-1">
-            <Filter className="w-3.5 h-3.5 text-[#0D5C3A]" />
+            <Filter className="w-3.5 h-3.5 text-[#2E8B57]" />
             <span>{t('admin', 'filtersLabel', 'Filters:')}</span>
           </div>
 
@@ -408,7 +451,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
               {documentsLoading && documents.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-500">
-                    <RefreshCw className="w-7 h-7 mx-auto mb-2 text-[#0D5C3A] animate-spin" />
+                    <RefreshCw className="w-7 h-7 mx-auto mb-2 text-[#2E8B57] animate-spin" />
                     <div className="font-bold text-slate-700">Loading documents from backend...</div>
                     <div className="text-xs text-slate-400 mt-1">Fetching indexed records from Railway database.</div>
                   </td>
@@ -421,7 +464,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                     <div className="text-xs text-rose-500 mt-1">{documentsError}</div>
                     <button
                       onClick={handleRefresh}
-                      className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D5C3A] text-white font-bold text-xs hover:bg-[#0A4D30] cursor-pointer"
+                      className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Retry</span>
@@ -453,11 +496,11 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                     {/* Name & Size */}
                     <td className="py-3.5 px-4 sm:px-6 max-w-[280px]">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#EBF5F0] text-[#0D5C3A] flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center shrink-0">
                           <FileText className="w-4 h-4" />
                         </div>
                         <div className="truncate">
-                          <div className="font-bold text-slate-900 truncate group-hover:text-[#0D5C3A]">
+                          <div className="font-bold text-slate-900 truncate group-hover:text-[#2E8B57]">
                             {doc.title}
                           </div>
                           <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
@@ -526,7 +569,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                             setDrawerTab('original');
                           }}
                           title="View Original Document"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#0D5C3A] hover:bg-[#EBF5F0] dark:hover:bg-slate-800 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#2E8B57] hover:bg-[#EBF5F0] dark:hover:bg-slate-800 transition-colors"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
@@ -563,6 +606,15 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                             <Archive className="w-4 h-4" />
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={() => setDocToDelete(doc)}
+                          title="Delete Document"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -610,7 +662,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
             {/* Modal Header */}
             <div className="p-6 border-b border-emerald-200/80 dark:border-slate-700 flex items-start justify-between bg-gradient-to-r from-[#EBF5F0]/80 to-white dark:from-slate-800/80 dark:to-[#0F1C36]">
               <div className="pr-4">
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-[#0D5C3A] dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-700/50 font-black text-[10px] uppercase">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-[#2E8B57] dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-700/50 font-black text-[10px] uppercase">
                   {activeDoc.category}
                 </span>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white mt-1.5 leading-snug">
@@ -638,8 +690,8 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                 onClick={() => setDrawerTab('original')}
                 className={`py-3 px-3 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   drawerTab === 'original'
-                    ? 'border-[#0D5C3A] dark:border-emerald-400 text-[#0D5C3A] dark:text-emerald-400 font-black'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white'
+                    ? 'border-[#2E8B57] dark:border-emerald-400 text-[#2E8B57] dark:text-emerald-400 font-black'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -652,8 +704,8 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                 onClick={() => setDrawerTab('overview')}
                 className={`py-3 px-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   drawerTab === 'overview'
-                    ? 'border-[#0D5C3A] dark:border-emerald-400 text-[#0D5C3A] dark:text-emerald-400 font-black'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white'
+                    ? 'border-[#2E8B57] dark:border-emerald-400 text-[#2E8B57] dark:text-emerald-400 font-black'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white'
                 }`}
               >
                 Overview & Summary
@@ -662,8 +714,8 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                 onClick={() => setDrawerTab('chunks')}
                 className={`py-3 px-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   drawerTab === 'chunks'
-                    ? 'border-[#0D5C3A] dark:border-emerald-400 text-[#0D5C3A] dark:text-emerald-400 font-black'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white'
+                    ? 'border-[#2E8B57] dark:border-emerald-400 text-[#2E8B57] dark:text-emerald-400 font-black'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white'
                 }`}
               >
                 Extracted Text & Chunks ({activeDoc.chunksCount})
@@ -672,8 +724,8 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                 onClick={() => setDrawerTab('metadata')}
                 className={`py-3 px-3 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   drawerTab === 'metadata'
-                    ? 'border-[#0D5C3A] dark:border-emerald-400 text-[#0D5C3A] dark:text-emerald-400 font-black'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white'
+                    ? 'border-[#2E8B57] dark:border-emerald-400 text-[#2E8B57] dark:text-emerald-400 font-black'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white'
                 }`}
               >
                 Metadata & Vectors
@@ -689,7 +741,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                   {/* File Info & Action Header */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F4F9F6] dark:bg-slate-900/90 border border-emerald-200/70 dark:border-slate-800">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#0D5C3A] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-xs">
+                      <div className="w-10 h-10 rounded-xl bg-[#2E8B57] text-white flex items-center justify-center font-black text-xs shrink-0 shadow-xs">
                         {activeDoc.fileType || 'PDF'}
                       </div>
                       <div>
@@ -719,7 +771,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                         </button>
                       )}
 
-                      <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EBF5F0] dark:bg-emerald-900/40 text-[#0D5C3A] dark:text-emerald-300 font-bold text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-700/60 transition-colors cursor-pointer">
+                      <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EBF5F0] dark:bg-emerald-900/40 text-[#2E8B57] dark:text-emerald-300 font-bold text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-700/60 transition-colors cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{effectiveFileUrl ? 'Switch File' : 'Attach Local PDF'}</span>
                         <input
@@ -746,7 +798,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                     <div className="space-y-4">
                       <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-slate-900 dark:text-emerald-200 text-xs flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <Info className="w-4 h-4 shrink-0 text-[#0D5C3A] dark:text-emerald-400" />
+                          <Info className="w-4 h-4 shrink-0 text-[#2E8B57] dark:text-emerald-400" />
                           <span>
                             Complete verified clinical text & structure for this document is displayed below. You can also click <strong>"Attach Local PDF"</strong> above to embed the exact physical PDF file.
                           </span>
@@ -756,9 +808,9 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                       {/* Formatted Medical Manuscript Paper Sheet */}
                       <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm space-y-6 text-slate-800 dark:text-slate-100 font-sans max-h-[500px] overflow-y-auto">
                         {/* Paper Header */}
-                        <div className="border-b-2 border-[#0D5C3A] dark:border-emerald-500 pb-4 flex items-start justify-between">
+                        <div className="border-b-2 border-[#2E8B57] dark:border-emerald-500 pb-4 flex items-start justify-between">
                           <div>
-                            <div className="text-[10px] font-black uppercase tracking-widest text-[#0D5C3A] dark:text-emerald-400">
+                            <div className="text-[10px] font-black uppercase tracking-widest text-[#2E8B57] dark:text-emerald-400">
                               GlobalHealthAI Clinical Knowledge Base • Verified Document
                             </div>
                             <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-1">
@@ -814,6 +866,62 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
 
               {drawerTab === 'overview' && (
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-400 uppercase text-[10px]">Document Metadata</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMetaForm({
+                          title: activeDoc.title || '',
+                          category: activeDoc.category || 'Health Guidelines',
+                          sourceType: activeDoc.sourceType || 'PDF Document',
+                        });
+                        setEditingMeta((v) => !v);
+                      }}
+                      className="text-[11px] font-bold text-[#2E8B57] hover:underline cursor-pointer"
+                    >
+                      {editingMeta ? 'Cancel Edit' : 'Edit Metadata'}
+                    </button>
+                  </div>
+
+                  {editingMeta && (
+                    <form onSubmit={handleSaveMetadata} className="p-3.5 rounded-xl bg-[#F4F9F6] dark:bg-slate-900 border border-emerald-200/80 dark:border-slate-700 space-y-2.5">
+                      <input
+                        type="text"
+                        required
+                        value={metaForm.title}
+                        onChange={(e) => setMetaForm(prev => ({ ...prev, title: e.target.value }))}
+                        placeholder="Document Title"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold text-slate-900 dark:text-white"
+                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={metaForm.category}
+                          onChange={(e) => setMetaForm(prev => ({ ...prev, category: e.target.value }))}
+                          placeholder="Category"
+                          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+                        />
+                        <input
+                          type="text"
+                          value={metaForm.sourceType}
+                          onChange={(e) => setMetaForm(prev => ({ ...prev, sourceType: e.target.value }))}
+                          placeholder="Source Type"
+                          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={metaSaving}
+                          className="px-4 py-1.5 rounded-lg bg-[#2E8B57] text-white text-xs font-bold hover:bg-[#247147] disabled:opacity-60 cursor-pointer"
+                        >
+                          {metaSaving ? 'Saving...' : 'Save Metadata'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
                   <div>
                     <div className="font-bold text-slate-400 uppercase text-[10px] mb-1">Description</div>
                     <p className="text-slate-700 dark:text-slate-200 leading-relaxed font-medium bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800">
@@ -853,7 +961,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pb-1">
                     <span>Clinical Validation & Chunk Inspection</span>
-                    <span className="font-bold text-[#0D5C3A]">
+                    <span className="font-bold text-[#2E8B57]">
                       {drawerChunksState.loading
                         ? 'Loading from backend...'
                         : drawerChunksState.available
@@ -914,16 +1022,33 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                         <td className="py-2 text-slate-900 dark:text-white font-bold">{activeDoc.author || 'Admin Verified'}</td>
                       </tr>
                       <tr>
-                        <td className="py-2 text-slate-400 font-bold">Vector Dimension</td>
-                        <td className="py-2 text-slate-900 dark:text-white font-bold">1536 (OpenAI / Gemini Embeddings compatible)</td>
+                        <td className="py-2 text-slate-400 font-bold">Embeddings Status</td>
+                        <td className="py-2 text-slate-900 dark:text-white font-bold">
+                          {activeDoc.embeddedChunksCount > 0
+                            ? `${activeDoc.embeddedChunksCount}/${activeDoc.chunksCount} chunks embedded (${activeDoc.embeddingModel || 'Configured Model'})`
+                            : backendTelemetry?.embeddingConfigured
+                            ? `0/${activeDoc.chunksCount} chunks embedded (Pending backfill/reindex)`
+                            : 'Not Embedded (EMBEDDING_API_KEY unconfigured • FULLTEXT active)'}
+                        </td>
                       </tr>
                       <tr>
-                        <td className="py-2 text-slate-400 font-bold">Document Version</td>
-                        <td className="py-2 text-slate-900 dark:text-white font-bold">{activeDoc.version || '1.0'}</td>
+                        <td className="py-2 text-slate-400 font-bold">Ingestion & Storage</td>
+                        <td className="py-2 text-slate-900 dark:text-white font-bold">
+                          {activeDoc.ingestionStatus || 'extracted'} • {activeDoc.storageProvider || 'local-ephemeral'}
+                        </td>
                       </tr>
                       <tr>
                         <td className="py-2 text-slate-400 font-bold">Approval Status</td>
-                        <td className="py-2 text-emerald-500 font-bold">Auto-Approved (Admin Knowledge Base)</td>
+                        <td className={`py-2 font-bold ${
+                          activeDoc.approvalStatus === 'approved'
+                            ? 'text-emerald-600'
+                            : activeDoc.approvalStatus === 'rejected'
+                            ? 'text-rose-600'
+                            : 'text-amber-600'
+                        }`}>
+                          {activeDoc.approvalStatus || 'pending_review'}
+                          {activeDoc.approvedBy ? ` (by ${activeDoc.approvedBy})` : ''}
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -943,17 +1068,25 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
 
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
+                  onClick={() => setDocToDelete(activeDoc)}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 font-bold transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Delete</span>
+                </button>
+                <button
                   onClick={() => {
                     handleReindex(activeDoc);
                     setActiveDoc(null);
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-[#EBF5F0] dark:bg-emerald-900/40 text-[#0D5C3A] dark:text-emerald-300 font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-700/60 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-[#EBF5F0] dark:bg-emerald-900/40 text-[#2E8B57] dark:text-emerald-300 font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200/60 dark:border-emerald-700/60 transition-colors cursor-pointer"
                 >
                   Reindex Document
                 </button>
                 <button
                   onClick={() => setActiveDoc(null)}
-                  className="px-4 py-2 rounded-xl bg-[#0D5C3A] dark:bg-[#0D5C3A] text-white font-bold hover:bg-[#0A4D30] dark:hover:bg-emerald-700 transition-colors cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-xl bg-[#2E8B57] dark:bg-[#2E8B57] text-white font-bold hover:bg-[#247147] dark:hover:bg-emerald-700 transition-colors cursor-pointer shadow-xs"
                 >
                   Close
                 </button>

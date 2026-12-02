@@ -2,7 +2,7 @@
 
 export const CATEGORY_CHAT_CONFIGS = {
   symptoms: {
-    welcomePrefix: 'Welcome to **My Symptoms** triage chat. Describe your symptoms, duration, and severity for instant red-flag checks and safe next steps.',
+    welcomePrefix: 'Welcome to **My Symptoms** guidance chat. Describe your symptoms, duration, and severity for instant red-flag checks and safe next steps.',
     quickPrompts: [
       'Severe headache with light sensitivity or neck stiffness',
       'Chest pain or tightness radiating to left arm or jaw',

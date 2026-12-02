@@ -390,6 +390,39 @@ router.post('/logout', requireRealAuth, async (req, res) => {
 });
 
 /**
+ * POST /api/real-auth/change-password
+ * Authenticated password change for real_users; verifies current password and revokes active token.
+ */
+router.post('/change-password', requireRealAuth, async (req, res) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (!currentPassword || !newPassword || newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        error: 'Current password and a new password of at least 8 characters are required.',
+      });
+    }
+    const [rows] = await pool.query(
+      'SELECT id, password_hash FROM real_users WHERE id = ? LIMIT 1',
+      [req.realUser.id]
+    );
+    if (rows.length === 0 || !rows[0].password_hash || !verifyPassword(currentPassword, rows[0].password_hash)) {
+      return res.status(401).json({ success: false, error: 'Current password is incorrect.' });
+    }
+    const nextHash = hashPassword(newPassword);
+    await pool.query('UPDATE real_users SET password_hash = ? WHERE id = ?', [nextHash, req.realUser.id]);
+    await pool.query(
+      'INSERT INTO real_revoked_tokens (jti, expires_at) VALUES (?, FROM_UNIXTIME(?)) ON DUPLICATE KEY UPDATE jti = jti',
+      [req.realUser.jti, req.realUser.exp]
+    ).catch(() => {});
+    return res.json({ success: true, message: 'Password updated. Please sign in again.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
  * GET /api/real-auth/admin/status
  * Protected Admin-only endpoint for verifying server-side Admin role enforcement.
  */

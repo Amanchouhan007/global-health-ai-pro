@@ -18,119 +18,83 @@ import {
   Smile
 } from 'lucide-react';
 import { PORTAL_CATEGORIES } from '../data/portalCategories';
+import { apiUrl } from '../config/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import FloatingHealthChatbot from './dashboard/FloatingHealthChatbot';
 
 export function getClientCategories(t = (_ns, _k, fb) => fb) {
-  // Exact 10 Categories with Rich Clinical Descriptions & Topic Counts (Fully Dynamic across 6 Languages)
   return [
-    // Row 1
     {
       id: 'symptoms',
       title: t('categories', 'symptomsTitle', 'My Symptoms'),
       badge: t('categories', 'symptomsBadge', '1,000+ Health Cards'),
-      desc: t('categories', 'symptomsDesc', 'Immediate emergency triage, red-flag detection, and 1,000+ acute clinical symptom checklists.'),
+      desc: t('categories', 'symptomsDesc', 'Immediate emergency guidance, red-flag detection, and 1,000+ acute clinical symptom checklists.'),
       tags: ['Headache', 'Chest Pain', 'Fever', 'Cough'],
-      textColor: 'text-[#BE185D]',
-      borderColor: 'border-[#D81B60]/40',
-      bgColor: 'bg-gradient-to-br from-[#FFF0F5] to-[#FFE4EE]',
-      iconColor: 'text-[#D81B60]',
-      arrowBorder: 'border-[#D81B60] text-[#D81B60]',
+      subItems: [],
       icon: Stethoscope,
       isMain: true
     },
     {
       id: 'personal-health',
       title: t('categories', 'personalHealthTitle', 'My Personal Health'),
-      badge: t('categories', 'personalHealthBadge', '85+ Clinical Guides'),
-      desc: t('categories', 'personalHealthDesc', 'Vitals regulation, blood pressure, diabetes metrics, and preventive longevity care.'),
-      tags: ['Hypertension', 'Sugar / HbA1c', 'Thyroid', 'Lipids'],
-      textColor: 'text-[#0D5C3A]',
-      borderColor: 'border-emerald-200/90',
-      bgColor: 'bg-[#F2F8F5]',
-      iconColor: 'text-[#0D5C3A]',
-      arrowBorder: 'border-[#0D5C3A] text-[#0D5C3A]',
+      badge: t('categories', 'personalHealthBadge', 'Merged Wellness Suite'),
+      desc: t('categories', 'personalHealthDesc', 'Vitals regulation, family care, parenting, nutrition, mind, sleep, and dermatology guidance in one unified hub.'),
+      tags: ['Hypertension', 'Diabetes', 'Thyroid', 'Lipids'],
+      subItems: [
+        { id: 'family', title: t('categories', 'familyTitle', 'My Family') },
+        { id: 'parenting', title: t('categories', 'parentingTitle', 'My Parenting') },
+        { id: 'food-nutrition', title: t('categories', 'foodTitle', 'My Food') },
+        { id: 'mind-emotions', title: t('categories', 'mindTitle', 'My Mind') },
+        { id: 'sleep', title: t('categories', 'sleepTitle', 'My Sleep') },
+        { id: 'beauty', title: t('categories', 'beautyTitle', 'My Beauty') },
+      ],
       icon: Heart
     },
     {
-      id: 'family',
-      title: t('categories', 'familyTitle', 'My Family'),
-      badge: t('categories', 'familyBadge', '95+ Family Topics'),
-      desc: t('categories', 'familyDesc', 'Multigenerational family health, senior citizen care, and infection safety.'),
-      tags: ['Elderly Care', 'Seasonal Flu', 'Joint Care', 'Immunity'],
-      textColor: 'text-[#0D5C3A]',
-      borderColor: 'border-emerald-200/80',
-      bgColor: 'bg-[#FAFDF9]',
-      iconColor: 'text-[#0D5C3A]',
-      arrowBorder: 'border-[#0D5C3A] text-[#0D5C3A]',
+      id: 'private-health',
+      title: t('categories', 'privateHealthTitle', 'My Private Health'),
+      badge: t('categories', 'privateHealthBadge', 'Confidential Care'),
+      desc: t('categories', 'privateHealthDesc', 'Discreet, private guidance for reproductive, sexual, hormonal, and sensitive personal health concerns.'),
+      tags: ['Reproductive', 'Hormonal', 'Confidential', 'STI Screening'],
+      subItems: [],
+      icon: Heart
+    },
+    {
+      id: 'health-schemes-india',
+      title: t('categories', 'healthSchemesTitle', 'Health Schemes of India'),
+      badge: t('categories', 'healthSchemesBadge', 'Govt & Insurance'),
+      desc: t('categories', 'healthSchemesDesc', 'Eligibility, coverage, and hospital benefits for Ayushman Bharat (PM-JAY), CGHS, ESIC, and state health schemes.'),
+      tags: ['Ayushman Bharat', 'PM-JAY', 'CGHS', 'ESIC'],
+      subItems: [],
+      icon: ClipboardList
+    },
+    {
+      id: 'nri-health',
+      title: t('categories', 'nriHealthTitle', 'NRI Health'),
+      badge: t('categories', 'nriHealthBadge', 'Global & India Care'),
+      desc: t('categories', 'nriHealthDesc', 'Cross-border medical coordination, elderly parent care in India, travel vaccines, and insurance guidance for NRIs.'),
+      tags: ['Parent Care India', 'Travel Vaccines', 'Telehealth', 'Insurance'],
+      subItems: [],
       icon: Users
     },
     {
-      id: 'parenting',
-      title: t('categories', 'parentingTitle', 'My Parenting'),
-      badge: t('categories', 'parentingBadge', '70+ Pediatric Topics'),
-      desc: t('categories', 'parentingDesc', 'Infant growth milestones, pediatric fevers, childhood rashes, and safe child care.'),
-      tags: ['Baby Fever', 'Teething', 'Colic', 'Growth'],
-      textColor: 'text-[#0F766E]',
-      borderColor: 'border-teal-200/80',
-      bgColor: 'bg-[#F4F9F6]',
-      iconColor: 'text-[#0F766E]',
-      arrowBorder: 'border-[#0F766E] text-[#0F766E]',
-      icon: Sprout
+      id: 'family-health',
+      title: t('categories', 'familyHealthTitle', 'My Family Health'),
+      badge: t('categories', 'familyHealthBadge', '95+ Family Topics'),
+      desc: t('categories', 'familyHealthDesc', 'Multigenerational family health, senior citizen care, chronic monitoring, and household infection prevention.'),
+      tags: ['Elderly Care', 'Seasonal Flu', 'Joint Care', 'Immunity'],
+      subItems: [],
+      icon: Users
     },
     {
-      id: 'food-nutrition',
-      title: t('categories', 'foodTitle', 'My Food'),
-      badge: t('categories', 'foodBadge', '110+ Diet Guides'),
-      desc: t('categories', 'foodDesc', 'Therapeutic meal planning, gut microbiome, balanced nutrients, and diabetic diets.'),
-      tags: ['Low-Sodium', 'High-Fiber', 'Gut Health', 'Anemia'],
-      textColor: 'text-[#0D5C3A]',
-      borderColor: 'border-emerald-200/80',
-      bgColor: 'bg-[#FAFBF9]',
-      iconColor: 'text-[#0D5C3A]',
-      arrowBorder: 'border-[#0D5C3A] text-[#0D5C3A]',
-      icon: Apple
-    },
-    // Row 2
-    {
-      id: 'mind-emotions',
-      title: t('categories', 'mindTitle', 'My Mind'),
-      badge: t('categories', 'mindBadge', '60+ Mental Health Topics'),
-      desc: t('categories', 'mindDesc', 'Cognitive wellness, anxiety coping mechanisms, burnout relief, and mood balance.'),
-      tags: ['Anxiety', 'Burnout', 'Panic Symptoms', 'Focus'],
-      textColor: 'text-[#0D5C3A]',
-      borderColor: 'border-emerald-200/80',
-      bgColor: 'bg-[#F2F8F5]',
-      iconColor: 'text-[#0D5C3A]',
-      arrowBorder: 'border-[#0D5C3A] text-[#0D5C3A]',
-      icon: Brain
-    },
-    {
-      id: 'sleep',
-      title: t('categories', 'sleepTitle', 'My Sleep'),
-      badge: t('categories', 'sleepBadge', '45+ Sleep Protocols'),
-      desc: t('categories', 'sleepDesc', 'Circadian rhythm stabilization, insomnia mitigation, and sleep apnea protocols.'),
-      tags: ['Insomnia', 'Snoring / Apnea', 'Sleep Hygiene', 'REM'],
-      textColor: 'text-[#0F766E]',
-      borderColor: 'border-teal-200/80',
-      bgColor: 'bg-[#FAFDF9]',
-      iconColor: 'text-[#0F766E]',
-      arrowBorder: 'border-[#0F766E] text-[#0F766E]',
-      icon: Bed
-    },
-    {
-      id: 'beauty',
-      title: t('categories', 'beautyTitle', 'My Beauty'),
-      badge: t('categories', 'beautyBadge', '65+ Dermatology Topics'),
-      desc: t('categories', 'beautyDesc', 'Clinical dermatology, skin barrier health, acne treatment, and scalp wellness.'),
-      tags: ['Acne', 'Eczema', 'Hair Fall', 'Sun Care'],
-      textColor: 'text-[#0D5C3A]',
-      borderColor: 'border-pink-200/70',
-      bgColor: 'bg-[#F4F9F6]',
-      iconColor: 'text-[#0D5C3A]',
-      arrowBorder: 'border-[#0D5C3A] text-[#0D5C3A]',
-      icon: Sparkles
+      id: 'my-research',
+      title: t('categories', 'myResearchTitle', 'My Research'),
+      badge: t('categories', 'myResearchBadge', 'Evidence & Trials'),
+      desc: t('categories', 'myResearchDesc', 'Clinical studies, medical guidelines, diagnostic evidence summaries, and peer-reviewed health research.'),
+      tags: ['Clinical Trials', 'WHO Guidelines', 'Evidence', 'Protocols'],
+      subItems: [],
+      icon: FlaskConical
     },
     {
       id: 'medicine-tests',
@@ -138,11 +102,7 @@ export function getClientCategories(t = (_ns, _k, fb) => fb) {
       badge: t('categories', 'labTestsBadge', '150+ Lab Explanations'),
       desc: t('categories', 'labTestsDesc', 'Decoding CBC, lipid profile, liver function, and diagnostic biomarker ranges.'),
       tags: ['CBC Panel', 'Lipid Profile', 'HbA1c', 'LFT / KFT'],
-      textColor: 'text-[#0D5C3A]',
-      borderColor: 'border-emerald-200/90',
-      bgColor: 'bg-[#F2F8F5]',
-      iconColor: 'text-[#0D5C3A]',
-      arrowBorder: 'border-[#0D5C3A] text-[#0D5C3A]',
+      subItems: [],
       icon: FlaskConical
     },
     {
@@ -151,22 +111,66 @@ export function getClientCategories(t = (_ns, _k, fb) => fb) {
       badge: t('categories', 'medicinesBadge', '200+ Drug Overviews'),
       desc: t('categories', 'medicinesDesc', 'Medication usage rules, potential interactions, common side effects, and safety.'),
       tags: ['Paracetamol', 'Antibiotics', 'Antacids', 'Safety'],
-      textColor: 'text-[#0D5C3A]',
-      borderColor: 'border-emerald-200/90',
-      bgColor: 'bg-[#FAFDF9]',
-      iconColor: 'text-[#0D5C3A]',
-      arrowBorder: 'border-[#0D5C3A] text-[#0D5C3A]',
+      subItems: [],
       icon: Pill
     }
   ];
 }
 
-export default function ExploreCategories({ onActiveCategoryChange }) {
+export function localizeCategories(rawList, t) {
+  const localized = getClientCategories(t);
+  const english = getClientCategories((_ns, _k, fb) => fb);
+  const locById = Object.fromEntries(localized.map((c) => [c.id, c]));
+  const engById = Object.fromEntries(english.map((c) => [c.id, c]));
+
+  return (rawList || localized).map((cat) => {
+    const loc = locById[cat.id];
+    const eng = engById[cat.id];
+    if (!loc || !eng) return cat;
+
+    const localizedSubItems = Array.isArray(cat.subItems) && cat.subItems.length > 0
+      ? cat.subItems.map((sub) => {
+          const locSub = loc.subItems?.find((s) => s.id === sub.id);
+          const engSub = eng.subItems?.find((s) => s.id === sub.id);
+          if (locSub && engSub && (!sub.title || sub.title === engSub.title)) {
+            return { ...sub, title: locSub.title };
+          }
+          return sub;
+        })
+      : (loc.subItems || []);
+
+    return {
+      ...cat,
+      title: !cat.title || cat.title === eng.title ? loc.title : cat.title,
+      badge: !cat.badge || cat.badge === eng.badge ? loc.badge : cat.badge,
+      desc: !cat.desc || cat.desc === eng.desc ? loc.desc : cat.desc,
+      subItems: localizedSubItems,
+      icon: cat.icon || loc.icon
+    };
+  });
+}
+
+export default function ExploreCategories({ onActiveCategoryChange, onSelectCategory }) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [showAllModal, setShowAllModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategoryId, setActiveCategoryId] = useState('symptoms');
+  const [activeSubItem, setActiveSubItem] = useState(null);
+  const [remoteCategories, setRemoteCategories] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(apiUrl('/api/categories'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.categories)) {
+          setRemoteCategories(data.categories);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -178,7 +182,7 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showAllModal]);
 
-  const clientCategories = getClientCategories(t);
+  const clientCategories = localizeCategories(remoteCategories || getClientCategories(t), t);
 
   const buildMatchedCategory = (cat) => {
     const label = cat.title || cat.name || 'Health Guidance';
@@ -200,10 +204,14 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
     ? clientCategories.find((c) => c.id === activeCategoryId) ||
       PORTAL_CATEGORIES.find((c) => c.id === activeCategoryId)
     : null;
-  const activeCategory = activeCategorySource ? buildMatchedCategory(activeCategorySource) : null;
+  const effectiveSource = activeSubItem
+    ? { ...(activeCategorySource || {}), id: activeSubItem.id, title: activeSubItem.title, subItems: activeCategorySource?.subItems || [] }
+    : activeCategorySource;
+  const activeCategory = effectiveSource ? buildMatchedCategory(effectiveSource) : null;
 
   const selectActiveCategory = (id) => {
     setActiveCategoryId(id);
+    setActiveSubItem(null);
     if (onActiveCategoryChange) {
       const src = id
         ? clientCategories.find((c) => c.id === id) || PORTAL_CATEGORIES.find((c) => c.id === id)
@@ -216,10 +224,12 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
     selectActiveCategory(cat.id);
   };
 
-  const filteredAllCategories = PORTAL_CATEGORIES.filter(cat => {
+  const filteredAllCategories = clientCategories.filter((cat) => {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
-    return cat.name.toLowerCase().includes(q) || cat.description.toLowerCase().includes(q);
+    const label = (cat.title || cat.name || '').toLowerCase();
+    const desc = (cat.desc || cat.description || '').toLowerCase();
+    return label.includes(q) || desc.includes(q);
   });
 
   return (
@@ -269,8 +279,8 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
                 cat.isMain
                   ? 'bg-gradient-to-r from-[#D81B60] to-[#BE185D] hover:from-[#BE185D] hover:to-[#9D174D] text-white font-extrabold ring-2 ring-pink-300/90 shadow-[0_4px_14px_rgba(216,27,96,0.32)]'
                   : isActive
-                  ? 'bg-[#0D5C3A] text-white font-bold shadow-sm border border-[#0D5C3A] ring-2 ring-emerald-200'
-                  : 'bg-white text-slate-700 font-bold hover:bg-[#0D5C3A] hover:text-white border border-slate-200/90 hover:border-[#0D5C3A] shadow-2xs'
+                  ? 'bg-[#2E8B57] text-white font-bold shadow-sm border border-[#2E8B57] ring-2 ring-emerald-200'
+                  : 'bg-white text-slate-700 font-bold hover:bg-[#2E8B57] hover:text-white border border-slate-200/90 hover:border-[#2E8B57] shadow-2xs'
               }`}
             >
               {cat.isMain && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0" />}
@@ -279,6 +289,29 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
           );
         })}
       </div>
+
+      {/* Merged Sub-Cards Strip (e.g. My Family, Parenting, Food, Mind, Sleep, Beauty inside My Personal Health) */}
+      {activeCategorySource?.subItems?.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 animate-fadeIn">
+          {activeCategorySource.subItems.map((sub) => {
+            const isSubActive = activeSubItem?.id === sub.id;
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setActiveSubItem(isSubActive ? null : sub)}
+                className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  isSubActive
+                    ? 'bg-[#2E8B57] text-white shadow-xs'
+                    : 'bg-[#EBF5F0] text-[#2E8B57] hover:bg-[#2E8B57] hover:text-white border border-emerald-200/80'
+                }`}
+              >
+                {sub.title}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Inline Chatboard: opens right below the buttons without navigating away */}
       {activeCategory && (
@@ -308,15 +341,15 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#0D5C3A] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center">
                   <LayoutGrid className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-lg font-black text-slate-900">
-                    All Clinical Specialties & Topics
+                    {t('categories', 'allSpecialtiesTitle', 'All Clinical Specialties & Topics')}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Browse 23 verified medical specialty departments
+                    {t('categories', 'browseCountPrefix', 'Browse')} {clientCategories.length} {t('categories', 'browseCountSuffix', 'active clinical categories')}
                   </p>
                 </div>
               </div>
@@ -337,8 +370,8 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search specialty (e.g. Heart, Pediatrics, Diabetes, Neurology)..."
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#0D5C3A] focus:ring-2 focus:ring-emerald-100"
+                placeholder={t('categories', 'searchPlaceholder', 'Search specialty (e.g. Heart, Pediatrics, Diabetes, Neurology)...')}
+                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#2E8B57] focus:ring-2 focus:ring-emerald-100"
               />
             </div>
 
@@ -351,17 +384,21 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
                     type="button"
                     onClick={() => {
                       setShowAllModal(false);
-                      selectActiveCategory(cat.id);
+                      if (onSelectCategory) {
+                        onSelectCategory(buildMatchedCategory(cat));
+                      } else {
+                        selectActiveCategory(cat.id);
+                      }
                     }}
-                    className="p-3 rounded-xl border border-slate-200 hover:border-[#0D5C3A] hover:bg-[#F2F8F5] text-left transition-all cursor-pointer group flex items-start gap-2.5"
+                    className="p-3 rounded-xl border border-slate-200 hover:border-[#2E8B57] hover:bg-[#F2F8F5] text-left transition-all cursor-pointer group flex items-start gap-2.5"
                   >
-                    <span className={`w-3 h-3 rounded-full ${cat.dotColor || 'bg-[#0D5C3A]'} shrink-0 mt-0.5`} />
+                    <span className={`w-3 h-3 rounded-full ${cat.dotColor || 'bg-[#2E8B57]'} shrink-0 mt-0.5`} />
                     <div className="min-w-0 flex-1">
-                      <span className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-[#0D5C3A] block truncate">
-                        {cat.name}
+                      <span className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-[#2E8B57] block truncate">
+                        {cat.title || cat.name}
                       </span>
                       <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-snug">
-                        {cat.description}
+                        {cat.desc || cat.description}
                       </p>
                     </div>
                   </button>
@@ -370,13 +407,13 @@ export default function ExploreCategories({ onActiveCategoryChange }) {
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>Showing {filteredAllCategories.length} categories</span>
+              <span>{t('categories', 'showingLabel', 'Showing')} {filteredAllCategories.length} {t('categories', 'categoriesWord', 'categories')}</span>
               <button
                 type="button"
                 onClick={() => setShowAllModal(false)}
                 className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
               >
-                Close
+                {t('categories', 'closeBtn', 'Close')}
               </button>
             </div>
           </div>

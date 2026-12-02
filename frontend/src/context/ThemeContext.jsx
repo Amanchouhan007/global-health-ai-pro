@@ -152,7 +152,7 @@ export function useTheme() {
  */
 function InkBleedOverlay({ state }) {
   const fillColor = state.targetTheme === 'dark' ? '#080D1A' : '#F8FAF9';
-  const glowColor = state.targetTheme === 'dark' ? '#0F766E' : '#0D5C3A';
+  const glowColor = state.targetTheme === 'dark' ? '#0F766E' : '#2E8B57';
 
   return (
     <div

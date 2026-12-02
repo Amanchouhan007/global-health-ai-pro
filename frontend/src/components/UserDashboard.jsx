@@ -36,7 +36,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
     ...cat,
     name: cat.title,
     description: cat.desc,
-    dotColor: cat.isMain ? 'bg-[#D81B60]' : 'bg-[#0D5C3A]'
+    dotColor: cat.isMain ? 'bg-[#D81B60]' : 'bg-[#2E8B57]'
   }));
 
   const getCategoryName = (cat) => {
@@ -44,19 +44,11 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
     return cat.title || t('categoryNames', cat.id, cat.name);
   };
 
-  // Active user: use authenticated user, or guest session for direct clinical triage
-  const currentUser = user || {
-    name: 'Patient / Family User',
-    email: 'user@gmail.com',
-    role: 'user',
-    isGuest: true
-  };
+  // Auth gate: require an authenticated user or admin session (no guest bypass)
+  const isAuth = Boolean(user && (user.role === 'user' || user.role === 'admin'));
+  const effectiveUser = isAuth ? user : null;
 
-  // Auth gate
-  const isAuth = Boolean(user && (user.role === 'user' || user.role === 'admin')) || Boolean(currentUser);
-  const effectiveUser = user || currentUser;
-
-  // Category state (Default: null for General Triage; set only when user clicks a category)
+  // Category state (Default: null for General Guidance; set only when user clicks a category)
   const [activeCategory, setActiveCategory] = useState(initialCategory || null);
   const [chatSessionId, setChatSessionId] = useState(0);
 
@@ -70,7 +62,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
   );
   const [isListening, setIsListening] = useState(false);
 
-  // Active severity toggle for AI triage demo: 'GREEN' | 'YELLOW' | 'RED'
+  // Active severity toggle for AI guidance demo: 'GREEN' | 'YELLOW' | 'RED'
   const [activeSeverity, setActiveSeverity] = useState(() => {
     if (initialSymptom && initialSymptom.trim()) {
       const lower = initialSymptom.toLowerCase();
@@ -91,6 +83,9 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
   // Saved reports & conversations from storage
   const [reports, setReports] = useState([]);
   const [conversations, setConversations] = useState([]);
+  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [restoredMessages, setRestoredMessages] = useState(null);
+  const [portalError, setPortalError] = useState('');
 
   useEffect(() => {
     if (initialCategory) {
@@ -153,6 +148,9 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
     setActiveView('workspace');
     setPromptText('');
     setExternalPrompt(null);
+    setActiveConversationId(null);
+    setRestoredMessages(null);
+    setPortalError('');
     setActiveSeverity('GREEN');
     setChatSessionId((prev) => prev + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -170,7 +168,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
     if (!promptText.trim()) return;
 
     const lower = promptText.toLowerCase();
-    // Intelligent triage detection
+    // Intelligent guidance detection
     if (lower.includes('chest pain') || lower.includes('breathing') || lower.includes('blood') || lower.includes('severe') || lower.includes('unconscious')) {
       setActiveSeverity('RED');
     } else if (lower.includes('fever') || lower.includes('cough') || lower.includes('days') || lower.includes('headache') || lower.includes('sugar') || lower.includes('pain')) {
@@ -183,7 +181,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
     const newConv = {
       id: `conv-${Date.now()}`,
       title: promptText.length > 40 ? `${promptText.substring(0, 40)}...` : promptText,
-      categoryName: activeCategory ? activeCategory.name : 'General Triage',
+      categoryName: activeCategory ? activeCategory.name : 'General Guidance',
       date: new Date().toISOString(),
       preview: activeCategory
         ? `Assessed in ${activeCategory.name} mode. Clinical severity categorized under ${activeSeverity}.`
@@ -236,20 +234,39 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
   };
 
   const handleDeleteReport = (reportId) => {
-    const updated = userPortalStorage.deleteReport(effectiveUser?.email, reportId);
+    if (!window.confirm('Delete this saved report?')) return;
+    setPortalError('');
+    const updated = userPortalStorage.deleteReport(effectiveUser?.email, reportId, (err) => setPortalError(err));
     setReports(updated);
   };
 
   const handleDeleteConversation = (convId) => {
-    const updated = userPortalStorage.deleteConversation(effectiveUser?.email, convId);
+    if (!window.confirm('Delete this saved conversation?')) return;
+    setPortalError('');
+    const updated = userPortalStorage.deleteConversation(effectiveUser?.email, convId, (err) => setPortalError(err));
+    setConversations(updated);
+    if (activeConversationId === convId) {
+      setActiveConversationId(null);
+      setRestoredMessages(null);
+    }
+  };
+
+  const handleRenameConversation = (convId, newTitle) => {
+    const clean = String(newTitle || '').trim();
+    if (!clean) return;
+    setPortalError('');
+    const updated = userPortalStorage.renameConversation(effectiveUser?.email, convId, clean, (err) => setPortalError(err));
     setConversations(updated);
   };
 
-  // Open past conversation
+  // Open past conversation and restore full message history
   const handleOpenConversation = (convId) => {
     const found = conversations.find(c => c.id === convId);
     if (found) {
-      setPromptText(found.title);
+      setActiveConversationId(found.id);
+      setRestoredMessages(Array.isArray(found.messages) && found.messages.length > 0 ? found.messages : null);
+      setPromptText(found.title || '');
+      setChatSessionId((prev) => prev + 1);
       setActiveView('workspace');
     }
   };
@@ -329,6 +346,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
               onOpenConversation={handleOpenConversation}
               onDeleteReport={handleDeleteReport}
               onDeleteConversation={handleDeleteConversation}
+              onRenameConversation={handleRenameConversation}
             />
           ) : (
             /* MAIN CENTERED HEALTH WORKSPACE - GlobalHealthAI Theme */
@@ -342,12 +360,12 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                   </div>
                   <div className="leading-tight min-w-0 flex-1 overflow-hidden">
                     <span className="block text-[10.5px] xs:text-[11px] font-bold text-slate-900 dark:text-white truncate">{t('dashboard', 'ribbonSafety', 'Safety First')}</span>
-                    <span className="text-[9.5px] xs:text-[10px] text-slate-500 dark:text-slate-400 truncate block">{t('dashboard', 'ribbonSafetySub', 'Red-Flag Triage')}</span>
+                    <span className="text-[9.5px] xs:text-[10px] text-slate-500 dark:text-slate-400 truncate block">{t('dashboard', 'ribbonSafetySub', 'Red-Flag Guidance')}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 xs:gap-2 px-2 xs:px-3 py-1.5 rounded-xl bg-[#F4F9F6] dark:bg-slate-800/60 border border-emerald-200/70 dark:border-slate-700/60 text-left min-w-0 overflow-hidden">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-[#0D5C3A] flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-[#2E8B57] flex items-center justify-center shrink-0">
                     <BookOpen className="w-3.5 h-3.5" />
                   </div>
                   <div className="leading-tight min-w-0 flex-1 overflow-hidden">
@@ -379,8 +397,8 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
 
               {/* Clean Branding Greeting */}
               <div className="text-center space-y-2 pt-1 px-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF5F0] border border-emerald-200 text-[#0D5C3A] text-xs font-semibold shadow-2xs">
-                  <Sparkles className="w-3.5 h-3.5 text-[#0D5C3A]" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF5F0] border border-emerald-200 text-[#2E8B57] text-xs font-semibold shadow-2xs">
+                  <Sparkles className="w-3.5 h-3.5 text-[#2E8B57]" />
                   <span>{t('dashboard', 'ribbonBadge', 'Physician-Curated Symptom Education')}</span>
                 </div>
 
@@ -391,7 +409,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                 <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
                   {activeCategory ? (
                     <>
-                      {t('dashboard', 'focused', 'Focused:')} <strong className="text-[#0D5C3A] font-bold">{getCategoryName(activeCategory)}</strong>. {t('dashboard', 'subheadline', 'Describe your symptoms, ask about lab reports, or check clinical red flags for safe and reliable guidance.')}
+                      {t('dashboard', 'focused', 'Focused:')} <strong className="text-[#2E8B57] font-bold">{getCategoryName(activeCategory)}</strong>. {t('dashboard', 'subheadline', 'Describe your symptoms, ask about lab reports, or check clinical red flags for safe and reliable guidance.')}
                     </>
                   ) : (
                     t('dashboard', 'subheadline', 'Describe your symptoms, ask about lab reports, or check clinical red flags for safe and reliable guidance.')
@@ -400,22 +418,51 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
               </div>
 
               {/* Hero-Themed Interactive Clinical Chatboard */}
+              {portalError && (
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between">
+                  <span>{portalError}</span>
+                  <button type="button" onClick={() => setPortalError('')} className="text-amber-700 font-bold ml-2 cursor-pointer">×</button>
+                </div>
+              )}
               <div id="dashboard-clinical-chat" className="w-full">
                 <FloatingHealthChatbot
                   key={`dashboard-chat-${activeCategory?.id || 'symptoms'}-${chatSessionId}`}
                   inline={true}
                   compact={true}
                   user={effectiveUser}
+                  initialMessages={restoredMessages}
                   activeCategory={
                     activeCategory || {
                       id: 'symptoms',
                       title: 'My Symptoms',
                       name: 'My Symptoms',
-                      desc: 'Immediate emergency triage, red-flag detection, and 1,000+ acute clinical symptom checklists.',
+                      desc: 'Immediate emergency guidance, red-flag detection, and 1,000+ acute clinical symptom checklists.',
                       isMain: true
                     }
                   }
                   externalPrompt={externalPrompt}
+                  onMessagesChange={(msgs) => {
+                    const userMsgs = msgs.filter((m) => m.sender === 'user');
+                    if (userMsgs.length === 0) return;
+                    const firstUserText = userMsgs[0].text || 'Health Consultation';
+                    const lastMsg = msgs[msgs.length - 1];
+                    const convId = activeConversationId || `conv-${Date.now()}`;
+                    if (!activeConversationId) setActiveConversationId(convId);
+                    const convPayload = {
+                      id: convId,
+                      title: firstUserText.length > 40 ? `${firstUserText.substring(0, 40)}...` : firstUserText,
+                      categoryName: activeCategory ? activeCategory.name : 'General Guidance',
+                      date: new Date().toISOString(),
+                      preview: (lastMsg?.text || '').slice(0, 120),
+                      messages: msgs,
+                    };
+                    const updated = userPortalStorage.saveConversation(
+                      effectiveUser?.email,
+                      convPayload,
+                      (err) => setPortalError(err)
+                    );
+                    setConversations(updated);
+                  }}
                   onMessageSent={(msgText) => {
                     setPromptText(msgText);
                     const lower = msgText.toLowerCase();
@@ -426,18 +473,6 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                       nextSev = 'YELLOW';
                     }
                     setActiveSeverity(nextSev);
-                    const newConv = {
-                      id: `conv-${Date.now()}`,
-                      title: msgText.length > 40 ? `${msgText.substring(0, 40)}...` : msgText,
-                      categoryName: activeCategory ? activeCategory.name : 'General Triage',
-                      date: new Date().toISOString(),
-                      preview: activeCategory
-                        ? `Assessed in ${activeCategory.name} mode. Clinical severity categorized under ${nextSev}.`
-                        : `General symptom assessment. Clinical severity categorized under ${nextSev}.`,
-                      messages: []
-                    };
-                    const updated = userPortalStorage.saveConversation(effectiveUser?.email, newConv);
-                    setConversations(updated);
                   }}
                 />
               </div>
@@ -457,7 +492,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                     <button
                       type="button"
                       onClick={() => setActiveCategory(null)}
-                      className="text-xs text-[#0D5C3A] dark:text-emerald-400 hover:text-[#0A4D30] dark:hover:text-white font-bold transition-colors cursor-pointer hover:underline"
+                      className="text-xs text-[#2E8B57] dark:text-emerald-400 hover:text-[#247147] dark:hover:text-white font-bold transition-colors cursor-pointer hover:underline"
                     >
                       ✕ {t('dashboard', 'allCategories', 'Clear Focus (General)')}
                     </button>
@@ -473,15 +508,15 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                         type="button"
                         onClick={() => setActiveCategory(cat)}
                         className={`p-2.5 xs:p-3 rounded-xl border text-left transition-all cursor-pointer group flex flex-col justify-between min-w-0 overflow-hidden ${isCurrent
-                          ? 'bg-white dark:bg-[#0F1C36] border-[#0D5C3A] ring-2 ring-emerald-500/20 shadow-sm'
-                          : 'bg-white dark:bg-[#0B132B]/80 hover:bg-[#F4F9F6] dark:hover:bg-[#0F1C36] border-emerald-200/70 dark:border-slate-800 hover:border-[#0D5C3A]/50 dark:hover:border-slate-700 shadow-2xs hover:shadow-xs'
+                          ? 'bg-white dark:bg-[#0F1C36] border-[#2E8B57] ring-2 ring-emerald-500/20 shadow-sm'
+                          : 'bg-white dark:bg-[#0B132B]/80 hover:bg-[#F4F9F6] dark:hover:bg-[#0F1C36] border-emerald-200/70 dark:border-slate-800 hover:border-[#2E8B57]/50 dark:hover:border-slate-700 shadow-2xs hover:shadow-xs'
                           }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
                           <span className={`w-2.5 h-2.5 rounded-full ${cat.dotColor} shrink-0`} />
-                          {isCurrent && <Check className="w-3.5 h-3.5 text-[#0D5C3A] stroke-[2.5]" />}
+                          {isCurrent && <Check className="w-3.5 h-3.5 text-[#2E8B57] stroke-[2.5]" />}
                         </div>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight group-hover:text-[#0D5C3A] dark:group-hover:text-emerald-400 transition-colors truncate">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight group-hover:text-[#2E8B57] dark:group-hover:text-emerald-400 transition-colors truncate">
                           {getCategoryName(cat)}
                         </span>
                         <span className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">

@@ -45,6 +45,8 @@ export default function FloatingHealthChatbot({
   compact = false,
   onClose = null,
   onMessageSent = null,
+  onMessagesChange = null,
+  initialMessages = null,
   onStartAssessment,
   customQuickPrompts = null,
   externalPrompt = null
@@ -67,18 +69,29 @@ export default function FloatingHealthChatbot({
     if (categoryTitle) {
       return `Hello ${firstName}! 👋 Welcome to **${categoryTitle}**. ${activeCategory?.desc || activeCategory?.description || ''} Ask any question or tap a topic below for instant, clinically grounded guidance supervised by Dr. Pratap Madhukar.`;
     }
-    return t('chat', 'welcome', `Hello ${firstName}! 👋 I am your Health Orbit Pro Assistant, supervised by Dr. Pratap Madhukar. Describe any symptom or ask a health question, and I will give you instant, clinically grounded triage guidance, danger-sign checks, and safe next steps.`);
+    return t('chat', 'welcome', `Hello ${firstName}! 👋 I am Dr. Pratap Madhukar. Tell me what you're experiencing or ask any health question, and I'll walk you through safe, clinically grounded guidance.`);
   };
 
-  const [messages, setMessages] = useState(() => [
-    {
-      id: 'welcome',
-      sender: 'ai',
-      timestamp: 'Just now',
-      text: buildWelcomeText(),
-      urgency: null
+  const [messages, setMessages] = useState(() => {
+    if (Array.isArray(initialMessages) && initialMessages.length > 0) {
+      return initialMessages;
     }
-  ]);
+    return [
+      {
+        id: 'welcome',
+        sender: 'ai',
+        timestamp: 'Just now',
+        text: buildWelcomeText(),
+        urgency: null
+      }
+    ];
+  });
+
+  useEffect(() => {
+    if (onMessagesChange && messages.some((m) => m.sender === 'user')) {
+      onMessagesChange(messages);
+    }
+  }, [messages]);
 
   // Dynamically update welcome message when language changes (preserve category context if set)
   useEffect(() => {
@@ -262,10 +275,10 @@ export default function FloatingHealthChatbot({
   const handleWhatsAppShare = () => {
     const conversation = messages
       .slice(-4)
-      .map(m => `${m.sender === 'ai' ? 'Dr. Pratap AI' : 'Patient'}: ${m.text}`)
+      .map(m => `${m.sender === 'ai' ? 'Dr. Pratap Madhukar' : 'Patient'}: ${m.text}`)
       .join('\n\n');
 
-    const shareText = `*Health Orbit Pro™ - Dr. Pratap AI Clinical Consultation*\n\n${conversation}\n\n_Note: Physician-supervised clinical symptom triage._\nVisit: https://healthorbitpro.org`;
+    const shareText = `*Health Orbit Pro™ - Dr. Pratap Madhukar Clinical Consultation*\n\n${conversation}\n\n_Note: Physician-supervised clinical symptom guidance._\nVisit: https://healthorbitpro.org`;
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
     window.open(url, '_blank');
   };
@@ -377,17 +390,42 @@ export default function FloatingHealthChatbot({
     }
 
     if (currentAttachment) {
-      setTimeout(() => {
+      try {
+        const fd = new FormData();
+        fd.append('file', currentAttachment);
+        fd.append('message', text || `Please explain this attached report (${currentAttachment.name}).`);
+        fd.append('language', currentLang || 'EN');
+        fd.append('category', activeCategory?.id || 'symptoms');
+        fd.append('history', JSON.stringify(recentHistory));
+
+        const response = await fetch(apiUrl('/api/chat/attachment'), {
+          method: 'POST',
+          body: fd,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data?.replyText) {
+          throw new Error(data?.error || `Attachment analysis failed (${response.status})`);
+        }
         setMessages(prev => [...prev, {
           id: (Date.now() + 1).toString(),
           sender: 'ai',
-          text: buildUnavailableReply(text, currentAttachment),
+          text: data.replyText,
+          urgency: data.urgency || null,
+          sources: Array.isArray(data.sources) ? data.sources : [],
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }]);
+      } catch (err) {
+        setMessages(prev => [...prev, {
+          id: (Date.now() + 1).toString(),
+          sender: 'ai',
+          text: err?.message || 'Unable to analyze attachment right now.',
           urgency: detectEmergencyRedFlags(text) ? 'RED' : null,
           sources: [],
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }]);
+      } finally {
         setIsTyping(false);
-      }, 300);
+      }
       return;
     }
 
@@ -485,7 +523,7 @@ export default function FloatingHealthChatbot({
           >
             <div className={`flex items-start gap-2.5 max-w-[92%] sm:max-w-[85%] ${isAi ? 'flex-row' : 'flex-row-reverse'}`}>
               {/* Avatar Icon */}
-              <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${isAi ? 'bg-[#D81B60] text-white' : 'bg-[#0D5C3A] text-white'
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${isAi ? 'bg-[#D81B60] text-white' : 'bg-[#2E8B57] text-white'
                 }`}>
                 {isAi ? <Bot className="w-4 h-4 stroke-[2.3]" /> : <UserIcon className="w-4 h-4" />}
               </div>
@@ -496,7 +534,7 @@ export default function FloatingHealthChatbot({
                   ? isDarkBoard
                     ? 'bg-white/95 text-slate-800 border border-emerald-200/85 shadow-[0_4px_18px_rgba(13,92,58,0.08)] rounded-tl-xs backdrop-blur-sm'
                     : 'bg-white text-slate-800 border border-emerald-950/10 shadow-xs rounded-tl-xs'
-                  : 'bg-[#0D5C3A] text-white shadow-xs rounded-tr-xs'
+                  : 'bg-[#2E8B57] text-white shadow-xs rounded-tr-xs'
                   }`}
               >
                 {/* AI Header with Clinical Urgency Badge */}
@@ -504,7 +542,7 @@ export default function FloatingHealthChatbot({
                   <div className={`flex items-center justify-between gap-2 pb-2 mb-2 flex-wrap border-b ${isDarkBoard ? 'border-emerald-900/10' : 'border-slate-100'
                     }`}>
                     <span className="text-[11px] font-black text-[#D81B60] uppercase tracking-wider">
-                      Dr. Pratap Clinical AI
+                      Dr. Pratap Madhukar • Clinical Consultation
                     </span>
                     {msg.urgency && (
                       <div>
@@ -550,8 +588,12 @@ export default function FloatingHealthChatbot({
                 {isAi && msg.sources && msg.sources.length > 0 && (
                   <div className={`mt-3 pt-2.5 border-t text-[10px] flex items-center gap-1.5 flex-wrap ${isDarkBoard ? 'border-emerald-900/10 text-slate-500' : 'border-slate-100 text-slate-500'
                     }`}>
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#0D5C3A] shrink-0" />
-                    <span>{msg.sources.join(' • ')}</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#2E8B57] shrink-0" />
+                    <span>
+                      {msg.sources
+                        .map((s) => (typeof s === 'string' ? s : s?.title || s?.institution || 'Clinical Reference'))
+                        .join(' • ')}
+                    </span>
                   </div>
                 )}
               </div>
@@ -582,7 +624,7 @@ export default function FloatingHealthChatbot({
     <div className={`px-3 py-1.5 border-t shrink-0 ${isDarkBoard ? 'bg-white/80 backdrop-blur-sm border-emerald-100' : 'bg-white border-slate-100'
       }`}>
       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar whitespace-nowrap">
-        <span className={`text-[10px] font-bold uppercase tracking-wider shrink-0 flex items-center gap-1 ${isDarkBoard ? 'text-[#0D5C3A]' : 'text-slate-400'
+        <span className={`text-[10px] font-bold uppercase tracking-wider shrink-0 flex items-center gap-1 ${isDarkBoard ? 'text-[#2E8B57]' : 'text-slate-400'
           }`}>
           <Sparkles className="w-3 h-3 text-amber-500" />
           <span>{t('chat', 'tryLabel', 'Try:')}</span>
@@ -593,8 +635,8 @@ export default function FloatingHealthChatbot({
             type="button"
             onClick={() => handleSend(q)}
             className={`text-[10.5px] px-2.5 py-0.5 rounded-full border transition-colors cursor-pointer font-medium shrink-0 ${isDarkBoard
-              ? 'bg-[#F0FDF4] hover:bg-[#0D5C3A] text-[#0D5C3A] hover:text-white border-emerald-200'
-              : 'bg-[#F2F8F5] hover:bg-[#EBF5F0] text-[#0D5C3A] hover:text-[#0A4D30] border-emerald-200/80'
+              ? 'bg-[#F0FDF4] hover:bg-[#2E8B57] text-[#2E8B57] hover:text-white border-emerald-200'
+              : 'bg-[#F2F8F5] hover:bg-[#EBF5F0] text-[#2E8B57] hover:text-[#247147] border-emerald-200/80'
               }`}
           >
             {q}
@@ -619,9 +661,9 @@ export default function FloatingHealthChatbot({
 
       {/* Attached file preview chip */}
       {attachedFile && (
-        <div className="mb-2 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-[#0D5C3A] animate-in fade-in">
+        <div className="mb-2 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-[#2E8B57] animate-in fade-in">
           <div className="flex items-center gap-1.5 truncate">
-            <FileText className="w-3.5 h-3.5 text-[#0D5C3A] shrink-0" />
+            <FileText className="w-3.5 h-3.5 text-[#2E8B57] shrink-0" />
             <span className="font-semibold truncate text-[11px]">{attachedFile.name}</span>
             <span className="text-[9.5px] text-slate-500">({(attachedFile.size / 1024).toFixed(1)} KB)</span>
           </div>
@@ -642,8 +684,8 @@ export default function FloatingHealthChatbot({
           handleSend();
         }}
         className={`flex items-center gap-1.5 rounded-xl border p-1 transition-all ${isDarkBoard
-          ? 'bg-[#F8FAF9] border-emerald-200/90 focus-within:border-[#0D5C3A] focus-within:ring-2 focus-within:ring-emerald-100'
-          : 'bg-slate-50 border-slate-200/90 focus-within:border-[#0D5C3A] focus-within:ring-1 focus-within:ring-emerald-200'
+          ? 'bg-[#F8FAF9] border-emerald-200/90 focus-within:border-[#2E8B57] focus-within:ring-2 focus-within:ring-emerald-100'
+          : 'bg-slate-50 border-slate-200/90 focus-within:border-[#2E8B57] focus-within:ring-1 focus-within:ring-emerald-200'
           }`}
       >
         {/* Upload Button with ChatGPT-style Options Popup */}
@@ -652,8 +694,8 @@ export default function FloatingHealthChatbot({
             type="button"
             onClick={() => setShowUploadMenu(prev => !prev)}
             className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${showUploadMenu
-              ? 'bg-emerald-100 text-[#0D5C3A] ring-1 ring-[#0D5C3A]'
-              : 'text-slate-500 hover:text-[#0D5C3A] hover:bg-emerald-50'
+              ? 'bg-emerald-100 text-[#2E8B57] ring-1 ring-[#2E8B57]'
+              : 'text-slate-500 hover:text-[#2E8B57] hover:bg-emerald-50'
               }`}
             title="Upload medical report or image"
           >
@@ -670,7 +712,7 @@ export default function FloatingHealthChatbot({
             >
               <div className="px-2.5 py-1.5 border-b border-slate-100 flex items-center justify-between mb-1">
                 <span className="text-[11px] font-black text-slate-800 flex items-center gap-1.5">
-                  <Bot className="w-3.5 h-3.5 text-[#0D5C3A]" />
+                  <Bot className="w-3.5 h-3.5 text-[#2E8B57]" />
                   <span>{t('chat', 'docChooser', 'Choose Document Type')}</span>
                 </span>
                 <button
@@ -689,11 +731,11 @@ export default function FloatingHealthChatbot({
                   onClick={() => triggerFileInput('.pdf,.doc,.docx,.txt')}
                   className="w-full text-left p-2 rounded-xl hover:bg-emerald-50 flex items-center gap-2.5 transition-colors group cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#0D5C3A] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#2E8B57] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                     <FileText className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold text-slate-800 group-hover:text-[#0D5C3A]">
+                    <div className="text-xs font-bold text-slate-800 group-hover:text-[#2E8B57]">
                       {t('chat', 'docType1', 'Medical Documents & Reports')}
                     </div>
                     <div className="text-[10px] text-slate-500 truncate">
@@ -742,7 +784,7 @@ export default function FloatingHealthChatbot({
               </div>
 
               <div className="mt-1.5 pt-1.5 border-t border-slate-100 px-2 text-[9px] text-slate-400">
-                {t('chat', 'privacyNotice', '🔒 Clinical privacy: Files are analyzed securely for triage guidance only.')}
+                {t('chat', 'privacyNotice', '🔒 Clinical privacy: Files are analyzed securely for guidance guidance only.')}
               </div>
             </div>
           )}
@@ -754,7 +796,7 @@ export default function FloatingHealthChatbot({
           onClick={handleVoiceInput}
           className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${isListening
             ? 'text-rose-600 bg-rose-50 animate-pulse ring-1 ring-rose-400'
-            : 'text-slate-500 hover:text-[#0D5C3A] hover:bg-emerald-50'
+            : 'text-slate-500 hover:text-[#2E8B57] hover:bg-emerald-50'
             }`}
           title={isListening ? "Listening... Click to stop" : "Voice search / speak query"}
         >
@@ -768,7 +810,7 @@ export default function FloatingHealthChatbot({
           value={inputMessage}
           onChange={(e) => setInputMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={isListening ? "Listening... Speak now..." : t('chat', 'placeholder', "Ask Dr. Pratap AI: Describe any symptom or query...")}
+          placeholder={isListening ? "Listening... Speak now..." : t('chat', 'placeholder', "Consult Dr. Pratap: Describe your symptom or health question...")}
           className="flex-1 min-w-0 bg-transparent px-1.5 sm:px-2 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
         />
 
@@ -786,7 +828,7 @@ export default function FloatingHealthChatbot({
         <button
           type="submit"
           disabled={(!inputMessage.trim() && !attachedFile) || isTyping}
-          className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0D5C3A] hover:bg-[#0A4D30] disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 transition-all cursor-pointer shrink-0 shadow-xs"
+          className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2E8B57] hover:bg-[#247147] disabled:opacity-40 text-white font-bold text-xs flex items-center gap-1 transition-all cursor-pointer shrink-0 shadow-xs"
           title="Send message"
         >
           <span className="inline">{t('chat', 'sendBtn', 'Send')}</span>
@@ -795,15 +837,7 @@ export default function FloatingHealthChatbot({
       </form>
 
       <div className="flex items-center justify-between text-[9px] text-slate-500 mt-1 px-1">
-        <span>{t('chat', 'supervisionBadge', 'Physician-supervised triage & evidence guidance')}</span>
-        <button
-          type="button"
-          onClick={handleWhatsAppShare}
-          className="inline-flex items-center gap-1 text-[#0D5C3A] hover:text-[#0A4D30] font-bold hover:underline cursor-pointer"
-        >
-          <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
-          <span>{t('chat', 'shareWhatsApp', 'Share on WhatsApp')}</span>
-        </button>
+        <span>{t('chat', 'supervisionBadge', 'Physician-supervised guidance & evidence guidance')}</span>
       </div>
     </div>
   );
@@ -910,7 +944,7 @@ export default function FloatingHealthChatbot({
         }
       >
         {/* Top Bar */}
-        <div className={`${isDarkBoard ? 'bg-gradient-to-r from-[#0D5C3A] via-[#0B4F32] to-[#0D5C3A] border-b border-emerald-900/15' : 'bg-[#0E281F]'} text-white px-3.5 py-2.5 flex items-center justify-between shrink-0 shadow-xs`}>
+        <div className={`${isDarkBoard ? 'bg-gradient-to-r from-[#2E8B57] via-[#0B4F32] to-[#2E8B57] border-b border-emerald-900/15' : 'bg-[#0E281F]'} text-white px-3.5 py-2.5 flex items-center justify-between shrink-0 shadow-xs`}>
           <div className="flex items-center gap-2 min-w-0">
             <div className="relative w-7 h-7 rounded-lg bg-[#D81B60] flex items-center justify-center shrink-0 shadow-xs">
               <Stethoscope className="w-3.5 h-3.5 text-white" />
@@ -920,8 +954,8 @@ export default function FloatingHealthChatbot({
               <div className="flex items-center gap-1.5 leading-tight flex-wrap">
                 <h3 className="text-xs font-black tracking-tight truncate">
                   {categoryTitle
-                    ? `${t('chat', 'botName', 'Dr. Pratap AI')} • ${categoryTitle}`
-                    : t('chat', 'botName', 'Dr. Pratap AI Clinical Assistant')}
+                    ? `${t('chat', 'botName', 'Dr. Pratap Madhukar')} • ${categoryTitle}`
+                    : t('chat', 'botName', 'Dr. Pratap Clinical Consultation')}
                 </h3>
                 <span className="text-[8.5px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40">
                   {t('chat', 'live', 'Live')}
@@ -936,15 +970,6 @@ export default function FloatingHealthChatbot({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleWhatsAppShare}
-              className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#25D366]/20 hover:bg-[#25D366]/30 text-emerald-200 hover:text-white text-[10px] font-bold border border-[#25D366]/40 transition-colors cursor-pointer"
-              title="Share chat on WhatsApp"
-            >
-              <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
-              <span className="hidden xs:inline">WhatsApp</span>
-            </button>
             <button
               type="button"
               onClick={handleClearChat}
@@ -997,8 +1022,8 @@ export default function FloatingHealthChatbot({
         <div className="max-w-2xl mx-auto px-4 sm:px-6 space-y-3 sm:space-y-4">
           {/* Section Header */}
           <div className="text-center space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EBF5F0] border border-emerald-200 text-[10.5px] font-bold text-[#0D5C3A] shadow-2xs">
-              <Bot className="w-3 h-3 text-[#0D5C3A]" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EBF5F0] border border-emerald-200 text-[10.5px] font-bold text-[#2E8B57] shadow-2xs">
+              <Bot className="w-3 h-3 text-[#2E8B57]" />
               <span>{t('chat', 'badge', 'AI Co-Intelligence Clinical Chat')}</span>
             </div>
 
@@ -1033,7 +1058,7 @@ export default function FloatingHealthChatbot({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="group relative flex items-center gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-full bg-[#0D5C3A] hover:bg-[#0A4D30] text-white shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer border border-emerald-400/40"
+          className="group relative flex items-center gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-full bg-[#2E8B57] hover:bg-[#247147] text-white shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer border border-emerald-400/40"
           aria-label="Open Health AI Chatbot"
           title="Open Health Orbit Pro Assistant"
         >
@@ -1089,14 +1114,6 @@ export default function FloatingHealthChatbot({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={handleWhatsAppShare}
-                className="p-1.5 rounded-lg hover:bg-white/15 text-emerald-300 hover:text-white transition-colors cursor-pointer"
-                title="Share on WhatsApp"
-              >
-                <WhatsAppIcon className="w-3.5 h-3.5 text-[#25D366]" />
-              </button>
-              <button
-                type="button"
                 onClick={handleClearChat}
                 className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer"
                 title="Clear conversation"
@@ -1116,7 +1133,7 @@ export default function FloatingHealthChatbot({
 
           {/* Context Banner */}
           {activeCategory && (
-            <div className="px-3.5 py-1.5 bg-[#F2F8F5] border-b border-emerald-100 text-[11px] font-semibold text-[#0D5C3A] flex items-center justify-between">
+            <div className="px-3.5 py-1.5 bg-[#F2F8F5] border-b border-emerald-100 text-[11px] font-semibold text-[#2E8B57] flex items-center justify-between">
               <span className="truncate">Active Topic: {activeCategory.name}</span>
               <span className="text-[9.5px] text-slate-400">Contextual Mode</span>
             </div>

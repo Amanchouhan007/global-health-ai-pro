@@ -9,6 +9,7 @@ import {
   Download,
   Share2,
   Trash2,
+  Edit3,
   ArrowRight,
   Eye,
   ShieldCheck,
@@ -20,7 +21,8 @@ export default function MinimalLibraryView({
   conversations = [],
   onOpenConversation,
   onDeleteReport,
-  onDeleteConversation
+  onDeleteConversation,
+  onRenameConversation
 }) {
   const { isDark } = useTheme();
   const { t } = useLanguage();
@@ -91,7 +93,7 @@ export default function MinimalLibraryView({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by topic, symptom, or summary..."
-          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#0F1C36] border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#0D5C3A] shadow-2xs"
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#0F1C36] border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#2E8B57] shadow-2xs"
         />
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
       </div>
@@ -106,7 +108,7 @@ export default function MinimalLibraryView({
                 {t('dashboard', 'emptyReports', 'No saved reports found')}
               </div>
               <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                After generating an AI triage assessment, click "Save to Library" to keep it here.
+                After generating an AI guidance assessment, click "Save to Library" to keep it here.
               </p>
             </div>
           ) : (
@@ -132,7 +134,7 @@ export default function MinimalLibraryView({
                       </span>
                     </div>
 
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#0D5C3A] transition-colors truncate">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2E8B57] transition-colors truncate">
                       {rep.title}
                     </h4>
 
@@ -213,7 +215,7 @@ export default function MinimalLibraryView({
                     </span>
                   </div>
 
-                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#0D5C3A] transition-colors truncate">
+                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2E8B57] transition-colors truncate">
                     {conv.title}
                   </h4>
 
@@ -222,9 +224,40 @@ export default function MinimalLibraryView({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0 text-xs font-semibold text-[#0D5C3A] group-hover:translate-x-1 transition-transform">
-                  <span>Open</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2E8B57] group-hover:translate-x-0.5 transition-transform">
+                    <span>Open</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                  {onRenameConversation && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const nextTitle = window.prompt('Rename conversation:', conv.title || '');
+                        if (nextTitle !== null && nextTitle.trim()) {
+                          onRenameConversation(conv.id, nextTitle.trim());
+                        }
+                      }}
+                      title="Rename conversation"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#2E8B57] hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {onDeleteConversation && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteConversation(conv.id);
+                      }}
+                      title="Delete conversation"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))
@@ -254,7 +287,7 @@ export default function MinimalLibraryView({
             <div className="space-y-3 text-xs leading-relaxed text-slate-700">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold block uppercase">Clinical Triage Level</span>
+                  <span className="text-[10px] text-slate-400 font-bold block uppercase">Clinical Guidance Level</span>
                   <span className="font-bold text-slate-900">{previewReport.urgency}</span>
                 </div>
                 <div className="text-[11px] text-slate-500">

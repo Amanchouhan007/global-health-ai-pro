@@ -1,4 +1,4 @@
-// GlobalHealthAI - Medical Research Knowledge Base & Clinical Triage Engine
+// GlobalHealthAI - Medical Research Knowledge Base & Clinical Guidance Engine
 // Powered by Admin-uploaded medical research, ICMR/WHO protocols, and Dr. Pratap Madhukar's 38-year clinical practice
 
 export const HEALTH_CATEGORIES = [
@@ -9,7 +9,7 @@ export const HEALTH_CATEGORIES = [
     icon: 'Stethoscope',
     color: 'from-blue-600 to-indigo-700',
     badgeColor: 'bg-blue-50 text-[#1677E8] border-blue-200',
-    aiPersona: 'Clinical Symptom Triage Specialist',
+    aiPersona: 'Clinical Symptom Guidance Specialist',
     starterPrompt: 'Describe what you are experiencing, when it began, and any accompanying discomfort.',
     suggestedQuestions: [
       'I have a persistent dry cough and mild fever for 3 days',
@@ -136,7 +136,7 @@ export const HEALTH_CATEGORIES = [
 export const MEDICAL_RESEARCH_DOCS = [
   {
     id: 'DOC-CR-001',
-    title: 'Emergency Triage & Cardiovascular Red-Flag Protocols (2025 Edition)',
+    title: 'Emergency Guidance & Cardiovascular Red-Flag Protocols (2025 Edition)',
     author: 'Dr. Pratap Madhukar & Clinical Review Board',
     institution: 'GlobalHealthAI Clinical Department / Association of Physicians of India',
     tags: ['chest pain', 'shortness of breath', 'cardiovascular', 'emergency', 'angina'],
@@ -152,7 +152,7 @@ export const MEDICAL_RESEARCH_DOCS = [
   },
   {
     id: 'DOC-MET-012',
-    title: 'Metabolic Syndrome & Glycemic Triage in South Asian Populations',
+    title: 'Metabolic Syndrome & Glycemic Guidance in South Asian Populations',
     author: 'Research Society for the Study of Diabetes in India (RSSDI)',
     institution: 'Endocrine Society Collaborative Study',
     tags: ['diabetes', 'sugar', 'glucose', 'insulin', 'metabolic', 'hba1c'],
@@ -168,7 +168,7 @@ export const MEDICAL_RESEARCH_DOCS = [
   },
   {
     id: 'DOC-GAS-015',
-    title: 'Acute & Chronic Abdominal Pain Triage in Family Practice',
+    title: 'Acute & Chronic Abdominal Pain Guidance in Family Practice',
     author: 'Dr. Pratap Madhukar',
     institution: '38-Year Frontline Clinical Review Archives',
     tags: ['stomach', 'abdomen', 'acidity', 'vomiting', 'pain', 'cramping'],

@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { ShieldCheck, Mail, Lock, User, LogOut, ArrowLeft, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { useRealAuth } from '../context/RealAuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { REAL_GOOGLE_CONFIG } from '../services/realGoogleAuth';
 
 export default function RealLoginPage({ onBackToLanding }) {
   const { realUser, loading, login, registerPatient, loginWithGoogle, logout, checkAdminAccess } = useRealAuth();
   const { isDark } = useTheme();
+  const { t } = useLanguage();
 
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [name, setName] = useState('');
@@ -52,19 +54,19 @@ export default function RealLoginPage({ onBackToLanding }) {
       <div className={`w-full max-w-md rounded-2xl border p-6 shadow-xl space-y-5 ${isDark ? 'bg-[#0F1C36] border-slate-800' : 'bg-white border-emerald-200/80'}`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-[#0D5C3A]" />
+            <ShieldCheck className="w-6 h-6 text-[#2E8B57]" />
             <div>
-              <h1 className="text-lg font-black">Health Orbit Pro™ Real Auth</h1>
-              <p className="text-xs text-slate-500">Separate production authentication (non-demo)</p>
+              <h1 className="text-lg font-black">{t('auth', 'realAuthTitle', 'Health Orbit Pro™ Real Auth')}</h1>
+              <p className="text-xs text-slate-500">{t('auth', 'realAuthSubtitle', 'Separate production authentication (non-demo)')}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onBackToLanding}
-            className="text-xs font-bold text-[#0D5C3A] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-xs font-bold text-[#2E8B57] hover:underline flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
+            <span>{t('common', 'backBtn', 'Back')}</span>
           </button>
         </div>
 
@@ -91,7 +93,7 @@ export default function RealLoginPage({ onBackToLanding }) {
               <button
                 type="button"
                 onClick={handleVerifyAdminEndpoint}
-                className="flex-1 py-2 px-3 rounded-xl bg-[#0D5C3A] text-white text-xs font-bold hover:bg-[#0A4D30] cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-[#2E8B57] text-white text-xs font-bold hover:bg-[#247147] cursor-pointer"
               >
                 Test Protected Admin API
               </button>
@@ -117,14 +119,14 @@ export default function RealLoginPage({ onBackToLanding }) {
               <button
                 type="button"
                 onClick={() => { setMode('login'); setError(''); }}
-                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${mode === 'login' ? 'bg-white text-[#0D5C3A] shadow-xs' : 'text-slate-500'}`}
+                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${mode === 'login' ? 'bg-white text-[#2E8B57] shadow-xs' : 'text-slate-500'}`}
               >
                 Sign In
               </button>
               <button
                 type="button"
                 onClick={() => { setMode('register'); setError(''); }}
-                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${mode === 'register' ? 'bg-white text-[#0D5C3A] shadow-xs' : 'text-slate-500'}`}
+                className={`py-2 rounded-lg text-xs font-bold cursor-pointer ${mode === 'register' ? 'bg-white text-[#2E8B57] shadow-xs' : 'text-slate-500'}`}
               >
                 Register Patient
               </button>
@@ -147,7 +149,7 @@ export default function RealLoginPage({ onBackToLanding }) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Full Name"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#0D5C3A]"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#2E8B57]"
                   />
                 </div>
               )}
@@ -160,7 +162,7 @@ export default function RealLoginPage({ onBackToLanding }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email Address"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#0D5C3A]"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#2E8B57]"
                 />
               </div>
 
@@ -173,14 +175,14 @@ export default function RealLoginPage({ onBackToLanding }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={mode === 'register' ? 'Password (min 8 characters)' : 'Password'}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#0D5C3A]"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 outline-none focus:border-[#2E8B57]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="w-full py-2.5 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {submitting ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Patient Account'}
               </button>

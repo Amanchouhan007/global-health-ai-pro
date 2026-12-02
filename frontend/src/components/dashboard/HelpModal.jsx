@@ -69,7 +69,7 @@ export default function HelpModal({ onClose }) {
               <span>{t('helpModal', 'evalTitle') || 'How GlobalHealthAI Evaluates Symptoms'}</span>
             </div>
             <p className="text-slate-600 dark:text-slate-300">
-              {t('helpModal', 'evalDesc') || 'Our system compares user-described health symptoms against 1,000 clinically reviewed cards and peer-reviewed clinical triage protocols curated by physicians.'}
+              {t('helpModal', 'evalDesc') || 'Our system compares user-described health symptoms against 1,000 clinically reviewed cards and peer-reviewed clinical guidance protocols curated by physicians.'}
             </p>
           </div>
 

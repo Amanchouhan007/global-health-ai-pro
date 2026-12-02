@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   User,
@@ -13,10 +13,15 @@ import {
   AlertTriangle,
   Upload,
   Clock,
-  Database
+  Database,
+  Plus,
+  Trash2,
+  Edit3
 } from 'lucide-react';
 import { useAdminStore } from '../store/adminStore';
 import { useLanguage } from '../../context/LanguageContext';
+import { apiUrl } from '../../config/api';
+import { getRealAuthToken } from '../../context/RealAuthContext';
 
 export default function SettingsScreen({ navigateTo, showToast }) {
   const { t } = useLanguage();
@@ -34,48 +39,74 @@ export default function SettingsScreen({ navigateTo, showToast }) {
   // Password Change
   const [passwordForm, setPasswordForm] = useState({ current: '', newPass: '', confirm: '' });
 
-  const handleSaveGeneral = (e) => {
+  const handleSaveGeneral = async (e) => {
     e.preventDefault();
-    updateSettings('general', generalForm);
-    showToast('General platform settings updated.');
+    const res = await updateSettings('general', generalForm);
+    showToast(res?.ok ? 'General platform settings updated.' : (res?.error || 'Failed to update general settings.'));
   };
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    updateSettings('profile', profileForm);
-    showToast('Admin Profile updated successfully.');
+    const res = await updateSettings('profile', profileForm);
+    showToast(res?.ok ? 'Admin Profile updated successfully.' : (res?.error || 'Failed to update Admin Profile.'));
   };
 
-  const handleChangePassword = (e) => {
+  const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!passwordForm.current || !passwordForm.newPass) {
       alert('Please fill out all password fields.');
+      return;
+    }
+    if (passwordForm.newPass.length < 6) {
+      alert('New password must be at least 6 characters.');
       return;
     }
     if (passwordForm.newPass !== passwordForm.confirm) {
       alert('New password and confirm password do not match.');
       return;
     }
-    setPasswordForm({ current: '', newPass: '', confirm: '' });
-    showToast('Admin password changed successfully. Secure session refreshed.');
+    try {
+      const token = getRealAuthToken() || sessionStorage.getItem('globalhealth_auth_token');
+      const res = await fetch(apiUrl('/api/auth/change-password'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          email: profileForm.email,
+          currentPassword: passwordForm.current,
+          newPassword: passwordForm.newPass,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        showToast(data?.error || 'Failed to change admin password.');
+        return;
+      }
+      setPasswordForm({ current: '', newPass: '', confirm: '' });
+      showToast('Admin password changed successfully in database.');
+    } catch {
+      showToast('Unable to reach backend to change password.');
+    }
   };
 
-  const handleSaveSecurity = (e) => {
+  const handleSaveSecurity = async (e) => {
     e.preventDefault();
-    updateSettings('security', securityForm);
-    showToast('Security policies & session limits updated.');
+    const res = await updateSettings('security', securityForm);
+    showToast(res?.ok ? 'Security policies & session limits updated.' : (res?.error || 'Failed to update security policies.'));
   };
 
-  const handleSaveNotifications = (e) => {
+  const handleSaveNotifications = async (e) => {
     e.preventDefault();
-    updateSettings('notifications', notifForm);
-    showToast('Notification preferences saved.');
+    const res = await updateSettings('notifications', notifForm);
+    showToast(res?.ok ? 'Notification preferences saved.' : (res?.error || 'Failed to save notification preferences.'));
   };
 
-  const handleSaveSystem = (e) => {
+  const handleSaveSystem = async (e) => {
     e.preventDefault();
-    updateSettings('systemLimits', systemForm);
-    showToast('System configuration & indexing limits saved.');
+    const res = await updateSettings('systemLimits', systemForm);
+    showToast(res?.ok ? 'System configuration & indexing limits saved.' : (res?.error || 'Failed to save system configuration.'));
   };
 
   const handleResetDemo = () => {
@@ -93,7 +124,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
       <div className="bg-white dark:bg-[#0F1C36] rounded-2xl p-6 border border-emerald-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Settings className="w-6 h-6 text-[#0D5C3A] dark:text-emerald-400" />
+            <Settings className="w-6 h-6 text-[#2E8B57] dark:text-emerald-400" />
             <span>{t('admin', 'settingsTitle', 'Platform Settings & Administration')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 font-medium mt-1">
@@ -103,7 +134,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
 
         <button
           onClick={handleResetDemo}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs transition-colors self-start sm:self-auto cursor-pointer"
+          className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs transition-colors self-start sm:self-auto cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Demo Data</span>
@@ -119,8 +150,8 @@ export default function SettingsScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('general')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'general'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <Globe className="w-4 h-4" />
@@ -131,8 +162,8 @@ export default function SettingsScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('profile')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'profile'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <User className="w-4 h-4" />
@@ -143,8 +174,8 @@ export default function SettingsScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('security')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'security'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <Shield className="w-4 h-4" />
@@ -155,8 +186,8 @@ export default function SettingsScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('notifications')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'notifications'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <Bell className="w-4 h-4" />
@@ -167,8 +198,8 @@ export default function SettingsScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('system')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'system'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <Sliders className="w-4 h-4" />
@@ -197,7 +228,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="text"
                   value={generalForm.appName}
                   onChange={(e) => setGeneralForm({ ...generalForm, appName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#2E8B57] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -209,7 +240,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="text"
                   value={generalForm.tagline}
                   onChange={(e) => setGeneralForm({ ...generalForm, tagline: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#2E8B57] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -237,15 +268,19 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="text"
                   value={generalForm.timezone}
                   onChange={(e) => setGeneralForm({ ...generalForm, timezone: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#2E8B57] dark:focus:border-emerald-400"
                 />
               </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium">
+              Note: 2FA, Session Timeout, and Password Expiration are saved as administrative policy preferences in <code>admin_settings</code> and are not currently enforced by backend auth middleware.
             </div>
 
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-[#0D5C3A] text-white font-bold text-xs hover:bg-[#0A4D30] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
+                className="px-6 py-2.5 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
               >
                 {t('admin', 'saveGeneralBtn', 'Save General Settings')}
               </button>
@@ -267,7 +302,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-[#0D5C3A] dark:bg-emerald-700 text-white font-black text-xl flex items-center justify-center shrink-0 shadow-md">
+                <div className="w-16 h-16 rounded-2xl bg-[#2E8B57] dark:bg-emerald-700 text-white font-black text-xl flex items-center justify-center shrink-0 shadow-md">
                   {profileForm.avatar}
                 </div>
                 <div>
@@ -286,7 +321,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                     type="text"
                     value={profileForm.name}
                     onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#2E8B57] dark:focus:border-emerald-400"
                   />
                 </div>
 
@@ -298,7 +333,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                     type="email"
                     value={profileForm.email}
                     onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none font-medium focus:border-[#2E8B57] dark:focus:border-emerald-400"
                   />
                 </div>
               </div>
@@ -306,7 +341,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#0D5C3A] text-white font-bold text-xs hover:bg-[#0A4D30] dark:hover:bg-emerald-700 shadow-sm shadow-emerald-900/15"
+                  className="px-6 py-2.5 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] dark:hover:bg-emerald-700 shadow-sm shadow-emerald-900/15"
                 >
                   {t('admin', 'updateProfileBtn', 'Update Profile')}
                 </button>
@@ -328,7 +363,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                     placeholder="••••••••"
                     value={passwordForm.current}
                     onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                   />
                 </div>
                 <div>
@@ -340,7 +375,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                     placeholder="••••••••"
                     value={passwordForm.newPass}
                     onChange={(e) => setPasswordForm({ ...passwordForm, newPass: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                   />
                 </div>
                 <div>
@@ -352,7 +387,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                     placeholder="••••••••"
                     value={passwordForm.confirm}
                     onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                   />
                 </div>
               </div>
@@ -387,7 +422,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="checkbox"
                   checked={securityForm.twoFactorAuth}
                   onChange={(e) => setSecurityForm({ ...securityForm, twoFactorAuth: e.target.checked })}
-                  className="w-4 h-4 accent-[#0D5C3A] mt-0.5"
+                  className="w-4 h-4 accent-[#2E8B57] mt-0.5"
                 />
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white">
@@ -404,7 +439,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="checkbox"
                   checked={securityForm.enforceStrongPassword}
                   onChange={(e) => setSecurityForm({ ...securityForm, enforceStrongPassword: e.target.checked })}
-                  className="w-4 h-4 accent-[#0D5C3A] mt-0.5"
+                  className="w-4 h-4 accent-[#2E8B57] mt-0.5"
                 />
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white">
@@ -425,7 +460,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                     type="number"
                     value={securityForm.sessionTimeoutMins}
                     onChange={(e) => setSecurityForm({ ...securityForm, sessionTimeoutMins: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#080D1A] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                    className="w-full px-3 py-2 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#080D1A] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                   />
                 </div>
                 <div>
@@ -436,16 +471,20 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                     type="number"
                     value={securityForm.passwordExpirationDays}
                     onChange={(e) => setSecurityForm({ ...securityForm, passwordExpirationDays: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#080D1A] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                    className="w-full px-3 py-2 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#080D1A] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                   />
                 </div>
               </div>
             </div>
 
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium">
+              Note: 2FA, Session Timeout, and Password Expiration are saved as administrative policy preferences in <code>admin_settings</code> and are not currently enforced by backend auth middleware.
+            </div>
+
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-[#0D5C3A] text-white font-bold text-xs hover:bg-[#0A4D30] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
+                className="px-6 py-2.5 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
               >
                 {t('admin', 'saveSecurityPoliciesBtn', 'Save Security Policies')}
               </button>
@@ -479,7 +518,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="checkbox"
                   checked={notifForm.documentProcessingAlerts}
                   onChange={(e) => setNotifForm({ ...notifForm, documentProcessingAlerts: e.target.checked })}
-                  className="w-4 h-4 accent-[#0D5C3A]"
+                  className="w-4 h-4 accent-[#2E8B57]"
                 />
               </label>
 
@@ -496,7 +535,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="checkbox"
                   checked={notifForm.aiLatencySpikes}
                   onChange={(e) => setNotifForm({ ...notifForm, aiLatencySpikes: e.target.checked })}
-                  className="w-4 h-4 accent-[#0D5C3A]"
+                  className="w-4 h-4 accent-[#2E8B57]"
                 />
               </label>
 
@@ -513,15 +552,19 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="checkbox"
                   checked={notifForm.newUserRegistrations}
                   onChange={(e) => setNotifForm({ ...notifForm, newUserRegistrations: e.target.checked })}
-                  className="w-4 h-4 accent-[#0D5C3A]"
+                  className="w-4 h-4 accent-[#2E8B57]"
                 />
               </label>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium">
+              Note: 2FA, Session Timeout, and Password Expiration are saved as administrative policy preferences in <code>admin_settings</code> and are not currently enforced by backend auth middleware.
             </div>
 
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-[#0D5C3A] text-white font-bold text-xs hover:bg-[#0A4D30] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
+                className="px-6 py-2.5 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
               >
                 {t('admin', 'saveNotificationsBtn', 'Save Notifications')}
               </button>
@@ -550,7 +593,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="number"
                   value={systemForm.maxFileSizeMB}
                   onChange={(e) => setSystemForm({ ...systemForm, maxFileSizeMB: parseInt(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -562,7 +605,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="number"
                   value={systemForm.chunkSizeTokens}
                   onChange={(e) => setSystemForm({ ...systemForm, chunkSizeTokens: parseInt(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -574,7 +617,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
                   type="number"
                   value={systemForm.chunkOverlapTokens}
                   onChange={(e) => setSystemForm({ ...systemForm, chunkOverlapTokens: parseInt(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#0D5C3A] dark:focus:border-emerald-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] text-slate-800 dark:text-white outline-none focus:border-[#2E8B57] dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -597,10 +640,14 @@ export default function SettingsScreen({ navigateTo, showToast }) {
               </div>
             </div>
 
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium">
+              Note: Maintenance Mode is saved in <code>admin_settings</code> as a configuration flag and is not currently enforced as a public route blocker.
+            </div>
+
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-[#0D5C3A] text-white font-bold text-xs hover:bg-[#0A4D30] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
+                className="px-6 py-2.5 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] dark:hover:bg-emerald-700 transition-colors shadow-sm shadow-emerald-900/15"
               >
                 {t('admin', 'saveSystemLimitsBtn', 'Save System Limits')}
               </button>

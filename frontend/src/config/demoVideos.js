@@ -57,7 +57,7 @@ export const ONBOARDING_SCENES = [
     endTime: 74.0,
     type: 'site_pip',
     screenshot: '/assets/video_scenes/scene5_dpdp_privacy.png',
-    badge: 'DPDP Act 2023 & Triage'
+    badge: 'DPDP Act 2023 & Guidance'
   },
   {
     id: 7,
@@ -112,12 +112,12 @@ export const DEMO_VIDEOS = {
     dir: 'ltr',
     videoSrc: '/assets/videos/doctor-welcome-en.mp4',
     audioSrc: '/assets/audio_samples/sample_en.mp3',
-    title: 'Health Orbit Pro™ — Platform Walkthrough & Clinical Triage (English)',
+    title: 'Health Orbit Pro™ — Platform Walkthrough & Clinical Guidance (English)',
     available: true,
     thumbnail: '/assets/avatar_doctor_clinic_16x9.png',
     duration: '1:23 min',
     totalDurationSec: 83.24,
-    description: 'Dr. Pratap Madhukar introduces Health Orbit Pro — AI symptom triage, 1,000+ health cards, life-stage care, and patient privacy.',
+    description: 'Dr. Pratap Madhukar introduces Health Orbit Pro — AI symptom guidance, 1,000+ health cards, life-stage care, and patient privacy.',
     chapters: [
       { id: 1, title: 'Welcome & Mission', startTime: 0.0, endTime: 17.36, duration: 17.36 },
       { id: 2, title: 'AI Symptom Checker', startTime: 17.36, endTime: 28.72, duration: 11.36 },
@@ -129,11 +129,11 @@ export const DEMO_VIDEOS = {
     ],
     scriptLines: [
       { start: 0.0, end: 17.36, text: 'Hello and welcome to Health Orbit Pro! I am Dr. Pratap Madhukar. Our mission is to bring together human clinical insight, artificial intelligence, and evidence-based medicine to empower you with clearer health decisions.' },
-      { start: 17.36, end: 28.72, text: 'If you are experiencing any health concerns, simply describe your symptoms in our AI Symptom Checker for plain-language triage and initial guidance.' },
+      { start: 17.36, end: 28.72, text: 'If you are experiencing any health concerns, simply describe your symptoms in our AI Symptom Checker for plain-language guidance and initial guidance.' },
       { start: 28.72, end: 40.56, text: 'With our comprehensive Health Cards, explore verified information on conditions, medications, diagnostic lab tests, nutrition, and prevention.' },
       { start: 40.56, end: 52.04, text: 'Through Personal and Family Health portals, access specialized guidance curated for women, men, children, young adults, and senior citizens.' },
       { start: 52.04, end: 60.52, text: 'You can easily select your preferred language at any time to understand all medical guidance in your mother tongue.' },
-      { start: 60.52, end: 74.0, text: 'Please note: this platform provides educational triage and guidance. It does not replace professional medical advice, clinical diagnosis, or emergency care.' },
+      { start: 60.52, end: 74.0, text: 'Please note: this platform provides educational guidance and guidance. It does not replace professional medical advice, clinical diagnosis, or emergency care.' },
       { start: 74.0, end: 83.2, text: 'Health Orbit Pro — Where Human Experience Meets AI. Thank you! Stay healthy, stay safe.' }
     ]
   },

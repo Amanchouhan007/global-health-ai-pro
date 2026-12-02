@@ -101,7 +101,7 @@ const getInitialConversations = () => [
 const getInitialReports = () => [
   {
     id: 'rep-201',
-    title: 'Clinical Triage Summary — Upper Respiratory Symptoms',
+    title: 'Clinical Guidance Summary — Upper Respiratory Symptoms',
     categoryName: 'My Symptoms',
     date: '2026-11-15T14:45:00.000Z',
     urgency: 'YELLOW',
@@ -134,14 +134,14 @@ export const userPortalStorage = {
       let reports = null;
       if (convRes.ok) {
         const cData = await convRes.json().catch(() => ({}));
-        if (cData?.success && Array.isArray(cData.conversations) && cData.conversations.length > 0) {
+        if (cData?.success && Array.isArray(cData.conversations)) {
           conversations = cData.conversations;
           localStorage.setItem(getStorageKey(STORAGE_KEYS.CONVERSATIONS, cleanEmail), JSON.stringify(conversations));
         }
       }
       if (repRes.ok) {
         const rData = await repRes.json().catch(() => ({}));
-        if (rData?.success && Array.isArray(rData.reports) && rData.reports.length > 0) {
+        if (rData?.success && Array.isArray(rData.reports)) {
           reports = rData.reports;
           localStorage.setItem(getStorageKey(STORAGE_KEYS.REPORTS, cleanEmail), JSON.stringify(reports));
         }
@@ -176,7 +176,7 @@ export const userPortalStorage = {
     }
   },
 
-  saveConversation(email, conversation) {
+  saveConversation(email, conversation, onError = null) {
     try {
       const list = this.getConversations(email);
       const existingIdx = list.findIndex(c => c.id === conversation.id);
@@ -192,15 +192,25 @@ export const userPortalStorage = {
         method: 'POST',
         headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ conversation }),
-      }).catch(() => {});
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const d = await res.json().catch(() => ({}));
+            onError?.(d?.error || `Failed to sync conversation (${res.status}).`);
+          }
+        })
+        .catch(() => {
+          onError?.('Unable to reach server to save conversation history.');
+        });
       return updated;
     } catch (e) {
       console.warn('Storage save error:', e);
+      onError?.('Failed to save conversation.');
       return [];
     }
   },
 
-  deleteConversation(email, conversationId) {
+  deleteConversation(email, conversationId, onError = null) {
     try {
       const list = this.getConversations(email);
       const updated = list.filter(c => c.id !== conversationId);
@@ -208,14 +218,24 @@ export const userPortalStorage = {
       fetch(apiUrl(`/api/portal/conversations/${encodeURIComponent(conversationId)}`), {
         method: 'DELETE',
         headers: getPortalHeaders(email),
-      }).catch(() => {});
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const d = await res.json().catch(() => ({}));
+            onError?.(d?.error || `Failed to delete conversation (${res.status}).`);
+          }
+        })
+        .catch(() => {
+          onError?.('Unable to reach server to delete conversation.');
+        });
       return updated;
     } catch {
+      onError?.('Failed to delete conversation.');
       return [];
     }
   },
 
-  renameConversation(email, conversationId, newTitle) {
+  renameConversation(email, conversationId, newTitle, onError = null) {
     try {
       const list = this.getConversations(email);
       const updated = list.map(c => c.id === conversationId ? { ...c, title: newTitle } : c);
@@ -226,10 +246,18 @@ export const userPortalStorage = {
           method: 'POST',
           headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
           body: JSON.stringify({ conversation: target }),
-        }).catch(() => {});
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              const d = await res.json().catch(() => ({}));
+              onError?.(d?.error || `Failed to rename conversation (${res.status}).`);
+            }
+          })
+          .catch(() => onError?.('Unable to reach server to rename conversation.'));
       }
       return updated;
     } catch {
+      onError?.('Failed to rename conversation.');
       return [];
     }
   },
@@ -249,7 +277,7 @@ export const userPortalStorage = {
     }
   },
 
-  saveReport(email, report) {
+  saveReport(email, report, onError = null) {
     try {
       const list = this.getReports(email);
       const updated = [report, ...list];
@@ -258,15 +286,23 @@ export const userPortalStorage = {
         method: 'POST',
         headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ report }),
-      }).catch(() => {});
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const d = await res.json().catch(() => ({}));
+            onError?.(d?.error || `Failed to save report (${res.status}).`);
+          }
+        })
+        .catch(() => onError?.('Unable to reach server to save report.'));
       return updated;
     } catch (e) {
       console.warn(e);
+      onError?.('Failed to save report.');
       return [];
     }
   },
 
-  deleteReport(email, reportId) {
+  deleteReport(email, reportId, onError = null) {
     try {
       const list = this.getReports(email);
       const updated = list.filter(r => r.id !== reportId);
@@ -274,9 +310,17 @@ export const userPortalStorage = {
       fetch(apiUrl(`/api/portal/reports/${encodeURIComponent(reportId)}`), {
         method: 'DELETE',
         headers: getPortalHeaders(email),
-      }).catch(() => {});
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const d = await res.json().catch(() => ({}));
+            onError?.(d?.error || `Failed to delete report (${res.status}).`);
+          }
+        })
+        .catch(() => onError?.('Unable to reach server to delete report.'));
       return updated;
     } catch {
+      onError?.('Failed to delete report.');
       return [];
     }
   },
@@ -307,6 +351,24 @@ export const userPortalStorage = {
       }).catch(() => {});
     } catch (e) {
       console.warn(e);
+    }
+  },
+
+  async saveProfileAsync(email, profileData) {
+    try {
+      const res = await fetch(apiUrl('/api/portal/profile'), {
+        method: 'PUT',
+        headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ profile: profileData, settings: this.getSettings(email) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { ok: false, error: data?.error || `Failed to save profile (${res.status})` };
+      }
+      localStorage.setItem(getStorageKey(STORAGE_KEYS.PROFILE, email), JSON.stringify(profileData));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to reach server to save profile.' };
     }
   },
 

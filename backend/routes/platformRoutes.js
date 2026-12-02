@@ -138,6 +138,17 @@ feedbackRouter.patch('/:id', requireAdminAccess, async (req, res) => {
 export const settingsRouter = express.Router();
 settingsRouter.use(requireAdminAccess);
 
+export async function getAdminSettings() {
+  try {
+    await ensurePlatformTables();
+    const [rows] = await pool.query('SELECT settings_json FROM admin_settings WHERE id = 1 LIMIT 1');
+    if (rows.length === 0 || !rows[0].settings_json) return null;
+    return JSON.parse(rows[0].settings_json);
+  } catch {
+    return null;
+  }
+}
+
 settingsRouter.get('/', async (req, res) => {
   try {
     await ensurePlatformTables();

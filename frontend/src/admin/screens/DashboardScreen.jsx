@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   FileText,
   CheckCircle,
@@ -30,11 +30,30 @@ export default function DashboardScreen({ navigateTo, showToast }) {
     totalChunks,
     indexedContentPercent,
     backendTelemetry,
+    aiConfig,
     feedback,
     updateFeedbackStatus,
     categoryCounts,
     activities,
+    clearActivities,
   } = useAdminStore();
+
+  const [fbSearch, setFbSearch] = useState('');
+  const [fbStatusFilter, setFbStatusFilter] = useState('all');
+  const [fbPage, setFbPage] = useState(1);
+  const filteredFeedback = useMemo(() => {
+    const q = fbSearch.trim().toLowerCase();
+    return (feedback || []).filter((fb) => {
+      const matchesStatus = fbStatusFilter === 'all' || fb.status === fbStatusFilter;
+      const matchesQuery = !q ||
+        (fb.category || '').toLowerCase().includes(q) ||
+        (fb.message || '').toLowerCase().includes(q) ||
+        (fb.email || '').toLowerCase().includes(q);
+      return matchesStatus && matchesQuery;
+    });
+  }, [feedback, fbSearch, fbStatusFilter]);
+  const fbTotalPages = Math.max(1, Math.ceil(filteredFeedback.length / 5));
+  const paginatedFeedback = filteredFeedback.slice((fbPage - 1) * 5, fbPage * 5);
 
   const measuredApprovalPercent = totalDocuments > 0
     ? ((approvedDocuments / totalDocuments) * 100).toFixed(1)
@@ -64,7 +83,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
 
   // Color mapping for content distribution (Health Orbit Pro™ clinical palette)
   const categoryPalette = {
-    'Medical Research': { bg: 'bg-[#0D5C3A]', fill: '#0D5C3A', text: 'text-[#0D5C3A]' },
+    'Medical Research': { bg: 'bg-[#2E8B57]', fill: '#2E8B57', text: 'text-[#2E8B57]' },
     'Health Guidelines': { bg: 'bg-[#D81B60]', fill: '#D81B60', text: 'text-[#D81B60]' },
     'Educational Content': { bg: 'bg-[#0F766E]', fill: '#0F766E', text: 'text-[#0F766E]' },
     'Other Content': { bg: 'bg-emerald-500', fill: '#10b981', text: 'text-emerald-600' }
@@ -101,7 +120,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {t('admin', 'kpiTotalDocs', 'Total Documents')}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#0D5C3A] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center">
               <FileText className="w-4 h-4 stroke-[2.3]" />
             </div>
           </div>
@@ -168,11 +187,11 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {t('admin', 'aiReadiness', 'Approval Coverage')}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#0D5C3A] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center">
               <Activity className="w-4 h-4 stroke-[2.3]" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#0D5C3A] dark:text-emerald-400 mb-1">
+          <div className="text-2xl sm:text-3xl font-black text-[#2E8B57] dark:text-emerald-400 mb-1">
             {measuredApprovalPercent}%
           </div>
           <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
@@ -191,7 +210,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-emerald-100">
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-[#0D5C3A]" />
+                <Cpu className="w-5 h-5 text-[#2E8B57]" />
                 <span>{t('admin', 'aiHealthTitle', 'AI System Health & Vector Pipeline')}</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -233,7 +252,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
                 <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
                   <span>Embeddings: <strong className="text-slate-900 dark:text-white">{embeddingActive ? 'Configured' : 'Not Configured'}</strong></span>
                   <span>•</span>
-                  <span>Top-K: <strong className="text-slate-900 dark:text-white">5</strong></span>
+                  <span>Top-K: <strong className="text-slate-900 dark:text-white">{aiConfig?.retrievalSettings?.topKChunks ?? 5}</strong></span>
                 </div>
               </div>
               <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${embeddingActive ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'}`}>
@@ -265,13 +284,17 @@ export default function DashboardScreen({ navigateTo, showToast }) {
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('admin', 'safetyFilters', 'Safety Filters')}</div>
                 <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{t('admin', 'clinicalRedFlagGuard', 'Clinical Red-Flag Guard')}</div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 font-medium mt-2 flex items-center flex-wrap gap-x-2 gap-y-1">
-                  <span>{t('admin', 'noDiagnosisEnforced', 'No Diagnosis: Enforced')}</span>
+                  <span>No Diagnosis: {aiConfig?.safetyInstructions?.noDiagnosisRule !== false ? 'Enforced' : 'Off'}</span>
                   <span>•</span>
-                  <span>{t('admin', 'emergencyActive', 'Emergency: Active')}</span>
+                  <span>Emergency: {aiConfig?.safetyInstructions?.emergencyEscalationRule !== false ? 'Active' : 'Off'}</span>
                 </div>
               </div>
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-[#0D5C3A] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
-                {t('admin', 'protectedBadge', 'Protected')}
+              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                aiConfig?.safetyInstructions?.noDiagnosisRule !== false
+                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#2E8B57] dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  : 'bg-amber-100 text-amber-800 border-amber-200'
+              }`}>
+                {aiConfig?.safetyInstructions?.noDiagnosisRule !== false ? t('admin', 'protectedBadge', 'Protected') : 'Custom'}
               </span>
             </div>
 
@@ -282,7 +305,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <span className="text-slate-500">{t('admin', 'safetyInstructionsNote', 'All retrieval and safety instructions adhere to global health guidelines.')}</span>
             <button
               onClick={() => navigateTo('ai')}
-              className="text-[#0D5C3A] hover:text-[#0A4D30] font-bold flex items-center gap-1 cursor-pointer"
+              className="text-[#2E8B57] hover:text-[#247147] font-bold flex items-center gap-1 cursor-pointer"
             >
               <span>{t('admin', 'manageAIEngineBtn', 'Manage AI Engine')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -348,7 +371,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
 
           <button
             onClick={() => navigateTo('library')}
-            className="w-full mt-2 py-2 rounded-xl bg-[#EBF5F0] text-[#0D5C3A] font-bold text-xs hover:bg-emerald-100/80 border border-emerald-200/70 transition-colors cursor-pointer text-center"
+            className="w-full mt-2 py-2 rounded-xl bg-[#EBF5F0] text-[#2E8B57] font-bold text-xs hover:bg-emerald-100/80 border border-emerald-200/70 transition-colors cursor-pointer text-center"
           >
             {t('admin', 'exploreLibraryBtn', 'Explore Library')}
           </button>
@@ -364,20 +387,39 @@ export default function DashboardScreen({ navigateTo, showToast }) {
           <div className="flex items-center justify-between pb-4 border-b border-emerald-100">
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-[#0D5C3A]" />
+                <Clock className="w-5 h-5 text-[#2E8B57]" />
                 <span>{t('admin', 'recentActivityTitle', 'Recent System Activity')}</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
                 {t('admin', 'recentActivitySub', 'Audit trail of document uploads, vector indexing, and administrative changes.')}
               </p>
             </div>
+            {activities.length > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm('Clear all recent system activity logs?')) return;
+                  const res = await clearActivities();
+                  if (showToast) {
+                    showToast(res?.ok ? 'Activity log cleared.' : (res?.error || 'Failed to clear activity log.'));
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer shrink-0"
+              >
+                Clear Activity
+              </button>
+            )}
           </div>
 
           <div className="mt-4 divide-y divide-slate-100">
-            {activities.slice(0, 5).map((act) => (
+            {activities.length === 0 ? (
+              <div className="py-6 text-center text-xs text-slate-500">
+                No recent system activities recorded.
+              </div>
+            ) : activities.slice(0, 5).map((act) => (
               <div key={act.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#EBF5F0] text-[#0D5C3A] flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
+                  <div className="w-8 h-8 rounded-full bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
                     {act.action.includes('Upload') ? 'UP' : act.action.includes('User') ? 'US' : 'AI'}
                   </div>
                   <div>
@@ -412,38 +454,38 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <div className="mt-5 space-y-2.5">
               <button
                 onClick={() => navigateTo('upload')}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 hover:border-[#0D5C3A] bg-[#F4F9F6] hover:bg-[#EBF5F0] transition-all text-left cursor-pointer group"
+                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 hover:border-[#2E8B57] bg-[#F4F9F6] hover:bg-[#EBF5F0] transition-all text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#0D5C3A] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#2E8B57] text-white flex items-center justify-center shrink-0 shadow-xs">
                     <UploadCloud className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#0D5C3A]">
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#2E8B57]">
                       {t('admin', 'qaUploadDoc', 'Upload Document')}
                     </div>
                     <div className="text-[11px] text-slate-500">{t('admin', 'qaUploadDocSub', 'Add research or guidelines')}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#0D5C3A]" />
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#2E8B57]" />
               </button>
 
               <button
                 onClick={() => navigateTo('library')}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#0D5C3A] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
+                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#2E8B57] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center shrink-0 shadow-xs">
                     <BookOpen className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#0D5C3A]">
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#2E8B57]">
                       {t('admin', 'qaBrowseLib', 'Browse Library')}
                     </div>
                     <div className="text-[11px] text-slate-500">{t('admin', 'qaBrowseLibSub', 'Inspect chunks & metadata')}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#0D5C3A]" />
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#2E8B57]" />
               </button>
 
               <button
@@ -466,20 +508,20 @@ export default function DashboardScreen({ navigateTo, showToast }) {
 
               <button
                 onClick={() => navigateTo('settings')}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#0D5C3A] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
+                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#2E8B57] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-slate-700 text-white flex items-center justify-center shrink-0 shadow-xs">
                     <Sliders className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#0D5C3A]">
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#2E8B57]">
                       {t('admin', 'qaPlatformSettings', 'Platform Settings')}
                     </div>
                     <div className="text-[11px] text-slate-500">{t('admin', 'qaPlatformSettingsSub', 'System & admin security')}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#0D5C3A]" />
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#2E8B57]" />
               </button>
             </div>
           </div>
@@ -494,41 +536,66 @@ export default function DashboardScreen({ navigateTo, showToast }) {
       </div>
 
       {/* 4. PATIENT FEEDBACK INBOX (Live from MariaDB /api/feedback) */}
-      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-emerald-200/80 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-emerald-200/80 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm sm:text-base font-black text-slate-900">Patient Feedback Inbox</h3>
             <p className="text-xs text-slate-500">Submitted feedback stored in backend database</p>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-[#EBF5F0] text-[#0D5C3A] text-xs font-bold">
-            {feedback.length} entries
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={fbSearch}
+              onChange={(e) => { setFbSearch(e.target.value); setFbPage(1); }}
+              placeholder="Search feedback..."
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-[#2E8B57]"
+            />
+            <select
+              value={fbStatusFilter}
+              onChange={(e) => { setFbStatusFilter(e.target.value); setFbPage(1); }}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold bg-white outline-none"
+            >
+              <option value="all">All Status</option>
+              <option value="new">New</option>
+              <option value="reviewed">Reviewed</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            <span className="px-2.5 py-1 rounded-full bg-[#EBF5F0] text-[#2E8B57] text-xs font-bold">
+              {filteredFeedback.length} entries
+            </span>
+          </div>
         </div>
-        {feedback.length === 0 ? (
+        {filteredFeedback.length === 0 ? (
           <div className="text-xs text-slate-500 py-4 text-center border border-dashed border-slate-200 rounded-xl">
-            No patient feedback submitted yet.
+            No matching patient feedback found.
           </div>
         ) : (
-          <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-            {feedback.slice(0, 10).map((fb) => (
+          <>
+          <div className="space-y-2.5">
+            {paginatedFeedback.map((fb) => (
               <div key={fb.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-bold text-slate-900 flex items-center gap-2">
+                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-2">
                     <span>{fb.category || 'General'}</span>
                     <span className="text-amber-600">★ {fb.rating}/5</span>
                     <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] uppercase">{fb.status}</span>
                   </div>
-                  <p className="text-slate-600 truncate">{fb.message}</p>
+                  <p className="text-slate-600 break-words">{fb.message}</p>
+                  {fb.admin_notes && (
+                    <p className="text-[11px] text-[#2E8B57] font-semibold">Note: {fb.admin_notes}</p>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {fb.status !== 'reviewed' && (
                     <button
                       type="button"
                       onClick={async () => {
-                        const r = await updateFeedbackStatus(fb.id, 'reviewed');
-                        if (r.ok && showToast) showToast('Feedback marked as reviewed.');
+                        const notes = window.prompt('Optional admin note:', fb.admin_notes || '');
+                        if (notes === null) return;
+                        const r = await updateFeedbackStatus(fb.id, 'reviewed', notes.trim() || null);
+                        if (showToast) showToast(r.ok ? 'Feedback marked as reviewed.' : 'Failed to update feedback status.');
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#0D5C3A] text-slate-700 font-semibold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#2E8B57] text-slate-700 font-semibold cursor-pointer"
                     >
                       Mark Reviewed
                     </button>
@@ -537,10 +604,12 @@ export default function DashboardScreen({ navigateTo, showToast }) {
                     <button
                       type="button"
                       onClick={async () => {
-                        const r = await updateFeedbackStatus(fb.id, 'resolved');
-                        if (r.ok && showToast) showToast('Feedback marked as resolved.');
+                        const notes = window.prompt('Optional resolution note:', fb.admin_notes || '');
+                        if (notes === null) return;
+                        const r = await updateFeedbackStatus(fb.id, 'resolved', notes.trim() || null);
+                        if (showToast) showToast(r.ok ? 'Feedback marked as resolved.' : 'Failed to update feedback status.');
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-[#0D5C3A] text-white font-semibold hover:bg-[#0A4D30] cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#2E8B57] text-white font-semibold hover:bg-[#247147] cursor-pointer"
                     >
                       Resolve
                     </button>
@@ -549,6 +618,30 @@ export default function DashboardScreen({ navigateTo, showToast }) {
               </div>
             ))}
           </div>
+          {fbTotalPages > 1 && (
+            <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
+              <span>Page {fbPage} of {fbTotalPages}</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={fbPage <= 1}
+                  onClick={() => setFbPage(p => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={fbPage >= fbTotalPages}
+                  onClick={() => setFbPage(p => Math.min(fbTotalPages, p + 1))}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+          </>
         )}
       </div>
 

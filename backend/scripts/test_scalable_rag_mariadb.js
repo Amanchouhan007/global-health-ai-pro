@@ -121,9 +121,13 @@ test('Real local MariaDB integration: saveDocument -> inspect -> approve -> FULL
     });
     assert.equal(approved.approval_status, 'approved');
 
-    // Allow InnoDB FTS background sync to flush newly committed chunks
-    await new Promise((r) => setTimeout(r, 150));
-    const postApprove = await retrieveGroundedContext('zymurgycardiac987', { documentId: disposableId });
+    // Poll briefly for InnoDB FTS background sync to flush newly committed chunks
+    let postApprove = { matchedCount: 0, sources: [] };
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await new Promise((r) => setTimeout(r, 250));
+      postApprove = await retrieveGroundedContext('zymurgycardiac987', { documentId: disposableId });
+      if (postApprove.matchedCount >= 1) break;
+    }
     assert.ok(postApprove.matchedCount >= 1);
     assert.ok(postApprove.sources.some((s) => s.includes('p. 2')));
 

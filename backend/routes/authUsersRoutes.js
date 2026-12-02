@@ -1,7 +1,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { pool } from '../config/db.js';
-import { getValidatedJwtSecret, signJwt } from '../utils/realAuthUtils.js';
+import { getValidatedJwtSecret, signJwt, verifyJwt } from '../utils/realAuthUtils.js';
 
 function issueSessionTokenIfConfigured(user) {
   const secret = getValidatedJwtSecret();
@@ -131,7 +131,7 @@ authRouter.post('/login', async (req, res) => {
       [cleanEmail]
     );
     if (rows.length === 0) {
-      return res.status(401).json({ success: false, error: 'Invalid credentials.' });
+      return res.status(401).json({ success: false, error: 'Incorrect email or password. Please check your details and try again.' });
     }
 
     const userRow = rows[0];
@@ -139,7 +139,7 @@ authRouter.post('/login', async (req, res) => {
       return res.status(403).json({ success: false, error: 'This account is inactive. Contact an administrator.' });
     }
     if (!verifyPassword(cleanPass, userRow.password_hash)) {
-      return res.status(401).json({ success: false, error: 'Invalid credentials.' });
+      return res.status(401).json({ success: false, error: 'Incorrect email or password. Please check your details and try again.' });
     }
     if (requestedRole === 'admin' && userRow.role !== 'Admin') {
       return res.status(403).json({ success: false, error: 'Admin access required for this account.' });
@@ -209,6 +209,73 @@ authRouter.post('/register', async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/auth/change-password
+ * Verifies currentPassword against app_users and updates password_hash.
+ */
+authRouter.post('/change-password', async (req, res) => {
+  try {
+    const ip = (req.ip || 'unknown').replace('::ffff:', '');
+    if (!checkAuthRateLimit(`chg:${ip}`)) {
+      return res.status(429).json({ success: false, error: 'Too many password change attempts. Please wait a minute.' });
+    }
+    await ensureAppUsersTable();
+    const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!cleanEmail || !currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, error: 'Email, current password, and new password are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, error: 'New password must be at least 6 characters.' });
+    }
+
+    const [rows] = await pool.query('SELECT id, password_hash FROM app_users WHERE email = ? LIMIT 1', [cleanEmail]);
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Account not found.' });
+    }
+    if (!verifyPassword(currentPassword, rows[0].password_hash)) {
+      return res.status(401).json({ success: false, error: 'Current password is incorrect.' });
+    }
+
+    const nextHash = hashPassword(newPassword);
+    await pool.query('UPDATE app_users SET password_hash = ? WHERE id = ?', [nextHash, rows[0].id]);
+    return res.json({ success: true, message: 'Password updated successfully.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/auth/me
+ * Validates Bearer JWT session if REAL_AUTH_JWT_SECRET is configured.
+ */
+authRouter.get('/me', async (req, res) => {
+  const jwtSecret = getValidatedJwtSecret();
+  if (!jwtSecret) {
+    return res.status(401).json({ success: false, error: 'Token verification is not configured.' });
+  }
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ success: false, error: 'Authentication required.' });
+  }
+  try {
+    const payload = verifyJwt(authHeader.slice(7).trim(), jwtSecret);
+    return res.json({
+      success: true,
+      user: {
+        id: payload.userId || null,
+        email: payload.email || payload.sub,
+        name: payload.name || 'User',
+        role: payload.role,
+      },
+    });
+  } catch (err) {
+    return res.status(401).json({ success: false, error: err?.message || 'Invalid or expired token.' });
   }
 });
 
@@ -308,6 +375,9 @@ usersRouter.patch('/:id', async (req, res) => {
     );
     return res.json({ success: true, user: toFrontendUser(updated) });
   } catch (error) {
+    if (error?.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ success: false, error: 'An account with this email already exists.' });
+    }
     return res.status(500).json({ success: false, error: error.message });
   }
 });
@@ -324,6 +394,37 @@ usersRouter.delete('/:id', async (req, res) => {
       return res.status(404).json({ success: false, error: 'User not found.' });
     }
     return res.json({ success: true, deletedId: req.params.id });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/users/:id/reset-password
+ * Admin resets a user's password to a provided value or a newly generated temporary password.
+ */
+usersRouter.post('/:id/reset-password', async (req, res) => {
+  try {
+    await ensureAppUsersTable();
+    const { id } = req.params;
+    const [[existing]] = await pool.query('SELECT id, email FROM app_users WHERE id = ? LIMIT 1', [id]);
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'User not found.' });
+    }
+
+    const supplied = req.body?.newPassword !== undefined ? String(req.body.newPassword).trim() : '';
+    if (supplied && supplied.length < 6) {
+      return res.status(400).json({ success: false, error: 'Password must be at least 6 characters.' });
+    }
+    const temporaryPassword = supplied || crypto.randomBytes(9).toString('base64url');
+    const nextHash = hashPassword(temporaryPassword);
+
+    await pool.query('UPDATE app_users SET password_hash = ? WHERE id = ?', [nextHash, id]);
+    return res.json({
+      success: true,
+      message: supplied ? 'Password updated.' : 'Temporary password generated.',
+      ...(supplied ? {} : { temporaryPassword }),
+    });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }

@@ -105,7 +105,7 @@ export const PORTAL_CATEGORIES = [
     dotColor: 'bg-teal-600',
     borderColor: 'border-teal-200',
     textColor: 'text-teal-700',
-    description: 'Symptom triage, red-flag detection, and urgency assessment.',
+    description: 'Symptom guidance, red-flag detection, and urgency assessment.',
     examplePrompt: 'Mild fever and dry cough for 3 days'
   }
 ];
@@ -159,7 +159,7 @@ export const DEMO_TRIAGE_SCENARIOS = {
       'Do not attempt to drive yourself to the clinic or wait to see if discomfort fades.',
       'Have an attendant gather any prior ECGs, chronic medication lists, or recent lab reports.'
     ],
-    sources: 'Emergency Department Cardiovascular Triage Guidelines (2025) • Golden Hour Protocol',
+    sources: 'Emergency Department Cardiovascular Guidance Guidelines (2025) • Golden Hour Protocol',
     doctorAdvice: 'Seek hospital emergency evaluation right now. Do not delay medical assessment.'
   }
 };

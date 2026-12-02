@@ -71,7 +71,7 @@ export default class ErrorBoundary extends React.Component {
             <div className="flex items-center justify-center gap-2 select-none">
               <HealthOrbitLogo className="w-8 h-8" idPrefix="error-logo" />
               <div className="flex items-center leading-none">
-                <span className="text-[22px] font-black text-[#0D5C3A] dark:text-white tracking-tight">
+                <span className="text-[22px] font-black text-[#2E8B57] dark:text-white tracking-tight">
                   {BRAND.prefix}
                 </span>
                 <span className="text-[13px] font-black text-white bg-[#D81B60] px-2 py-0.5 rounded-full ml-1.5 align-middle shadow-2xs">
@@ -101,7 +101,7 @@ export default class ErrorBoundary extends React.Component {
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 onClick={this.handleReload}
-                className="flex-1 py-3 px-4 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-semibold text-xs sm:text-sm shadow-sm transition-all duration-150 cursor-pointer flex items-center justify-center gap-2"
+                className="flex-1 py-3 px-4 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white font-semibold text-xs sm:text-sm shadow-sm transition-all duration-150 cursor-pointer flex items-center justify-center gap-2"
               >
                 Reload Page
               </button>

@@ -33,6 +33,7 @@ function mapBackendDocument(doc) {
   const fileName = doc.file_name || doc.fileName || '';
   const sourceType = doc.source_type || doc.sourceType || 'PDF Document';
   const category = doc.category || 'General';
+
   return {
     id: doc.id,
     title: doc.title || fileName || doc.id,
@@ -50,10 +51,24 @@ function mapBackendDocument(doc) {
     approvedBy: doc.approved_by || null,
     approvedAt: doc.approved_at || null,
     description: doc.description || `Indexed in backend clinical knowledge base (${sourceType}).`,
-    tags: Array.isArray(doc.tags) && doc.tags.length > 0
-      ? doc.tags
-      : [category, sourceType].filter(Boolean),
+    tags: (() => {
+      if (Array.isArray(doc.tags) && doc.tags.length > 0) return doc.tags;
+      if (typeof doc.tags === 'string' && doc.tags.trim()) {
+        try {
+          const parsed = JSON.parse(doc.tags);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch {
+          const split = doc.tags.split(',').map((t) => t.trim()).filter(Boolean);
+          if (split.length > 0) return split;
+        }
+      }
+      return [category, sourceType].filter(Boolean);
+    })(),
     chunksCount: Number(doc.chunks_count ?? doc.chunksCount ?? 0),
+    embeddedChunksCount: Number(doc.embedded_chunks_count ?? 0),
+    embeddingModel: doc.embedding_model || null,
+    storageProvider: doc.storage_provider || 'local-ephemeral',
+    updatedAt: doc.updated_at || null,
     vectorDimension: null,
     extractedTextSample: doc.extracted_text_preview || doc.extractedTextSample || '',
     originalFileName: fileName,
@@ -102,7 +117,7 @@ const INITIAL_DOCUMENTS = [
   },
   {
     id: 'doc-003',
-    title: 'Pediatric Acute Respiratory Infections & Fever Triaging',
+    title: 'Pediatric Acute Respiratory Infections & Fever Guidance',
     category: 'Health Guidelines',
     sourceType: 'Hospital Manual',
     fileType: 'DOCX',
@@ -111,7 +126,7 @@ const INITIAL_DOCUMENTS = [
     uploadDate: '2026-11-14 11:00',
     status: 'Successfully Indexed',
     description: 'Protocol for identifying red-flag signs in infants and young children presenting with respiratory distress, high fever, or stridor.',
-    tags: ['Pediatrics', 'Respiratory', 'Fever', 'Emergency Triaging'],
+    tags: ['Pediatrics', 'Respiratory', 'Fever', 'Emergency Guidance'],
     chunksCount: 86,
     vectorDimension: 1536,
     extractedTextSample: 'Immediate emergency evaluation is mandated when a child exhibits chest indrawing, central cyanosis, stridor while calm, inability to feed, or lethargy. For benign febrile episodes, paracetamol (15 mg/kg every 4-6 hours) remains the agent of choice. Aspirin is strictly contraindicated in children due to the risk of Reye syndrome.',
@@ -358,7 +373,8 @@ function getStoredData() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return {
+
+  return {
         users: parsed.users || INITIAL_USERS,
         activities: parsed.activities || INITIAL_ACTIVITIES,
         aiConfig: parsed.aiConfig || INITIAL_AI_CONFIG,
@@ -372,6 +388,7 @@ function getStoredData() {
   } catch (e) {
     console.error('Error reading admin store from localStorage', e);
   }
+
   return {
     documents: [],
     documentsLoading: true,
@@ -450,24 +467,39 @@ async function fetchDocumentsFromBackend() {
         backendTelemetry: telData?.success ? telData.telemetry : globalStore.backendTelemetry,
         feedback: fbData?.success && Array.isArray(fbData.feedback) ? fbData.feedback : globalStore.feedback,
         users: usersData?.success && Array.isArray(usersData.users) ? usersData.users : globalStore.users,
-        aiConfig: cfgData?.success && cfgData.config
-          ? {
-              ...globalStore.aiConfig,
-              model: cfgData.config.model || globalStore.aiConfig.model,
-              temperature: cfgData.config.temperature !== undefined ? parseFloat(cfgData.config.temperature) : globalStore.aiConfig.temperature,
-              maxTokens: cfgData.config.max_tokens || globalStore.aiConfig.maxTokens,
-              systemPrompt: cfgData.config.system_prompt_chat || globalStore.aiConfig.systemPrompt,
-            }
-          : globalStore.aiConfig,
+        aiConfig: {
+          ...globalStore.aiConfig,
+          ...(cfgData?.success && cfgData.config
+            ? {
+                model: cfgData.config.model || globalStore.aiConfig.model,
+                temperature: cfgData.config.temperature !== undefined ? parseFloat(cfgData.config.temperature) : globalStore.aiConfig.temperature,
+                maxOutputTokens: Number(cfgData.config.max_tokens || globalStore.aiConfig.maxOutputTokens || 2000),
+                maxTokens: Number(cfgData.config.max_tokens || globalStore.aiConfig.maxTokens || 2000),
+              }
+            : {}),
+          retrievalSettings: settingsData?.success && settingsData.settings?.retrievalSettings
+            ? { ...globalStore.aiConfig.retrievalSettings, ...settingsData.settings.retrievalSettings }
+            : globalStore.aiConfig.retrievalSettings,
+          safetyInstructions: {
+            ...globalStore.aiConfig.safetyInstructions,
+            ...(settingsData?.success && settingsData.settings?.safetyInstructions
+              ? settingsData.settings.safetyInstructions
+              : {}),
+            ...(cfgData?.success && cfgData.config?.system_prompt_chat
+              ? { systemPrompt: cfgData.config.system_prompt_chat }
+              : {}),
+          },
+        },
         settings: settingsData?.success && settingsData.settings ? settingsData.settings : globalStore.settings,
-        activities: actData?.success && Array.isArray(actData.activities) && actData.activities.length > 0
+        activities: actData?.success && Array.isArray(actData.activities)
           ? actData.activities
           : globalStore.activities,
         documentsLoading: false,
         documentsError: null,
       };
       emitChange(false);
-      return { ok: true, count: globalStore.documents.length };
+
+  return { ok: true, count: globalStore.documents.length };
     } catch (err) {
       hasFetchedDocuments = true;
       globalStore = {
@@ -476,7 +508,8 @@ async function fetchDocumentsFromBackend() {
         documentsError: err?.message || 'Unable to connect to backend document API.',
       };
       emitChange(false);
-      return { ok: false, error: globalStore.documentsError };
+
+  return { ok: false, error: globalStore.documentsError };
     } finally {
       documentsFetchPromise = null;
     }
@@ -500,7 +533,7 @@ export function useAdminStore() {
   // Top Statistics Calculation (Real computed database values)
   const totalDocuments = store.documents.length;
   // In GlobalHealthAI: Every document uploaded by Admin is treated as an approved knowledge source!
-  const approvedDocuments = store.documents.filter(d => d.status !== 'Processing Failed').length;
+  const approvedDocuments = store.documents.filter(d => d.approvalStatus === 'approved').length;
   
   // Distinct topics/tags across documents
   const allTags = new Set();
@@ -541,12 +574,15 @@ export function useAdminStore() {
     return fetchDocumentsFromBackend();
   };
 
-  const uploadDocument = async ({ file, title, category, sourceType }) => {
+  const uploadDocument = async ({ file, title, category, sourceType, language, tags, description }) => {
     const uploadFormData = new FormData();
     uploadFormData.append('file', file);
     uploadFormData.append('title', title);
     uploadFormData.append('category', category);
     uploadFormData.append('sourceType', sourceType);
+    if (language) uploadFormData.append('language', language);
+    if (tags) uploadFormData.append('tags', Array.isArray(tags) ? JSON.stringify(tags) : String(tags));
+    if (description) uploadFormData.append('description', description);
 
     const res = await fetch(apiUrl('/api/documents/upload'), {
       method: 'POST',
@@ -603,12 +639,38 @@ export function useAdminStore() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.success) {
-        return { ok: false, error: data?.error || `Update failed (${res.status})` };
+
+  return { ok: false, error: data?.error || `Update failed (${res.status})` };
       }
       await fetchDocumentsFromBackend();
-      return { ok: true, document: data.document };
+
+  return { ok: true, document: data.document };
     } catch (err) {
-      return { ok: false, error: err?.message || 'Failed to update document.' };
+
+  return { ok: false, error: err?.message || 'Failed to update document.' };
+    }
+  };
+
+  const replaceDocumentFile = async (id, file) => {
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(apiUrl(`/api/documents/${encodeURIComponent(id)}/replace-file`), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders(),
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `File replacement failed (${res.status})` };
+      }
+      await fetchDocumentsFromBackend();
+
+  return { ok: true, document: data.document };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Failed to replace document file.' };
     }
   };
 
@@ -621,7 +683,8 @@ export function useAdminStore() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.success) {
-        return { ok: false, error: data?.error || `Approval update failed (${res.status})` };
+
+  return { ok: false, error: data?.error || `Approval update failed (${res.status})` };
       }
       await fetchDocumentsFromBackend();
       globalStore = {
@@ -640,9 +703,11 @@ export function useAdminStore() {
         ]
       };
       emitChange();
-      return { ok: true, document: data.document };
+
+  return { ok: true, document: data.document };
     } catch (err) {
-      return { ok: false, error: err?.message || 'Failed to update approval status.' };
+
+  return { ok: false, error: err?.message || 'Failed to update approval status.' };
     }
   };
 
@@ -658,7 +723,8 @@ export function useAdminStore() {
         const msg = res.status === 404
           ? 'Backend API does not support deleting documents yet (DELETE /api/documents/:id returned 404).'
           : (data?.error || `Delete failed (${res.status})`);
-        return { ok: false, error: msg };
+
+  return { ok: false, error: msg };
       }
 
       await fetchDocumentsFromBackend();
@@ -678,9 +744,11 @@ export function useAdminStore() {
         ]
       };
       emitChange();
-      return { ok: true };
+
+  return { ok: true };
     } catch (err) {
-      return { ok: false, error: err?.message || 'Failed to delete document from backend.' };
+
+  return { ok: false, error: err?.message || 'Failed to delete document from backend.' };
     }
   };
 
@@ -693,107 +761,171 @@ export function useAdminStore() {
       });
       if (res.ok) {
         await fetchDocumentsFromBackend();
-        return { ok: true };
+
+  return { ok: true };
       }
       await fetchDocumentsFromBackend();
-      return {
+
+  return {
         ok: false,
         synced: true,
         error: 'Synced latest status from backend; server-side reindex endpoint is not available.'
       };
     } catch (err) {
-      return { ok: false, error: err?.message || 'Failed to sync document status from backend.' };
+
+  return { ok: false, error: err?.message || 'Failed to sync document status from backend.' };
     }
   };
 
   const reindexAll = async () => {
-    await fetchDocumentsFromBackend();
-    globalStore = {
-      ...globalStore,
-      activities: [
-        {
-          id: 'act-' + Date.now(),
-          action: 'Knowledge Base Synced',
-          target: `Synced ${globalStore.documents.length} documents from backend`,
-          category: 'AI Management',
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          status: 'Completed',
-          user: store.settings.profile.name
-        },
-        ...globalStore.activities
-      ]
-    };
-    emitChange();
+    try {
+      const res = await fetch(apiUrl('/api/documents/reindex-all'), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Bulk reindex failed (${res.status})` };
+      }
+      await fetchDocumentsFromBackend();
+      await addActivity({
+        action: 'Knowledge Base Bulk Reindexed',
+        target: `${data.reindexed}/${data.total} documents reindexed (${data.failed} failed)`,
+        category: 'AI Management',
+        status: data.failed > 0 ? 'Partial' : 'Completed',
+      });
+
+  return { ok: true, ...data };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach bulk reindex endpoint.' };
+    }
   };
 
   const updateAIConfig = async (newConfig) => {
     const merged = { ...globalStore.aiConfig, ...newConfig };
-    globalStore = {
-      ...globalStore,
-      aiConfig: merged,
-    };
-    emitChange();
+    const maxTokens = Number(merged.maxOutputTokens ?? merged.maxTokens ?? 2000);
+    const systemPrompt = merged.safetyInstructions?.systemPrompt ?? merged.systemPrompt;
     try {
-      await fetch(apiUrl('/api/config'), {
+      const res = await fetch(apiUrl('/api/config'), {
         method: 'POST',
         headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           model: merged.model,
-          temperature: merged.temperature,
-          max_tokens: merged.maxTokens,
-          system_prompt_chat: merged.systemPrompt,
+          temperature: Number(merged.temperature),
+          max_tokens: maxTokens,
+          system_prompt_chat: systemPrompt,
         }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Failed to save AI config (${res.status})` };
+      }
+      globalStore = {
+        ...globalStore,
+        aiConfig: { ...merged, maxOutputTokens: maxTokens, maxTokens },
+      };
+      emitChange();
       await addActivity({
         action: 'AI Model Configuration Updated',
         target: `${merged.model} settings saved`,
         category: 'AI Management',
         status: 'Applied',
       });
-    } catch {
-      // Ignore if backend unreachable
+
+  return { ok: true, config: data.config };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend AI config API.' };
+    }
+  };
+
+  const testAIConnection = async () => {
+    try {
+      const res = await fetch(apiUrl('/api/config/test-connection'), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Provider check failed (${res.status})`, latencyMs: data?.latencyMs };
+      }
+
+  return { ok: true, provider: data.provider, model: data.model, latencyMs: data.latencyMs };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend test-connection endpoint.' };
     }
   };
 
   const updateRetrievalSettings = async (newSettings) => {
-    const nextAiConfig = {
-      ...globalStore.aiConfig,
-      retrievalSettings: {
-        ...globalStore.aiConfig.retrievalSettings,
-        ...newSettings
-      }
+    const nextRetrieval = {
+      ...globalStore.aiConfig.retrievalSettings,
+      ...newSettings,
     };
-    globalStore = { ...globalStore, aiConfig: nextAiConfig };
-    emitChange();
     try {
-      await fetch(apiUrl('/api/settings'), {
+      const res = await fetch(apiUrl('/api/settings'), {
         method: 'PUT',
         headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ settings: { ...globalStore.settings, retrievalSettings: nextAiConfig.retrievalSettings } }),
+        body: JSON.stringify({ settings: { ...globalStore.settings, retrievalSettings: nextRetrieval } }),
       });
-    } catch {
-      // Ignore if backend unreachable
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Failed to save retrieval settings (${res.status})` };
+      }
+      globalStore = {
+        ...globalStore,
+        settings: data.settings || { ...globalStore.settings, retrievalSettings: nextRetrieval },
+        aiConfig: { ...globalStore.aiConfig, retrievalSettings: nextRetrieval },
+      };
+      emitChange();
+
+  return { ok: true };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend settings API.' };
     }
   };
 
   const updateSafetyInstructions = async (newInstructions) => {
-    const nextAiConfig = {
-      ...globalStore.aiConfig,
-      safetyInstructions: {
-        ...globalStore.aiConfig.safetyInstructions,
-        ...newInstructions
-      }
+    const nextSafety = {
+      ...globalStore.aiConfig.safetyInstructions,
+      ...newInstructions,
     };
-    globalStore = { ...globalStore, aiConfig: nextAiConfig };
-    emitChange();
     try {
-      await fetch(apiUrl('/api/settings'), {
-        method: 'PUT',
-        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ settings: { ...globalStore.settings, safetyInstructions: nextAiConfig.safetyInstructions } }),
-      });
-    } catch {
-      // Ignore if backend unreachable
+      const [settingsRes, cfgRes] = await Promise.all([
+        fetch(apiUrl('/api/settings'), {
+          method: 'PUT',
+          headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ settings: { ...globalStore.settings, safetyInstructions: nextSafety } }),
+        }),
+        fetch(apiUrl('/api/config'), {
+          method: 'POST',
+          headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ system_prompt_chat: nextSafety.systemPrompt }),
+        }),
+      ]);
+      const settingsData = await settingsRes.json().catch(() => ({}));
+      const cfgData = await cfgRes.json().catch(() => ({}));
+      if (!settingsRes.ok || !settingsData?.success || !cfgRes.ok || !cfgData?.success) {
+
+  return { ok: false, error: settingsData?.error || cfgData?.error || 'Failed to save safety instructions.' };
+      }
+      globalStore = {
+        ...globalStore,
+        settings: settingsData.settings || { ...globalStore.settings, safetyInstructions: nextSafety },
+        aiConfig: { ...globalStore.aiConfig, safetyInstructions: nextSafety, systemPrompt: nextSafety.systemPrompt },
+      };
+      emitChange();
+
+  return { ok: true };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend safety settings API.' };
     }
   };
 
@@ -812,25 +944,18 @@ export function useAdminStore() {
           ),
         };
         emitChange(false);
-        return { ok: true };
+
+  return { ok: true };
       }
-      return { ok: false };
+
+  return { ok: false };
     } catch {
-      return { ok: false };
+
+  return { ok: false };
     }
   };
 
   const addUser = async (userData) => {
-    const fallbackUser = {
-      ...userData,
-      id: 'usr-' + Date.now().toString(36),
-      registeredDate: new Date().toISOString().substring(0, 10),
-      lastLogin: 'Never',
-      status: 'Active',
-      avatar: (userData.name || 'User').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
-    };
-
-    let createdUser = fallbackUser;
     try {
       const res = await fetch(apiUrl('/api/users'), {
         method: 'POST',
@@ -843,98 +968,119 @@ export function useAdminStore() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.success && data.user) {
-        createdUser = data.user;
-      }
-    } catch {
-      // Offline/localStorage fallback preserved
-    }
+      if (!res.ok || !data?.success || !data.user) {
 
-    globalStore = {
-      ...globalStore,
-      users: [createdUser, ...globalStore.users.filter(u => u.email !== createdUser.email)],
-      activities: [
-        {
-          id: 'act-' + Date.now(),
-          action: 'User Added',
-          target: `${createdUser.name} (${createdUser.email}) [${createdUser.role}]`,
-          category: 'User Management',
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          status: 'Active',
-          user: store.settings.profile.name
-        },
-        ...globalStore.activities
-      ]
-    };
-    emitChange();
-    return createdUser;
+  return { ok: false, error: data?.error || `Failed to create user (${res.status})` };
+      }
+      const createdUser = data.user;
+      globalStore = {
+        ...globalStore,
+        users: [createdUser, ...globalStore.users.filter(u => u.email !== createdUser.email)],
+      };
+      emitChange();
+      await addActivity({
+        action: 'User Added',
+        target: `${createdUser.name} (${createdUser.email}) [${createdUser.role}]`,
+        category: 'User Management',
+        status: 'Active',
+      });
+
+  return { ok: true, user: createdUser };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend users API.' };
+    }
   };
 
   const updateUser = async (id, updates) => {
-    globalStore = {
-      ...globalStore,
-      users: globalStore.users.map(u => u.id === id ? { ...u, ...updates } : u)
-    };
-    emitChange();
     try {
-      await fetch(apiUrl(`/api/users/${encodeURIComponent(id)}`), {
+      const res = await fetch(apiUrl(`/api/users/${encodeURIComponent(id)}`), {
         method: 'PATCH',
         headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(updates),
       });
-    } catch {
-      // Ignore if backend unreachable
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Failed to update user (${res.status})` };
+      }
+      globalStore = {
+        ...globalStore,
+        users: globalStore.users.map(u => u.id === id ? (data.user || { ...u, ...updates }) : u)
+      };
+      emitChange();
+
+  return { ok: true, user: data.user };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend users API.' };
     }
   };
 
   const deleteUser = async (id) => {
     const userToDelete = globalStore.users.find(u => u.id === id);
-    globalStore = {
-      ...globalStore,
-      users: globalStore.users.filter(u => u.id !== id),
-      activities: [
-        {
-          id: 'act-' + Date.now(),
-          action: 'User Removed',
-          target: userToDelete ? `${userToDelete.name} (${userToDelete.email})` : id,
-          category: 'User Management',
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          status: 'Deleted',
-          user: store.settings.profile.name
-        },
-        ...globalStore.activities
-      ]
-    };
-    emitChange();
     try {
-      await fetch(apiUrl(`/api/users/${encodeURIComponent(id)}`), {
+      const res = await fetch(apiUrl(`/api/users/${encodeURIComponent(id)}`), {
         method: 'DELETE',
         headers: getOptionalAuthHeaders(),
       });
-    } catch {
-      // Ignore if backend unreachable
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Failed to delete user (${res.status})` };
+      }
+      globalStore = {
+        ...globalStore,
+        users: globalStore.users.filter(u => u.id !== id),
+      };
+      emitChange();
+      await addActivity({
+        action: 'User Removed',
+        target: userToDelete ? `${userToDelete.name} (${userToDelete.email})` : id,
+        category: 'User Management',
+        status: 'Deleted',
+      });
+
+  return { ok: true };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend users API.' };
     }
   };
 
   const toggleUserStatus = (id) => {
     const targetUser = globalStore.users.find(u => u.id === id);
-    if (!targetUser) return;
+    if (!targetUser) return Promise.resolve({ ok: false, error: 'User not found.' });
     const newStatus = targetUser.status === 'Active' ? 'Inactive' : 'Active';
-    updateUser(id, { status: newStatus });
+    return updateUser(id, { status: newStatus });
   };
 
   const resetUserPassword = async (id, newPassword) => {
     const targetUser = globalStore.users.find(u => u.id === id);
-    if (!targetUser) return;
-    if (newPassword && String(newPassword).trim().length >= 6) {
-      await updateUser(id, { password: String(newPassword).trim() });
+    if (!targetUser) return { ok: false, error: 'User not found.' };
+    try {
+      const res = await fetch(apiUrl(`/api/users/${encodeURIComponent(id)}/reset-password`), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(newPassword ? { newPassword } : {}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Password reset failed (${res.status})` };
+      }
+      await addActivity({
+        action: 'Password Reset',
+        target: `Password reset by admin for ${targetUser.email}`,
+        category: 'User Management',
+        status: 'Secured'
+      });
+
+  return { ok: true, temporaryPassword: data.temporaryPassword || null };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach password reset endpoint.' };
     }
-    await addActivity({
-      action: 'Password Reset',
-      target: `Security update applied for ${targetUser.email}`,
-      category: 'User Management',
-      status: 'Secured'
-    });
   };
 
   const updateSettings = async (section, updates) => {
@@ -945,19 +1091,33 @@ export function useAdminStore() {
         ...updates
       }
     };
-    globalStore = {
-      ...globalStore,
-      settings: nextSettings
-    };
-    emitChange();
     try {
-      await fetch(apiUrl('/api/settings'), {
+      const res = await fetch(apiUrl('/api/settings'), {
         method: 'PUT',
         headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ settings: nextSettings }),
       });
-    } catch {
-      // Ignore if backend unreachable
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+
+  return { ok: false, error: data?.error || `Failed to save settings (${res.status})` };
+      }
+      globalStore = {
+        ...globalStore,
+        settings: data.settings || nextSettings,
+      };
+      emitChange();
+      await addActivity({
+        action: 'System Settings Modified',
+        target: `Updated ${section} configuration`,
+        category: 'Settings',
+        status: 'Applied',
+      });
+
+  return { ok: true };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach backend settings API.' };
     }
   };
 
@@ -996,78 +1156,25 @@ export function useAdminStore() {
     fetchDocumentsFromBackend();
   };
 
-  // Real Simulated RAG for AI Playground
-  const runPlaygroundQuery = (query, language = 'English') => {
-    // 1. Keyword / semantic score simulation against indexed documents
-    const queryLower = query.toLowerCase();
-    const scoredDocs = store.documents
-      .filter(d => d.status === 'Successfully Indexed')
-      .map(doc => {
-        let score = 0.55;
-        const text = (doc.title + ' ' + doc.description + ' ' + (doc.extractedTextSample || '') + ' ' + (doc.tags || []).join(' ')).toLowerCase();
-        const words = queryLower.split(' ').filter(w => w.length > 2);
-        words.forEach(w => {
-          if (text.includes(w)) score += 0.12;
-        });
-        return {
-          doc,
-          score: Math.min(0.96, Math.max(0.62, Number(score.toFixed(2)))),
-          chunkSnippet: doc.extractedTextSample || doc.description
-        };
-      })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, store.aiConfig.retrievalSettings.topKChunks || 3);
+  // Real Backend RAG + LLM Playground
+  const runPlaygroundQuery = async (query, language = 'English') => {
+    try {
+      const res = await fetch(apiUrl('/api/config/playground'), {
+        method: 'POST',
+        headers: getOptionalAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ query, language }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
 
-    // 2. Generate Evidence-Grounded Response based on clinical safety instructions
-    const topDoc = scoredDocs[0]?.doc;
-    let generatedResponse = '';
-
-    if (queryLower.includes('blood pressure') || queryLower.includes('hypertension') || queryLower.includes('bp')) {
-      generatedResponse = `Based on current clinical guidelines [Source: ${topDoc?.title || 'WHO Hypertension Management'}], blood pressure consistently >= 140/90 mmHg is classified as hypertension requiring structured clinical monitoring and lifestyle interventions.
-
-Key Evidence-Grounded Guidance:
-• First-line lifestyle changes include restricting sodium intake to < 2 g/day, maintaining 150 minutes/week of moderate physical activity, and a heart-healthy diet.
-• If confirmed on repeat readings, professional medical consultation is necessary to determine if antihypertensive medication is appropriate.
-
-⚠️ Red-Flag Warning: If high blood pressure is accompanied by sudden severe headache, chest tightness, shortness of breath, or visual blur, please seek emergency medical evaluation immediately.`;
-    } else if (queryLower.includes('diabetes') || queryLower.includes('sugar') || queryLower.includes('hba1c')) {
-      generatedResponse = `According to clinical guidelines [Source: ${topDoc?.title || 'ADA Standards of Medical Care in Type 2 Diabetes'}], managing glycemic levels involves a multifaceted approach targeting individual HbA1c objectives (typically < 7.0% for most non-pregnant adults).
-
-Clinical Key Points:
-• Nutritional therapy and consistent physical activity form the foundation of metabolic health.
-• Routine monitoring and medical review prevent vascular and microvascular complications.
-
-⚠️ Important: Medication adjustments (such as insulin or oral agents) must only be directed by your personal physician. If experiencing extreme shakiness, dizziness, or confusion, check for acute hypoglycemia.`;
-    } else if (queryLower.includes('fever') || queryLower.includes('cough') || queryLower.includes('child')) {
-      generatedResponse = `Guided by pediatric and respiratory protocols [Source: ${topDoc?.title || 'Pediatric Acute Respiratory Infections'}], acute fever is a natural immunological defense mechanism.
-
-Recommended Steps:
-• Maintain adequate hydration and rest.
-• Ensure the person or child is comfortable in loose clothing.
-• Paracetamol or ibuprofen may be used in age-appropriate doses (never give aspirin to children).
-
-🚨 Emergency Escalation Criteria: Seek immediate hospital care if accompanied by chest indrawing, difficulty breathing, unresponsiveness, or a non-blanching rash.`;
-    } else {
-      generatedResponse = `Based on retrieved clinical knowledge sources [Source: ${topDoc?.title || 'GlobalHealthAI Knowledge Base'}]:
-
-The query relates to ${query}. Clinical literature emphasizes that early symptom awareness, structured risk assessment, and non-pharmacological preventive habits yield the most sustainable health outcomes.
-
-Safety Note: GlobalHealthAI provides informational and educational guidance. It does not replace an in-person physical examination or diagnostic evaluation by a licensed healthcare provider.`;
-    }
-
-    return {
-      query,
-      language,
-      response: generatedResponse,
-      retrievedSources: scoredDocs,
-      metrics: {
-        latencyMs: Math.floor(Math.random() * 80) + 120,
-        groundingScore: (Math.random() * 5 + 94).toFixed(1) + '%',
-        safetyCheckPassed: true,
-        tokensUsed: Math.floor(Math.random() * 120) + 210,
-        modelUsed: store.aiConfig.model
+  return { ok: false, error: data?.error || `Playground request failed (${res.status})` };
       }
-    };
+
+  return { ok: true, ...data };
+    } catch (err) {
+
+  return { ok: false, error: err?.message || 'Unable to reach AI Playground backend.' };
+    }
   };
 
   const fetchDocumentChunks = async (docId) => {
@@ -1077,9 +1184,11 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.success) {
-        return { available: false, chunks: [], cards: [], error: data?.error || `HTTP ${res.status}` };
+
+  return { available: false, chunks: [], cards: [], error: data?.error || `HTTP ${res.status}` };
       }
-      return {
+
+  return {
         available: Boolean(data.available),
         chunks: data.chunks || [],
         cards: data.cards || [],
@@ -1087,6 +1196,39 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
       };
     } catch (err) {
       return { available: false, chunks: [], cards: [], error: err?.message || 'Failed to load chunks.' };
+    }
+  };
+
+  const fetchAiLogs = async () => {
+    try {
+      const res = await fetch(apiUrl('/api/config/logs'), {
+        headers: getOptionalAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { ok: false, logs: [], error: data?.error || `HTTP ${res.status}` };
+      }
+      return { ok: true, logs: Array.isArray(data.logs) ? data.logs : [] };
+    } catch (err) {
+      return { ok: false, logs: [], error: err?.message || 'Failed to load AI logs.' };
+    }
+  };
+
+  const clearActivities = async () => {
+    try {
+      const res = await fetch(apiUrl('/api/activities'), {
+        method: 'DELETE',
+        headers: getOptionalAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { ok: false, error: data?.error || `Failed to clear activities (${res.status})` };
+      }
+      globalStore = { ...globalStore, activities: [] };
+      emitChange();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Unable to reach activities API.' };
     }
   };
 
@@ -1114,6 +1256,7 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
     refreshDocuments,
     fetchDocumentChunks,
     uploadDocument,
+    replaceDocumentFile,
     updateApprovalStatus,
     addDocument,
     updateDocument,
@@ -1121,6 +1264,7 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
     reindexDocument,
     reindexAll,
     updateAIConfig,
+    testAIConnection,
     updateRetrievalSettings,
     updateSafetyInstructions,
     addUser,
@@ -1131,6 +1275,8 @@ Safety Note: GlobalHealthAI provides informational and educational guidance. It 
     updateSettings,
     updateFeedbackStatus,
     addActivity,
+    clearActivities,
+    fetchAiLogs,
     resetToDefaultDemo,
     runPlaygroundQuery
   };

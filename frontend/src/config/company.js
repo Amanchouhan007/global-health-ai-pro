@@ -19,7 +19,7 @@ export const FOUNDER_INFO = {
 
 export const COMPANY_INFO = {
   platformName: 'Health Orbit Pro™',
-  mission: 'Empowering families with accessible, evidence-backed clinical triage guidance in 5 languages.',
+  mission: 'Empowering families with accessible, evidence-backed clinical guidance guidance in 5 languages.',
   officialEmail: 'contact@healthorbitpro.org',
   supportEmail: 'support@healthorbitpro.org',
   grievanceEmail: 'grievance@healthorbitpro.org',

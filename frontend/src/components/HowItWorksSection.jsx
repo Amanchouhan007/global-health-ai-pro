@@ -26,20 +26,20 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
 
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#0D5C3A] shadow-2xs">
-            <ShieldCheck className="w-4 h-4 text-[#0D5C3A]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#2E8B57] shadow-2xs">
+            <ShieldCheck className="w-4 h-4 text-[#2E8B57]" />
             <span>{t('howItWorks', 'badge', 'Clinical Intelligence Architecture')}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
             {t('howItWorks', 'title', `How ${BRAND.name}™ Works`)}
           </h2>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
-            {t('howItWorks', 'subtitle', 'A transparent, 3-step clinical process designed to transform symptom uncertainty into calm, evidence-based guidance.')}
+            {t('howItWorks', 'subtitle', 'A transparent, 2-step clinical process designed to transform symptom uncertainty into calm, evidence-based guidance.')}
           </p>
         </div>
 
-        {/* 3 Step Workflow Cards with Actual Clinical UI Previews */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 relative">
+        {/* 2 Step Workflow Cards with Actual Clinical UI Previews */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 relative max-w-5xl mx-auto">
 
           {/* Step 1 */}
           <div
@@ -50,14 +50,13 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
             className="relative bg-white rounded-3xl p-7 sm:p-9 border border-emerald-950/10 shadow-xs hover:shadow-xl transition-all duration-200 flex flex-col justify-between space-y-6 text-left cursor-pointer"
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-3xl font-black text-emerald-300 tracking-tight font-mono">01</span>
-                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#0D5C3A]">
+              <div className="flex items-center justify-end">
+                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#2E8B57]">
                   {t('howItWorks', 'step1Tag', 'Text, Voice or Report')}
                 </span>
               </div>
 
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#0D5C3A]">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#2E8B57]">
                 <MessageSquareText className="w-7 h-7 stroke-[2.3]" />
               </div>
 
@@ -77,13 +76,13 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
               <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-emerald-100 space-y-2.5">
                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
                   <span>{t('howItWorks', 'previewInputTitle', 'Input Interface Preview')}</span>
-                  <span className="text-[#0D5C3A] font-extrabold flex items-center gap-1">● {t('howItWorks', 'previewVoiceActive', 'Voice Dictation Active')}</span>
+                  <span className="text-[#2E8B57] font-extrabold flex items-center gap-1">● {t('howItWorks', 'previewVoiceActive', 'Voice Dictation Active')}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-2xs">
                   {t('howItWorks', 'previewSampleSymptom', '"Severe right-sided throbbing headache with light sensitivity since yesterday morning..."')}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-[#0D5C3A] border border-emerald-200">{t('howItWorks', 'previewPillEnglish', '✓ Natural English')}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-[#2E8B57] border border-emerald-200">{t('howItWorks', 'previewPillEnglish', '✓ Natural English')}</span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-[#0F766E] border border-teal-200">{t('howItWorks', 'previewPillRegional', '✓ Hindi / Regional')}</span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-pink-50 text-[#D81B60] border border-pink-200">{t('howItWorks', 'previewPillPdf', '✓ Lab PDF Attached')}</span>
                 </div>
@@ -92,80 +91,8 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-800">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> {t('howItWorks', 'previewSafetyValidated', 'Clinical safety validated')}</span>
-              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/describe-symptoms'); }} className="text-xs font-black text-[#0D5C3A] hover:underline flex items-center gap-1 cursor-pointer">
+              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/describe-symptoms'); }} className="text-xs font-black text-[#2E8B57] hover:underline flex items-center gap-1 cursor-pointer">
                 {t('howItWorks', 'previewTryInput', 'Try Input')} <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Step 2 */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => goToStep('/workflow/clinical-triaging')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToStep('/workflow/clinical-triaging'); } }}
-            className="relative bg-white rounded-3xl p-7 sm:p-9 border border-emerald-950/10 shadow-xs hover:shadow-xl transition-all duration-200 flex flex-col justify-between space-y-6 text-left cursor-pointer"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-3xl font-black text-teal-300 tracking-tight font-mono">02</span>
-                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#F0FDFA] border-teal-200 text-[#0F766E]">
-                  {t('howItWorks', 'step2Tag', 'Co-Intelligence AI')}
-                </span>
-              </div>
-
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#F0FDFA] border border-teal-200 text-[#0F766E]">
-                <Activity className="w-7 h-7 stroke-[2.3]" />
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-                  {t('howItWorks', 'step2Title', 'AI Clinical Triaging & Matching')}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                  {t('howItWorks', 'step2What', 'What it does: Cross-references symptoms against 1,000+ conditions curated by Dr. Pratap Madhukar and international ICMR/WHO triage criteria.')}
-                </p>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                  {t('howItWorks', 'step2Benefit', 'Patient benefit: Instant certainty on whether symptoms represent an emergency (Red), need a doctor within 24–48h (Yellow), or allow safe self-care (Green).')}
-                </p>
-              </div>
-
-              {/* UI Preview Box */}
-              <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-teal-100 space-y-2.5">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                  <span>{t('howItWorks', 'previewStratTitle', 'Stratification Result Preview')}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">
-                    {t('howItWorks', 'previewYellowCaution', 'Yellow Caution')}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-slate-900">
-                      {t('howItWorks', 'previewMigraineMatch', 'Acute Migraine with Aura')}
-                    </span>
-                    <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      {t('howItWorks', 'previewMatchPercent', '96% Match')}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-600 font-medium">
-                    {t('howItWorks', 'previewUrgencyText', 'Urgency: Schedule consultation with a general physician within 24 to 48 hours.')}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-[#0F766E] border border-teal-200">
-                    {t('howItWorks', 'previewPillIcmr', '✓ ICMR Protocol Matched')}
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-[#0D5C3A] border border-emerald-200">
-                    {t('howItWorks', 'previewPillZeroHal', '✓ Zero Hallucination Guard')}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-teal-800">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-teal-600" /> {t('howItWorks', 'previewEvidenceProtocol', 'Evidence-based protocol')}</span>
-              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/clinical-triaging'); }} className="text-xs font-black text-[#0F766E] hover:underline flex items-center gap-1 cursor-pointer">
-                {t('howItWorks', 'previewSeeTriage', 'See Triage')} <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -179,14 +106,13 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
             className="relative bg-white rounded-3xl p-7 sm:p-9 border border-emerald-950/10 shadow-xs hover:shadow-xl transition-all duration-200 flex flex-col justify-between space-y-6 text-left cursor-pointer"
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-3xl font-black text-emerald-300 tracking-tight font-mono">03</span>
-                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#0D5C3A]">
+              <div className="flex items-center justify-end">
+                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#2E8B57]">
                   {t('howItWorks', 'step3Tag', 'Evidence Guidance')}
                 </span>
               </div>
 
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#0D5C3A]">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#2E8B57]">
                 <FileCheck2 className="w-7 h-7 stroke-[2.3]" />
               </div>
 
@@ -221,7 +147,7 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-0.5 text-slate-600">
-                  <span className="text-[11px] font-bold text-[#0D5C3A]">
+                  <span className="text-[11px] font-bold text-[#2E8B57]">
                     {t('howItWorks', 'previewPillChecklist', '✓ Doctor Appointment Checklist')}
                   </span>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#FDE047] text-slate-900 border border-amber-300">
@@ -233,7 +159,7 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-800">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> {t('howItWorks', 'previewActionable', 'Actionable guidance')}</span>
-              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/actionable-guidance'); }} className="text-xs font-black text-[#0D5C3A] hover:underline flex items-center gap-1 cursor-pointer">
+              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/actionable-guidance'); }} className="text-xs font-black text-[#2E8B57] hover:underline flex items-center gap-1 cursor-pointer">
                 {t('howItWorks', 'previewStartNow', 'Start Now')} <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

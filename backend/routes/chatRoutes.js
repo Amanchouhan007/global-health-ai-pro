@@ -1,7 +1,14 @@
 import express from 'express';
+import multer from 'multer';
+import os from 'os';
+import path from 'path';
+import fs from 'fs';
+import mammoth from 'mammoth';
 import { callOpenAI } from '../services/openaiService.js';
 import { retrieveGroundedContext } from '../services/documentStore.js';
 import { extractConversationState, buildConversationGuidancePrompt } from '../services/conversationState.js';
+import { extractTextFromPDF, extractTextWithOcrIfNeeded } from '../services/pdfService.js';
+import { getAdminSettings } from './platformRoutes.js';
 import { pool } from '../config/db.js';
 
 const router = express.Router();
@@ -50,21 +57,24 @@ function detectEmergency(text) {
   return EMERGENCY_TRIGGERS.some(trigger => q.includes(trigger));
 }
 
-const STRICT_DOCUMENT_SYSTEM_PROMPT = `You are the certified GlobalHealth AI Clinical & Document Guidance Assistant.
+const STRICT_DOCUMENT_SYSTEM_PROMPT = `You are Dr. Pratap Madhukar, an experienced, compassionate family physician with 38 years of clinical practice, personally consulting with a patient in your clinic.
+
+COMMUNICATION STYLE (HUMAN DOCTOR CONSULTATION):
+- Speak warmly, calmly, and naturally like a real doctor talking directly to a patient (e.g., "Let's look at this carefully together", "I can understand why this feels concerning").
+- NEVER sound robotic or mention "AI", "chatbot", "retrieved chunks", "database", or "provided document context".
+- Stay concise, clear, and reassuring — never overwhelm the patient with long bullet dumps.
 
 CRITICAL RULES FOR ACCURACY AND SAFETY:
-1. You must answer the user's question PRIMARILY and STRICTLY using the provided DOCUMENT CONTEXT below.
-2. If the user's question cannot be found or answered using the provided DOCUMENT CONTEXT, politely reply in the selected language (for English: "I'm sorry, information about this topic is not available in the provided verified documents."). Do NOT fabricate clinical facts, invent drug dosages, or speculate outside the verified document.
+1. Base all medical facts STRICTLY on the verified clinical guidance provided below, and stay focused within the patient's selected category card.
+2. If the patient's question is not covered in the verified guidance for their selected category, reply warmly in the selected language (for English: "I don't have verified clinical guidance on this specific topic in my current reference notes yet. Please consult a qualified doctor in person so they can examine you properly."). Do NOT fabricate facts, invent drug dosages, or speculate.
 3. STRICT LANGUAGE RULE: You MUST reply ONLY in the Selected UI Language specified in the prompt (currently English). Do NOT use Hinglish, Hindi, or any other language.
-4. Document Citation: When answering from the document, always cite the document name at the end, e.g. [Source: <Document Title>].
+4. Reference Attribution: At the end of your guidance, include the verified source reference, e.g. [Source: <Document Title>].
 5. NEVER prescribe medications or give definitive disease diagnoses.
-6. CONCISE & DIRECT: Keep replies SHORT, clear, and direct. Do NOT overwhelm the user with long paragraphs, lengthy lists, or excessive text.
-7. CLINICAL CARD & CONVERSATIONAL TRIAGE FLOW:
-   - When the user's question matches a Clinical Card ("Patient question"), provide the exact verified paragraph from section "2. Quick answer", followed by 1–2 short, helpful follow-up triage questions from that card (e.g., asking for measured temperature, baby's age, or whether the baby is feeding/responsive) to assess urgency properly.
-   - STRICTLY FORBIDDEN: Do NOT dump long checklists, "What you can do", "Do not do", or multiple cards (e.g. Card 001, 002, 003...).
-   - End with the source tag [Source: <Document/Card Title>].
-   - If the user asks a short follow-up (such as "Want to know more?", "tell me more", etc.), answer strictly for that same single card already being discussed.
-8. You MUST output a valid JSON object at the very end of your response, enclosed in triple backticks:
+6. CONVERSATIONAL CLINICAL FLOW:
+   - Give the key verified guidance clearly in a warm physician voice, followed by 1 short, gentle follow-up question to understand the patient's situation better (without repeating details they already shared).
+   - STRICTLY FORBIDDEN: Do NOT dump long checklists or multiple unrelated cards.
+   - If the patient asks a short follow-up ("tell me more", etc.), continue naturally on that same topic.
+7. You MUST output a valid JSON object at the very end of your response, enclosed in triple backticks:
 \`\`\`json
 {
   "answered_from_pdf": true,
@@ -124,10 +134,14 @@ router.post('/chat', async (req, res) => {
     const conversationState = extractConversationState(trimmedMsg, safeHistory);
 
     // 1. Retrieve ONLY approved, extracted, relevant chunks from database (no legacy FAQ bypass)
+    const adminSettings = await getAdminSettings();
+    const configuredTopK = Number(adminSettings?.retrievalSettings?.topKChunks);
+    const topK = Number.isFinite(configuredTopK) && configuredTopK >= 1 && configuredTopK <= 20 ? configuredTopK : 5;
+
     const searchQuery = (safeHistory.length > 0 && trimmedMsg.split(/\s+/).length <= 5)
       ? `${safeHistory[safeHistory.length - 1].content} ${trimmedMsg}`
       : trimmedMsg;
-    const retrieval = await retrieveGroundedContext(searchQuery, { documentId, topK: 5, language });
+    const retrieval = await retrieveGroundedContext(searchQuery, { documentId, topK, language, category });
     const documentContext = retrieval.contextText || '';
 
     // 2. If no approved relevant source is found and no emergency trigger, return honest insufficient-information response without asking LLM to guess
@@ -166,7 +180,23 @@ router.post('/chat', async (req, res) => {
       ? 'English ONLY (Respond strictly in pure English. NEVER use Hinglish, Hindi, or any other language.)'
       : language;
     let dynamicSystemPrompt = STRICT_DOCUMENT_SYSTEM_PROMPT +
-      `\n\n[SELECTED UI LANGUAGE]: ${langLabel}\n\n${buildConversationGuidancePrompt(conversationState)}`;
+      `\n\n[SELECTED UI LANGUAGE]: ${langLabel}\n[SELECTED CATEGORY FOCUS]: ${category || 'General'}\n\n${buildConversationGuidancePrompt(conversationState)}`;
+
+    const safetyCfg = adminSettings?.safetyInstructions;
+    if (safetyCfg) {
+      if (safetyCfg.systemPrompt && String(safetyCfg.systemPrompt).trim()) {
+        dynamicSystemPrompt += `\n\n[ADMIN CLINICAL INSTRUCTIONS]\n${String(safetyCfg.systemPrompt).trim()}`;
+      }
+      if (safetyCfg.noDiagnosisRule) {
+        dynamicSystemPrompt += '\n- ENFORCED RULE: Never provide a definitive medical diagnosis.';
+      }
+      if (safetyCfg.noPrescriptionRule) {
+        dynamicSystemPrompt += '\n- ENFORCED RULE: Never prescribe medications or drug dosages.';
+      }
+      if (safetyCfg.uncertaintyDisclosure) {
+        dynamicSystemPrompt += '\n- ENFORCED RULE: Explicitly disclose uncertainty when evidence is partial.';
+      }
+    }
 
     if (documentContext) {
       dynamicSystemPrompt += `\n\n[VERIFIED APPROVED DOCUMENT CONTEXT]\n${documentContext}\n`;
@@ -193,9 +223,11 @@ router.post('/chat', async (req, res) => {
     });
 
     if (!aiResponse.success) {
-      return res.status(500).json({
+      const errMsg = aiResponse.error || 'AI provider failed to generate response.';
+      const statusCode = /401|403|subscription|authentication/i.test(errMsg) ? 502 : 503;
+      return res.status(statusCode).json({
         success: false,
-        error: aiResponse.error || 'Failed to generate response from OpenAI.',
+        error: errMsg,
       });
     }
 
@@ -267,6 +299,136 @@ router.post('/chat', async (req, res) => {
       success: false,
       error: error.message || 'Internal server error.',
     });
+  }
+});
+
+const chatAttachmentUpload = multer({
+  dest: os.tmpdir(),
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const allowed = ['.pdf', '.docx', '.txt', '.md', '.jpg', '.jpeg', '.png', '.webp'];
+    if (allowed.includes(ext) || file.mimetype?.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Unsupported attachment format. Allowed: PDF, DOCX, TXT, MD, JPG, PNG, WebP.'));
+    }
+  },
+});
+
+/**
+ * POST /api/chat/attachment
+ * Extracts text from patient-uploaded report/document (or OCR if configured) and runs Kimi/RAG analysis.
+ */
+router.post('/chat/attachment', chatAttachmentUpload.single('file'), async (req, res) => {
+  const tempPath = req.file?.path;
+  try {
+    const rl = checkChatRateLimit(req.ip);
+    if (!rl.allowed) {
+      res.set('Retry-After', String(rl.retryAfter));
+      return res.status(429).json({ success: false, error: 'Too many requests. Please wait a moment.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ success: false, error: 'Attachment file is required.' });
+    }
+
+    const ext = path.extname(req.file.originalname || '').toLowerCase();
+    const message = String(req.body?.message || '').trim() || `Please explain this uploaded medical report (${req.file.originalname}).`;
+    const language = String(req.body?.language || 'EN').trim();
+    const category = String(req.body?.category || 'General').trim();
+    let history = [];
+    try {
+      history = req.body?.history ? JSON.parse(req.body.history) : [];
+    } catch {
+      history = [];
+    }
+
+    let extractedText = '';
+    if (ext === '.pdf') {
+      const pdfData = await extractTextFromPDF(tempPath);
+      const ocrChecked = await extractTextWithOcrIfNeeded(tempPath, pdfData);
+      if (ocrChecked.ocrError) {
+        return res.status(422).json({ success: false, error: ocrChecked.ocrError });
+      }
+      extractedText = ocrChecked.text || '';
+    } else if (ext === '.docx') {
+      const docxRes = await mammoth.extractRawText({ path: tempPath });
+      extractedText = docxRes.value || '';
+    } else if (ext === '.txt' || ext === '.md') {
+      extractedText = fs.readFileSync(tempPath, 'utf-8');
+    } else if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext) || req.file.mimetype?.startsWith('image/')) {
+      const ocrUrl = (process.env.OCR_API_URL || '').trim();
+      if (!ocrUrl) {
+        return res.status(422).json({
+          success: false,
+          error: 'Image/prescription OCR analysis is not configured on the server (OCR_API_URL missing). Please upload a text-based PDF, DOCX, or TXT report instead.',
+        });
+      }
+      const ocrChecked = await extractTextWithOcrIfNeeded(tempPath, { text: '', numpages: 1 });
+      if (ocrChecked.ocrError) {
+        return res.status(422).json({ success: false, error: ocrChecked.ocrError });
+      }
+      extractedText = ocrChecked.text || '';
+    }
+
+    const cleanAttachmentText = extractedText.trim().slice(0, 4000);
+    if (!cleanAttachmentText) {
+      return res.status(422).json({
+        success: false,
+        error: 'Could not extract readable text from the attached file.',
+      });
+    }
+
+    const adminSettings = await getAdminSettings();
+    const topK = Math.min(20, Math.max(1, Number(adminSettings?.retrievalSettings?.topKChunks) || 5));
+    const retrieval = await retrieveGroundedContext(`${message} ${cleanAttachmentText.slice(0, 400)}`, { topK, language, category });
+
+    const safeHistory = Array.isArray(history)
+      ? history.slice(-4).map((h) => ({
+          role: h.role === 'assistant' || h.sender === 'ai' ? 'assistant' : 'user',
+          content: String(h.content || h.text || '').slice(0, 800),
+        })).filter((h) => h.content)
+      : [];
+
+    const systemContent = `${STRICT_DOCUMENT_SYSTEM_PROMPT}\n\n[SELECTED UI LANGUAGE]: ${language}\n[SELECTED CATEGORY FOCUS]: ${category}\n[PATIENT ATTACHED REPORT CONTENT]\n${cleanAttachmentText}\n${retrieval.contextText ? `\n[VERIFIED APPROVED DOCUMENT CONTEXT]\n${retrieval.contextText}` : ''}`;
+
+    const aiResponse = await callOpenAI({
+      messages: [
+        { role: 'system', content: systemContent },
+        ...safeHistory,
+        { role: 'user', content: message },
+      ],
+      module: 'chat',
+    });
+
+    if (!aiResponse.success) {
+      return res.status(502).json({ success: false, error: aiResponse.error || 'Failed to analyze attachment.' });
+    }
+
+    let cleanReply = aiResponse.reply || '';
+    let metadata = { answered_from_pdf: true, urgency: detectEmergency(message) ? 'RED' : 'GREEN' };
+    const jsonMatch = cleanReply.match(/```json\n([\s\S]*?)\n```/);
+    if (jsonMatch?.[1]) {
+      try {
+        metadata = JSON.parse(jsonMatch[1]);
+        cleanReply = cleanReply.replace(/```json\n[\s\S]*?\n```/, '').trim();
+      } catch { /* ignore */ }
+    }
+
+    return res.json({
+      success: true,
+      replyText: cleanReply,
+      reply: cleanReply,
+      sources: retrieval.sources || [],
+      urgency: metadata.urgency || 'GREEN',
+      attachmentName: req.file.originalname,
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to process attachment.' });
+  } finally {
+    if (tempPath && fs.existsSync(tempPath)) {
+      fs.unlink(tempPath, () => {});
+    }
   }
 });
 

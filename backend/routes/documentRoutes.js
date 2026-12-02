@@ -9,7 +9,9 @@ import {
   getAllDocuments,
   updateDocumentApproval,
   reprocessDocument,
+  reprocessAllDocuments,
   updateDocumentMetadata,
+  replaceDocumentFile,
   deleteDocumentById,
   getDocumentChunksAndCards,
   getDocumentFileLocation,
@@ -54,6 +56,26 @@ const upload = multer({
   },
 });
 
+async function extractDocumentContent(filePath, fileName) {
+  const ext = path.extname(fileName).toLowerCase();
+  if (ext === '.pdf') {
+    const pdfData = await extractTextFromPDF(filePath);
+    const ocrChecked = await extractTextWithOcrIfNeeded(filePath, pdfData);
+    if (ocrChecked.ocrError) {
+      return { errorStatus: 422, error: ocrChecked.ocrError };
+    }
+    return { text: ocrChecked.text, pages: ocrChecked.pages || [] };
+  }
+  if (ext === '.docx') {
+    const docxResult = await mammoth.extractRawText({ path: filePath });
+    return { text: docxResult.value || '', pages: [] };
+  }
+  if (ext === '.txt' || ext === '.md') {
+    return { text: fs.readFileSync(filePath, 'utf-8'), pages: [] };
+  }
+  return { errorStatus: 400, error: `Unsupported document format "${ext}".` };
+}
+
 /**
  * POST /api/documents/upload
  * Uploads document, extracts text using pdf-parse, chunks it, and saves to global_db
@@ -69,21 +91,18 @@ router.post('/upload', upload.single('file'), async (req, res) => {
       category = 'General Health',
       sourceType = 'PDF Document',
       language = 'EN',
+      tags = null,
+      description = null,
     } = req.body;
 
     const filePath = req.file.path;
     const fileName = req.file.originalname;
     const fileSizeMB = (req.file.size / (1024 * 1024)).toFixed(2) + ' MB';
-    const docId = 'doc-' + Date.now();
+    const docId = 'doc-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
 
-    let extractedText = '';
-    let extractedPages = [];
-    const ext = path.extname(fileName).toLowerCase();
-
-    if (ext === '.pdf') {
-      const pdfData = await extractTextFromPDF(filePath);
-      const ocrChecked = await extractTextWithOcrIfNeeded(filePath, pdfData);
-      if (ocrChecked.ocrError) {
+    const extracted = await extractDocumentContent(filePath, fileName);
+    if (extracted.error) {
+      if (extracted.errorStatus === 422) {
         await saveDocument({
           id: docId,
           title,
@@ -96,26 +115,20 @@ router.post('/upload', upload.single('file'), async (req, res) => {
           pages: [],
           chunksCount: 0,
           ingestionStatus: 'parsing_failed',
-          ingestionError: ocrChecked.ocrError,
+          ingestionError: extracted.error,
+          language,
+          tags,
+          description,
         }).catch(() => {});
-        return res.status(422).json({
-          success: false,
-          error: ocrChecked.ocrError,
-        });
       }
-      extractedText = ocrChecked.text;
-      extractedPages = ocrChecked.pages || [];
-    } else if (ext === '.docx') {
-      const docxResult = await mammoth.extractRawText({ path: filePath });
-      extractedText = docxResult.value || '';
-    } else if (ext === '.txt' || ext === '.md') {
-      extractedText = fs.readFileSync(filePath, 'utf-8');
-    } else {
-      return res.status(400).json({
+      return res.status(extracted.errorStatus).json({
         success: false,
-        error: `Unsupported document format "${ext}".`,
+        error: extracted.error,
       });
     }
+
+    const extractedText = extracted.text;
+    const extractedPages = extracted.pages || [];
 
     if (!extractedText.trim() || extractedText.trim().startsWith('[Uploaded document:')) {
       await saveDocument({
@@ -131,6 +144,9 @@ router.post('/upload', upload.single('file'), async (req, res) => {
         chunksCount: 0,
         ingestionStatus: 'parsing_failed',
         ingestionError: 'Could not extract selectable text from document.',
+        language,
+        tags,
+        description,
       }).catch(() => {});
       return res.status(400).json({
         success: false,
@@ -161,6 +177,8 @@ router.post('/upload', upload.single('file'), async (req, res) => {
       storageProvider: storedFile.provider,
       storageKey: storedFile.storageKey,
       language,
+      tags,
+      description,
     });
 
     console.log(`[Document Route] Extracted "${title}" (${docId}) as pending_review; chunks stored: ${saveResult.chunksStored}.`);
@@ -173,6 +191,9 @@ router.post('/upload', upload.single('file'), async (req, res) => {
         title,
         category,
         sourceType,
+        language,
+        tags,
+        description,
         fileName,
         fileSize: fileSizeMB,
         pageCount: extractedPages.length || null,
@@ -269,6 +290,24 @@ router.post('/:id/reindex', async (req, res) => {
 });
 
 /**
+ * POST /api/documents/reindex-all
+ * Bulk reprocess all eligible documents sequentially.
+ */
+router.post('/reindex-all', async (req, res) => {
+  try {
+    const summary = await reprocessAllDocuments({
+      changedBy: req.realUser?.email || 'admin',
+    });
+    return res.json({ success: true, ...summary });
+  } catch (error) {
+    return res.status(error?.statusCode || 500).json({
+      success: false,
+      error: error.message || 'Bulk reindex failed.',
+    });
+  }
+});
+
+/**
  * PATCH /api/documents/:id
  * Update editable metadata (title, category, source_type)
  */
@@ -285,6 +324,57 @@ router.patch('/:id', async (req, res) => {
     return res.json({ success: true, document: updated });
   } catch (error) {
     return res.status(400).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/documents/:id/replace-file
+ * Replace the source file for an existing document, re-extract text, and rebuild chunks
+ */
+router.post('/:id/replace-file', upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, error: 'No replacement file uploaded.' });
+    }
+    const { id } = req.params;
+    const filePath = req.file.path;
+    const fileName = req.file.originalname;
+    const fileSizeMB = (req.file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+    const extracted = await extractDocumentContent(filePath, fileName);
+    if (extracted.error) {
+      return res.status(extracted.errorStatus).json({ success: false, error: extracted.error });
+    }
+    if (!extracted.text.trim()) {
+      return res.status(400).json({ success: false, error: 'Replacement file contains no selectable text.' });
+    }
+
+    const chunks = chunkTextWithPages(extracted.pages, extracted.text);
+    const storedFile = await storeOriginalFile({
+      documentId: id,
+      originalFileName: fileName,
+      localFilePath: filePath,
+      mimeType: req.file.mimetype,
+    });
+
+    const updated = await replaceDocumentFile({
+      id,
+      fileName,
+      filePath,
+      fileSize: fileSizeMB,
+      extractedText: extracted.text,
+      pages: extracted.pages,
+      chunksCount: chunks.length,
+      storageProvider: storedFile.provider,
+      storageKey: storedFile.storageKey,
+    });
+
+    if (!updated) {
+      return res.status(404).json({ success: false, error: 'Document not found.' });
+    }
+    return res.json({ success: true, document: updated });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to replace document file.' });
   }
 });
 

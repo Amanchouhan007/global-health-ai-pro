@@ -36,10 +36,12 @@ function MainRouter() {
   const [showAgeGate, setShowAgeGate] = useState(false);
 
   const isUserAdmin = () => {
-    if (user && user.role === 'admin') return true;
+    if (user) {
+      return user.role === 'admin';
+    }
     try {
-      const s = localStorage.getItem('globalhealth_auth');
-      return Boolean(s && JSON.parse(s).role === 'admin');
+      const saved = localStorage.getItem('globalhealth_auth');
+      return Boolean(saved && JSON.parse(saved).role === 'admin');
     } catch {
       return false;
     }
@@ -319,7 +321,7 @@ function MainRouter() {
         {/* 4. Doctor Profile */}
         <DoctorProfileSection onStartAssessment={() => navigate('/user/dashboard')} />
 
-        {/* 5. Risk Levels: Red, Yellow & Green Clinical Triage */}
+        {/* 5. Risk Levels: Red, Yellow & Green Clinical Guidance */}
         <RiskLevelsSection onStartAssessment={() => navigate('/user/dashboard')} />
 
         {/* 6. Privacy / DPDP: Digital Personal Data Protection Act 2023 */}

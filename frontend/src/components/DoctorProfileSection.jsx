@@ -13,7 +13,7 @@ export default function DoctorProfileSection({ onStartAssessment }) {
   const { currentLang, t } = useLanguage();
 
   return (
-    <section id="about" className="w-full min-h-screen flex items-center py-8 sm:py-12 bg-gradient-to-br from-[#0D5C3A] via-[#0E6B44] to-[#09432A] text-white border-b border-emerald-950/10 scroll-mt-0 relative overflow-hidden">
+    <section id="about" className="w-full min-h-screen flex items-center py-8 sm:py-12 bg-gradient-to-br from-[#2E8B57] via-[#0E6B44] to-[#09432A] text-white border-b border-emerald-950/10 scroll-mt-0 relative overflow-hidden">
       <div id="founder" className="absolute top-0 left-0"></div>
 
       {/* Subtle background decoration */}

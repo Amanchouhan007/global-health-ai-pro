@@ -71,7 +71,7 @@ export const CLINICAL_CARDS_CATALOG_MULTILINGUAL = {
       title: 'Severe Chest Pain & Pressure',
       question: 'What causes acute crushing chest pain, and when is it a cardiac emergency?',
       image: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=600&auto=format&fit=crop&q=80',
-      atAGlance: 'Crushing or radiating chest discomfort is a potential cardiac emergency requiring immediate triage within the golden hour.',
+      atAGlance: 'Crushing or radiating chest discomfort is a potential cardiac emergency requiring immediate guidance within the golden hour.',
       icon: Heart,
       quickAnswer: 'Acute chest tightness, pressure, or heaviness radiating to the left arm, jaw, neck, or back requires immediate clinical evaluation to rule out acute coronary syndrome or pulmonary embolism. Never delay urgent medical care.',
       commonCauses: [
@@ -112,7 +112,7 @@ export const CLINICAL_CARDS_CATALOG_MULTILINGUAL = {
       ],
       specialGroups: 'Diabetic patients and post-menopausal women frequently experience "silent" atypical heart attacks presenting only as nausea, unusual fatigue, or breathlessness.',
       drPratapInsight: '"In cardiology, time is muscle. When in doubt regarding chest heaviness with diaphoresis, always escalate directly to the emergency room."',
-      practiceStory: 'A 54-year-old shopkeeper brushed off chest tightness as acidity. An alert family member brought him to triage where an immediate ECG caught an evolving STEMI, saving heart function.',
+      practiceStory: 'A 54-year-old shopkeeper brushed off chest tightness as acidity. An alert family member brought him to guidance where an immediate ECG caught an evolving STEMI, saving heart function.',
       checklistItems: [
         { id: 'crushingPain', label: 'Crushing chest heaviness', red: true },
         { id: 'radiation', label: 'Pain radiating to arm/jaw', red: true },
@@ -226,7 +226,7 @@ export const CLINICAL_CARDS_CATALOG_MULTILINGUAL = {
         'Do not consume strong laxatives if severe appendiceal pain is suspected.',
         'Do not eat heavy meals before being evaluated by a doctor.'
       ],
-      specialGroups: 'Women of childbearing age with sudden severe one-sided lower abdominal pain must be triaged immediately to rule out ectopic pregnancy.',
+      specialGroups: 'Women of childbearing age with sudden severe one-sided lower abdominal pain must be assessed immediately to rule out ectopic pregnancy.',
       drPratapInsight: '"Never mask undiagnosed acute abdominal pain with heavy painkillers before a doctor has palpated the abdomen for peritoneal signs."',
       practiceStory: 'A college student mistook appendicitis for acidity. Because she avoided painkillers and sought prompt evaluation, laparoscopy was performed smoothly before perforation.',
       checklistItems: [

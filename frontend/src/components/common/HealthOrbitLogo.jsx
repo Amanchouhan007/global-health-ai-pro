@@ -20,7 +20,7 @@ export default function HealthOrbitLogo({
         <defs>
           {/* Emerald to Mint Primary Orbit Gradient */}
           <linearGradient id={`${idPrefix}-emerald-grad`} x1="4" y1="8" x2="44" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#0D5C3A" />
+            <stop offset="0%" stopColor="#2E8B57" />
             <stop offset="60%" stopColor="#059669" />
             <stop offset="100%" stopColor="#10B981" />
           </linearGradient>
@@ -78,7 +78,7 @@ export default function HealthOrbitLogo({
           width="7"
           height="26"
           rx="3.5"
-          fill="#0D5C3A"
+          fill="#2E8B57"
           stroke="#FFFFFF"
           strokeWidth="1.2"
         />
@@ -89,7 +89,7 @@ export default function HealthOrbitLogo({
           width="26"
           height="7"
           rx="3.5"
-          fill="#0D5C3A"
+          fill="#2E8B57"
           stroke="#FFFFFF"
           strokeWidth="1.2"
         />

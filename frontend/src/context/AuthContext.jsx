@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { googleAuthService } from '../services/googleAuth';
+import { realGoogleAuthService } from '../services/realGoogleAuth';
 import { apiUrl } from '../config/api';
 
 const AuthContext = createContext(null);
@@ -14,16 +14,35 @@ export function AuthProvider({ children }) {
     }
   });
 
-  const getRegisteredUsers = () => {
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem('globalhealth_registered_users');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  };
+      localStorage.removeItem('globalhealth_registered_users');
+    } catch { /* ignore */ }
+    const token = sessionStorage.getItem('globalhealth_auth_token');
+    if (!token) return;
+    let active = true;
+    fetch(apiUrl('/api/auth/me'), {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.status === 401 || res.status === 403) {
+          sessionStorage.removeItem('globalhealth_auth_token');
+          localStorage.removeItem('globalhealth_auth');
+          setUser(null);
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.success && data.user) {
+          setUser(data.user);
+          localStorage.setItem('globalhealth_auth', JSON.stringify(data.user));
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
-  const register = async (name, email, password, role = 'user') => {
+  const register = async (name, email, password) => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanPass = password.trim();
     const cleanName = name.trim();
@@ -36,27 +55,44 @@ export function AuthProvider({ children }) {
       return { success: false, error: 'Password must be at least 6 characters.' };
     }
 
-    const existingUsers = getRegisteredUsers();
-    if (
-      cleanEmail === 'admin@gmail.com' ||
-      cleanEmail === 'user@gmail.com' ||
-      existingUsers.some(u => u.email === cleanEmail)
-    ) {
-      return { success: false, error: 'An account with this email already exists.' };
-    }
-
-    // Try backend registration first
     try {
       const res = await fetch(apiUrl('/api/auth/register'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: cleanName, email: cleanEmail, password: cleanPass }),
       });
-      if (res.status !== 404) {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data?.success) {
-          return { success: false, error: data?.error || 'Registration failed.' };
-        }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !data.user) {
+        return { success: false, error: data?.error || 'Registration failed.' };
+      }
+      const authUser = data.user;
+      if (data.token) {
+        sessionStorage.setItem('globalhealth_auth_token', data.token);
+      }
+      setUser(authUser);
+      localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
+      return {
+        success: true,
+        redirect: authUser.role === 'admin' ? '/admin/dashboard' : '/user/dashboard',
+        user: authUser,
+      };
+    } catch {
+      return { success: false, error: 'Unable to reach authentication server. Please try again.' };
+    }
+  };
+
+  const login = async (email, password, role) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPass = password.trim();
+
+    try {
+      const res = await fetch(apiUrl('/api/auth/login'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password: cleanPass, role }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success && data.user) {
         const authUser = data.user;
         if (data.token) {
           sessionStorage.setItem('globalhealth_auth_token', data.token);
@@ -66,105 +102,37 @@ export function AuthProvider({ children }) {
         return {
           success: true,
           redirect: authUser.role === 'admin' ? '/admin/dashboard' : '/user/dashboard',
-          user: authUser,
         };
       }
+      return { success: false, error: data?.error || 'Incorrect email or password. Please check your details and try again.' };
     } catch {
-      // Fallback to localStorage if backend is offline
+      return { success: false, error: 'Unable to reach authentication server. Please try again.' };
     }
-
-    const newUser = {
-      name: cleanName,
-      email: cleanEmail,
-      password: cleanPass,
-      role: role || 'user',
-      createdAt: new Date().toISOString()
-    };
-
-    const updatedUsers = [...existingUsers, newUser];
-    localStorage.setItem('globalhealth_registered_users', JSON.stringify(updatedUsers));
-
-    const authUser = {
-      email: newUser.email,
-      name: newUser.name,
-      role: newUser.role
-    };
-
-    setUser(authUser);
-    localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
-
-    return {
-      success: true,
-      redirect: authUser.role === 'admin' ? '/admin/dashboard' : '/user/dashboard',
-      user: authUser
-    };
-  };
-
-  const login = async (email, password, role) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPass = password.trim();
-
-    // 1. Authenticate against Backend DB (app_users)
-    try {
-      const res = await fetch(apiUrl('/api/auth/login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail, password: cleanPass, role }),
-      });
-      if (res.status !== 404) {
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data?.success && data.user) {
-          const authUser = data.user;
-          if (data.token) {
-            sessionStorage.setItem('globalhealth_auth_token', data.token);
-          }
-          setUser(authUser);
-          localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
-          return {
-            success: true,
-            redirect: authUser.role === 'admin' ? '/admin/dashboard' : '/user/dashboard',
-          };
-        }
-        return { success: false, error: data?.error || 'Invalid credentials.' };
-      }
-    } catch {
-      // Fallback to localStorage only if backend is unreachable
-    }
-
-    // 2. Check Custom Registered Users (offline fallback)
-    const registeredUsers = getRegisteredUsers();
-    const match = registeredUsers.find(
-      u => u.email === cleanEmail && u.password === cleanPass
-    );
-
-    if (match) {
-      const authUser = { email: match.email, name: match.name, role: match.role };
-      setUser(authUser);
-      localStorage.setItem('globalhealth_auth', JSON.stringify(authUser));
-      return {
-        success: true,
-        redirect: authUser.role === 'admin' ? '/admin/dashboard' : '/user/dashboard'
-      };
-    }
-
-    // 3. Invalid
-    if (role === 'admin') {
-      return { success: false, error: 'Invalid admin credentials. Use admin@gmail.com and 12345678.' };
-    }
-    return { success: false, error: 'Invalid credentials. Please check your email and password or register a new account.' };
   };
 
   const loginWithGoogle = async () => {
     try {
-      const res = await googleAuthService.signInWithGoogle();
-      if (res && res.success && res.user) {
-        setUser(res.user);
-        localStorage.setItem('globalhealth_auth', JSON.stringify(res.user));
-        return { success: true, redirect: '/user/dashboard', user: res.user };
+      const credResult = await realGoogleAuthService.getCredential();
+      if (!credResult?.success || !credResult?.credential) {
+        return { success: false, error: credResult?.error || 'Google sign-in is not configured or was cancelled.' };
       }
-      return { success: false, error: 'Google sign-in was not completed.' };
+      const res = await fetch(apiUrl('/api/real-auth/google'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: credResult.credential }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !data.user) {
+        return { success: false, error: data?.error || 'Google authentication failed on server.' };
+      }
+      if (data.token) {
+        sessionStorage.setItem('globalhealth_auth_token', data.token);
+      }
+      setUser(data.user);
+      localStorage.setItem('globalhealth_auth', JSON.stringify(data.user));
+      return { success: true, redirect: '/user/dashboard', user: data.user };
     } catch (err) {
-      return { success: false, error: err.message || 'Google sign-in error.' };
+      return { success: false, error: err?.message || 'Google sign-in is not configured or was cancelled.' };
     }
   };
 

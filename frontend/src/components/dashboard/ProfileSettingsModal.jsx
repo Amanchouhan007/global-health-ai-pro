@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Lock, LogOut, CheckCircle2 } from 'lucide-react';
 import { userPortalStorage } from '../../services/userPortalStorage';
 import { useLanguage } from '../../context/LanguageContext';
+import { apiUrl } from '../../config/api';
 
 export default function ProfileSettingsModal({ user, onClose, onLogout }) {
   const { t } = useLanguage();
@@ -18,34 +19,66 @@ export default function ProfileSettingsModal({ user, onClose, onLogout }) {
   const [name, setName] = useState(profile.fullName || 'Clinical Patient');
   const [phone, setPhone] = useState(profile.emergencyContact || '+91 98765 43210');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Password fields
   const [currentPass, setCurrentPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [passMsg, setPassMsg] = useState('');
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    const updated = { ...profile, fullName: name, emergencyContact: phone };
-    setProfile(updated);
-    userPortalStorage.saveProfile(user?.email, updated);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2000);
+    setProfileError('');
+    setSavedSuccess(false);
+    setSavingProfile(true);
+    const updated = { ...profile, fullName: name.trim(), emergencyContact: phone.trim() };
+    const res = await userPortalStorage.saveProfileAsync(user?.email, updated);
+    setSavingProfile(false);
+    if (res?.ok) {
+      setProfile(updated);
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 2000);
+    } else {
+      setProfileError(res?.error || 'Failed to save profile.');
+    }
   };
 
-  const handleChangePassword = (e) => {
+  const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (currentPass !== '12345678') {
-      setPassMsg('Current password must match demo credentials (12345678).');
+    if (!currentPass || !newPass) {
+      setPassMsg('Please enter both your current and new password.');
       return;
     }
     if (newPass.length < 6) {
       setPassMsg('New password must be at least 6 characters.');
       return;
     }
-    setPassMsg('Password updated successfully.');
-    setCurrentPass('');
-    setNewPass('');
+    try {
+      const token = sessionStorage.getItem('globalhealth_auth_token');
+      const res = await fetch(apiUrl('/api/auth/change-password'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          email: user?.email,
+          currentPassword: currentPass,
+          newPassword: newPass,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        setPassMsg(data?.error || 'Failed to update password.');
+        return;
+      }
+      setPassMsg('Password updated successfully.');
+      setCurrentPass('');
+      setNewPass('');
+    } catch {
+      setPassMsg('Unable to connect to authentication server.');
+    }
   };
 
   return (
@@ -85,6 +118,11 @@ export default function ProfileSettingsModal({ user, onClose, onLogout }) {
           <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>{t('profileModal', 'savedSuccess') || 'Profile saved successfully.'}</span>
+          </div>
+        )}
+        {profileError && (
+          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold">
+            {profileError}
           </div>
         )}
 

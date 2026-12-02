@@ -47,7 +47,7 @@ export default function Footer({ onOpenDisclaimer, onOpenAgeGate, onNavigate }) 
               <span className="font-bold text-white uppercase tracking-wider block sm:inline mr-2">
                 {t('footer', 'safetyNotice', 'Clinical Safety Notice:')}
               </span>
-              {t('footer', 'disclaimerNotice', `${BRAND.name}™ provides educational triage based on ${FOUNDER_INFO.experience} of physician experience. It does not provide definitive medical diagnoses or replace an emergency room.`)}
+              {t('footer', 'disclaimerNotice', `${BRAND.name}™ provides educational guidance based on ${FOUNDER_INFO.experience} of physician experience. It does not provide definitive medical diagnoses or replace an emergency room.`)}
             </div>
           </div>
           <button

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { pool } from '../config/db.js';
 import { parseClinicalCards } from './clinicalCardParser.js';
-import { cosineSimilarity, generateEmbedding, isEmbeddingConfigured } from './embeddingService.js';
+import { cosineSimilarity, generateEmbedding, getEmbeddingConfig, isEmbeddingConfigured } from './embeddingService.js';
 
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'that', 'this', 'what', 'when', 'where', 'which',
@@ -11,6 +11,27 @@ const STOPWORDS = new Set([
 
 function sha256(text) {
   return crypto.createHash('sha256').update(String(text || ''), 'utf8').digest('hex');
+}
+
+async function embedChunksForDocument(documentId) {
+  if (!isEmbeddingConfigured()) return { embedded: 0, skipped: true };
+  const cfg = getEmbeddingConfig();
+  const [chunks] = await pool.query(
+    'SELECT chunk_id, title, content FROM document_chunks WHERE document_id = ? AND embedding_json IS NULL',
+    [documentId]
+  ).catch(() => [[]]);
+  let embedded = 0;
+  for (const ch of chunks) {
+    const vec = await generateEmbedding(`${ch.title ? ch.title + '\n' : ''}${ch.content}`);
+    if (vec) {
+      await pool.query(
+        'UPDATE document_chunks SET embedding_json = ?, embedding_model = ? WHERE chunk_id = ?',
+        [JSON.stringify(vec), cfg.model, ch.chunk_id]
+      ).catch(() => {});
+      embedded += 1;
+    }
+  }
+  return { embedded, skipped: false };
 }
 
 /**
@@ -29,12 +50,59 @@ export function extractQueryCardIds(query = '') {
   return Array.from(ids);
 }
 
+const REGIONAL_CLINICAL_TERMS = [
+  [/बुखार|ताप|તાવ|জ্বর|حمى|حرارة/g, 'fever pyrexia'],
+  [/सिरदर्द|माथादुखी|માથાનો દુખાવો|মাথাব্যথা|صداع/g, 'headache migraine'],
+  [/सीने में दर्द|छातीत दुखणे|છાતીમાં દુખાવો|বুকে ব্যথা|ألم الصدر/g, 'chest pain cardiac'],
+  [/खांसी|खोकला|ઉધરસ|কাশি|سعال|كحة/g, 'cough respiratory'],
+  [/रक्तचाप|बीपी|ब्लड प्रेशर|બ્લડ પ્રેશર|রক্তচাপ|ضغط الدم/g, 'blood pressure hypertension'],
+  [/मधुमेह|शुगर|डायबिटीज|ડાયાબિટીસ|ডায়াবেটিস|السكري/g, 'diabetes hba1c glucose'],
+  [/थायराइड|थायरॉईड|થાઇરોઇડ|থাইরয়েড|الغدة الدرقية/g, 'thyroid'],
+  [/नींद|अनिद्रा|झोप|ઊંઘ|ঘুম|نوم|أرق/g, 'sleep insomnia'],
+  [/त्वचा|दाने|खाज|ત્વચા|ত্বক|جلد|طفح/g, 'skin rash dermatology'],
+  [/दवा|औषध|દવા|ওষুধ|دواء/g, 'medicine medication drug'],
+  [/जांच|टेस्ट|रिपोर्ट|तपासणी|રિપોર્ટ|পরীক্ষা|فحص|تحليل/g, 'lab test report cbc'],
+  [/बच्चा|शिशु|बाल|બાળક|শিশু|طفل/g, 'pediatric child infant'],
+];
+
 export function extractSearchTerms(query = '') {
-  return String(query)
-    .toLowerCase()
+  let normalized = String(query || '').toLowerCase();
+  const extraTerms = [];
+  for (const [pattern, englishEquiv] of REGIONAL_CLINICAL_TERMS) {
+    if (pattern.test(normalized)) {
+      extraTerms.push(...englishEquiv.split(' '));
+    }
+  }
+  const asciiTerms = normalized
     .replace(/[^a-z0-9\s-]/g, ' ')
     .split(/\s+/)
     .filter((t) => t.length > 2 && !STOPWORDS.has(t));
+  return Array.from(new Set([...asciiTerms, ...extraTerms]));
+}
+
+const CATEGORY_DOMAIN_KEYWORDS = {
+  'symptoms': [],
+  'personal-health': ['hypertension', 'blood pressure', 'diabetes', 'hba1c', 'thyroid', 'lipid', 'cholesterol', 'vitals', 'fever', 'pain', 'wellness', 'preventive'],
+  'family': ['family', 'elderly', 'senior', 'flu', 'joint', 'immunity', 'household', 'infection'],
+  'family-health': ['family', 'elderly', 'senior', 'flu', 'joint', 'immunity', 'household', 'infection'],
+  'parenting': ['newborn', 'infant', 'baby', 'child', 'pediatric', 'paediatric', 'nappies', 'diaper', 'breastfeed', 'teething', 'colic', 'vaccination', 'limp'],
+  'food-nutrition': ['diet', 'nutrition', 'food', 'sodium', 'fiber', 'gut', 'anemia', 'vitamin', 'meal', 'hydration', 'calorie', 'sugar'],
+  'mind-emotions': ['mental', 'anxiety', 'depression', 'stress', 'burnout', 'panic', 'mood', 'psychiatric', 'psychological', 'cognitive'],
+  'sleep': ['sleep', 'insomnia', 'snoring', 'apnea', 'circadian', 'rem', 'fatigue'],
+  'beauty': ['skin', 'dermatology', 'acne', 'eczema', 'rash', 'hair', 'scalp', 'sun', 'nail'],
+  'medicine-tests': ['lab', 'cbc', 'lipid', 'hba1c', 'lft', 'kft', 'creatinine', 'esr', 'wbc', 'crp', 'hemoglobin', 'test', 'biomarker', 'blood'],
+  'medicines': ['medicine', 'medication', 'drug', 'paracetamol', 'ibuprofen', 'antibiotic', 'antacid', 'dose', 'dosing', 'aspirin', 'contraindicated'],
+  'private-health': ['reproductive', 'hormonal', 'sti', 'sexual', 'pelvic', 'menstrual', 'prostate', 'fertility', 'urogenital'],
+  'health-schemes-india': ['ayushman', 'pm-jay', 'pmjay', 'cghs', 'esic', 'scheme', 'insurance', 'government', 'yojana'],
+  'nri-health': ['nri', 'travel', 'vaccine', 'abroad', 'overseas', 'international', 'telehealth', 'parent care'],
+  'my-research': ['trial', 'study', 'research', 'guideline', 'who', 'icmr', 'ada', 'protocol', 'evidence'],
+};
+
+function matchesCategoryDomain(chunk, categoryKey) {
+  const keywords = CATEGORY_DOMAIN_KEYWORDS[categoryKey];
+  if (!keywords || keywords.length === 0) return true;
+  const haystack = `${chunk.category || ''} ${chunk.document_title || ''} ${chunk.title || ''} ${chunk.content || ''}`.toLowerCase();
+  return keywords.some((kw) => haystack.includes(kw));
 }
 
 /**
@@ -42,9 +110,17 @@ export function extractSearchTerms(query = '') {
  * Works identically for MySQL FULLTEXT candidates and unit-test fixtures.
  */
 export function rankChunksForQuery(candidateChunks, query, options = {}) {
-  const { topK = 5, queryEmbedding = null, approvedOnly = true } = options;
+  const { topK = 5, queryEmbedding = null, approvedOnly = true, category = null } = options;
   const queryCardIds = extractQueryCardIds(query);
   const terms = extractSearchTerms(query);
+  const normalizedCat = category ? String(category).trim().toLowerCase() : null;
+  const isStrictCategory = Boolean(
+    normalizedCat &&
+    normalizedCat !== 'general' &&
+    normalizedCat !== 'all' &&
+    CATEGORY_DOMAIN_KEYWORDS[normalizedCat] &&
+    CATEGORY_DOMAIN_KEYWORDS[normalizedCat].length > 0
+  );
 
   const scored = [];
   for (const ch of candidateChunks) {
@@ -68,6 +144,14 @@ export function rankChunksForQuery(candidateChunks, query, options = {}) {
       if (lowerCardId.includes(term)) keywordScore += 20;
       if (lowerTitle.includes(term)) keywordScore += 8;
       if (lowerContent.includes(term)) keywordScore += 3;
+    }
+
+    const catMatched = isStrictCategory ? matchesCategoryDomain(ch, normalizedCat) : true;
+    if (isStrictCategory && !catMatched) {
+      continue;
+    }
+    if (isStrictCategory && catMatched && keywordScore > 0) {
+      keywordScore += 10;
     }
 
     let semanticScore = 0;
@@ -200,8 +284,14 @@ export async function saveDocument({
   storageProvider = 'local-ephemeral',
   storageKey = null,
   language = 'EN',
+  tags = null,
+  description = null,
 }) {
   const docLanguage = normalizeLanguage(language);
+  const serializedTags = Array.isArray(tags)
+    ? JSON.stringify(tags)
+    : (tags && String(tags).trim() ? String(tags).trim() : null);
+  const cleanDescription = description && String(description).trim() ? String(description).trim() : null;
   const contentSha256 = sha256(extractedText || '');
   const conn = await pool.getConnection();
   try {
@@ -258,6 +348,11 @@ export async function saveDocument({
         storageKey,
         id,
       ]
+    ).catch(ignoreOnlyMissingTable);
+
+    await conn.query(
+      'UPDATE documents SET tags = ?, description = ? WHERE id = ?',
+      [serializedTags, cleanDescription, id]
     ).catch(ignoreOnlyMissingTable);
 
     if (ingestionStatus === 'extracted') {
@@ -346,6 +441,7 @@ export async function saveDocument({
       );
 
       await conn.commit();
+      await embedChunksForDocument(id).catch(() => {});
       return {
         saved: true,
         isDuplicateContent,
@@ -553,6 +649,7 @@ export async function reprocessDocument({ id, changedBy = 'admin', allowApproved
     ).catch(ignoreOnlyMissingTable);
 
     await conn.commit();
+    await embedChunksForDocument(id).catch(() => {});
     return {
       id: doc.id,
       title: doc.title,
@@ -567,6 +664,50 @@ export async function reprocessDocument({ id, changedBy = 'admin', allowApproved
     throw err;
   } finally {
     conn.release();
+  }
+}
+
+let bulkReindexRunning = false;
+
+/**
+ * Bulk reprocess all eligible documents sequentially without duplicating chunks.
+ */
+export async function reprocessAllDocuments({ changedBy = 'admin' } = {}) {
+  if (bulkReindexRunning) {
+    const err = new Error('A bulk reindex operation is already in progress.');
+    err.statusCode = 409;
+    throw err;
+  }
+  bulkReindexRunning = true;
+  try {
+    const [docs] = await pool.query(
+      `SELECT id, title, approval_status
+       FROM documents
+       WHERE extracted_text IS NOT NULL AND TRIM(extracted_text) <> ''
+       ORDER BY created_at ASC`
+    );
+    let reindexed = 0;
+    const errors = [];
+    for (const doc of docs) {
+      try {
+        await reprocessDocument({
+          id: doc.id,
+          changedBy,
+          allowApprovedOverwrite: true,
+        });
+        reindexed += 1;
+      } catch (e) {
+        errors.push({ id: doc.id, title: doc.title, error: e?.message || 'Reprocess failed' });
+      }
+    }
+    return {
+      total: docs.length,
+      reindexed,
+      failed: errors.length,
+      errors,
+    };
+  } finally {
+    bulkReindexRunning = false;
   }
 }
 
@@ -591,6 +732,136 @@ export async function updateDocumentMetadata(id, { title, category, sourceType }
     [nextTitle, nextCategory, nextSourceType, id]
   );
   return { id, title: nextTitle, category: nextCategory, source_type: nextSourceType };
+}
+
+/**
+ * Replace the source file on an existing document and rebuild its pages, chunks, and cards.
+ */
+export async function replaceDocumentFile({
+  id,
+  fileName,
+  filePath,
+  fileSize,
+  extractedText,
+  pages = [],
+  chunksCount = 0,
+  storageProvider = 'local-ephemeral',
+  storageKey = null,
+}) {
+  const contentSha256 = sha256(extractedText || '');
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query(
+      'SELECT id, title, category, language FROM documents WHERE id = ? FOR UPDATE',
+      [id]
+    );
+    if (rows.length === 0) {
+      await conn.rollback();
+      return null;
+    }
+    const doc = rows[0];
+    const docLanguage = normalizeLanguage(doc.language);
+    const parsed = parseClinicalCards(extractedText, {
+      sourceDocument: fileName || doc.title,
+      documentId: id,
+      category: doc.category,
+    });
+    const finalChunksCount = parsed.chunks.length || chunksCount;
+
+    await conn.query(
+      `UPDATE documents
+       SET file_name = ?, file_path = ?, file_size = ?, extracted_text = ?, chunks_count = ?, status = 'Pending Review'
+       WHERE id = ?`,
+      [fileName, filePath, fileSize, extractedText, finalChunksCount, id]
+    );
+
+    await conn.query(
+      `UPDATE documents
+       SET approval_status = 'pending_review', ingestion_status = 'extracted', ingestion_error = NULL,
+           content_sha256 = ?, page_count = ?, storage_provider = ?, storage_key = ?
+       WHERE id = ?`,
+      [contentSha256, pages.length > 0 ? pages.length : null, storageProvider, storageKey, id]
+    ).catch(ignoreOnlyMissingTable);
+
+    await conn.query('DELETE FROM clinical_cards WHERE document_id = ?', [id]).catch(ignoreOnlyMissingTable);
+    await conn.query('DELETE FROM document_chunks WHERE document_id = ?', [id]).catch(ignoreOnlyMissingTable);
+    await conn.query('DELETE FROM document_pages WHERE document_id = ?', [id]).catch(ignoreOnlyMissingTable);
+
+    for (const p of pages) {
+      await conn.query(
+        `INSERT INTO document_pages (document_id, page_number, page_text, content_sha256)
+         VALUES (?, ?, ?, ?)`,
+        [id, p.pageNumber, p.text, sha256(p.text)]
+      ).catch(ignoreOnlyMissingTable);
+    }
+
+    for (const ch of parsed.chunks) {
+      await conn.query(
+        `INSERT INTO document_chunks
+           (chunk_id, document_id, chunk_index, chunk_type, card_id, title, category, page_start, page_end, language, content, content_sha256, is_duplicate_id, is_incomplete, missing_fields_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          ch.chunkId,
+          id,
+          ch.chunkIndex,
+          ch.chunkType,
+          ch.cardId || null,
+          ch.title || null,
+          ch.category || doc.category || null,
+          ch.pageStart || null,
+          ch.pageEnd || null,
+          docLanguage,
+          ch.content,
+          ch.contentSha256,
+          ch.isDuplicateId ? 1 : 0,
+          ch.isIncomplete ? 1 : 0,
+          ch.missingFields?.length ? JSON.stringify(ch.missingFields) : null,
+        ]
+      ).catch(ignoreOnlyMissingTable);
+
+      if (ch.chunkType === 'clinical_card' && ch.cardId) {
+        await conn.query(
+          `INSERT INTO clinical_cards
+             (chunk_id, document_id, card_id, title, category, symptoms_json, quick_answer, red_flags_json, source_document, page_start, page_end, content_sha256, is_duplicate_id, is_incomplete, missing_fields_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            ch.chunkId,
+            id,
+            ch.cardId,
+            ch.title || ch.cardId,
+            ch.category || doc.category || null,
+            ch.symptoms?.length ? JSON.stringify(ch.symptoms) : null,
+            ch.quickAnswer || null,
+            ch.redFlags?.length ? JSON.stringify(ch.redFlags) : null,
+            fileName || doc.title,
+            ch.pageStart || null,
+            ch.pageEnd || null,
+            ch.contentSha256,
+            ch.isDuplicateId ? 1 : 0,
+            ch.isIncomplete ? 1 : 0,
+            ch.missingFields?.length ? JSON.stringify(ch.missingFields) : null,
+          ]
+        ).catch(ignoreOnlyMissingTable);
+      }
+    }
+
+    await conn.commit();
+    await embedChunksForDocument(id).catch(() => {});
+    return {
+      id,
+      fileName,
+      fileSize,
+      chunksCount: finalChunksCount,
+      approval_status: 'pending_review',
+      ingestion_status: 'extracted',
+    };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    throw err;
+  } finally {
+    conn.release();
+  }
 }
 
 /**
@@ -619,7 +890,10 @@ export async function getAllDocuments() {
   try {
     const [rows] = await pool.query(
       `SELECT id, title, category, source_type, file_name, file_size, chunks_count, status,
-              approval_status, ingestion_status, ingestion_error, approved_by, approved_at, created_at,
+              approval_status, ingestion_status, ingestion_error, language, tags, description,
+              storage_provider, approved_by, approved_at, updated_at, created_at,
+              (SELECT COUNT(*) FROM document_chunks dc WHERE dc.document_id = documents.id AND dc.embedding_json IS NOT NULL) AS embedded_chunks_count,
+              (SELECT dc.embedding_model FROM document_chunks dc WHERE dc.document_id = documents.id AND dc.embedding_json IS NOT NULL LIMIT 1) AS embedding_model,
               LEFT(extracted_text, 300) AS extracted_text_preview
        FROM documents
        ORDER BY created_at DESC`
@@ -644,7 +918,7 @@ export async function getAllDocuments() {
  * Retrieve ONLY approved, extracted, relevant chunks from MySQL (no full-KB RAM load).
  */
 export async function retrieveGroundedContext(query = '', options = {}) {
-  const { documentId = null, topK = 5 } = options;
+  const { documentId = null, topK = 5, category = null } = options;
   const trimmed = String(query || '').trim();
   if (!trimmed) {
     return { contextText: '', sources: [], sourceDetails: [], hasConflict: false, matchedCount: 0, retrievalMode: 'empty_query' };
@@ -699,7 +973,7 @@ export async function retrieveGroundedContext(query = '', options = {}) {
       embedding: typeof r.embedding_json === 'string' ? JSON.parse(r.embedding_json) : r.embedding_json,
     }));
 
-    const ranked = rankChunksForQuery(candidates, trimmed, { topK, queryEmbedding, approvedOnly: true });
+    const ranked = rankChunksForQuery(candidates, trimmed, { topK, queryEmbedding, approvedOnly: true, category });
     return {
       ...ranked,
       retrievalMode: queryEmbedding ? 'mysql_fulltext_hybrid' : 'mysql_fulltext',

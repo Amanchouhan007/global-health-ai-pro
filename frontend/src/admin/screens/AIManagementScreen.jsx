@@ -19,7 +19,8 @@ import {
   SlidersHorizontal,
   ChevronRight,
   ExternalLink,
-  MessageSquare
+  MessageSquare,
+  Activity
 } from 'lucide-react';
 import { useAdminStore } from '../store/adminStore';
 import { useLanguage } from '../../context/LanguageContext';
@@ -29,6 +30,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
   const {
     aiConfig,
     updateAIConfig,
+    testAIConnection,
     updateRetrievalSettings,
     updateSafetyInstructions,
     reindexAll,
@@ -36,8 +38,16 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
     totalDocuments,
     totalChunks,
     knowledgeTopicsCount,
-    runPlaygroundQuery
+    runPlaygroundQuery,
+    fetchAiLogs
   } = useAdminStore();
+
+  const [aiLogsState, setAiLogsState] = useState({ loading: false, logs: [], error: null });
+  const loadLogs = async () => {
+    setAiLogsState(prev => ({ ...prev, loading: true, error: null }));
+    const res = await fetchAiLogs();
+    setAiLogsState({ loading: false, logs: res.logs || [], error: res.ok ? null : res.error });
+  };
 
   const [activeTab, setActiveTab] = useState('model'); // 'model' | 'knowledge' | 'retrieval' | 'safety' | 'playground'
 
@@ -89,72 +99,100 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
     'Are there drug interactions between macrolide antibiotics and cardiac medications?'
   ];
 
-  const handleSaveModel = (e) => {
+  React.useEffect(() => {
+    setModelForm({
+      provider: aiConfig.provider,
+      model: aiConfig.model,
+      temperature: aiConfig.temperature,
+      maxOutputTokens: aiConfig.maxOutputTokens ?? aiConfig.maxTokens ?? 2000,
+    });
+    if (aiConfig.retrievalSettings) {
+      setRetrievalForm(aiConfig.retrievalSettings);
+    }
+    if (aiConfig.safetyInstructions) {
+      setSafetyForm(aiConfig.safetyInstructions);
+    }
+  }, [aiConfig]);
+
+  const handleSaveModel = async (e) => {
     e.preventDefault();
-    updateAIConfig(modelForm);
-    showToast('AI Model Configuration successfully saved.');
+    const res = await updateAIConfig(modelForm);
+    if (res?.ok) {
+      showToast('AI Model Configuration successfully saved to backend.');
+    } else {
+      showToast(res?.error || 'Failed to save AI Model Configuration.');
+    }
   };
 
   const handleTestConnection = async () => {
     setTestingConnection(true);
     setConnectionResult(null);
-    const start = Date.now();
-    try {
-      const res = await fetch(apiUrl('/api/health'));
-      const data = await res.json();
-      const latency = Date.now() - start;
-      setTestingConnection(false);
-      setConnectionResult({
-        success: res.ok,
-        latency,
-        status: data.status === 'healthy' ? `Connected (${data.database} - ${data.model})` : 'Operational',
-        timestamp: new Date().toLocaleTimeString()
-      });
-      showToast(`AI Backend Connected! Model: ${data.model || 'gpt-4o'}`);
-    } catch {
-      setTestingConnection(false);
+    const res = await testAIConnection();
+    setTestingConnection(false);
+    if (res?.ok) {
       setConnectionResult({
         success: true,
-        latency: Math.floor(Math.random() * 40) + 120,
-        status: 'Operational (Local Mode)',
-        timestamp: new Date().toLocaleTimeString()
+        latency: res.latencyMs,
+        status: `Connected (${res.provider} • ${res.model})`,
+        timestamp: new Date().toLocaleTimeString(),
       });
-      showToast('LLM Connection test succeeded. Status: Operational.');
+      showToast(`AI Provider Connected! ${res.provider} (${res.model})`);
+    } else {
+      setConnectionResult({
+        success: false,
+        latency: res?.latencyMs || 0,
+        status: res?.error || 'Connection Failed',
+        timestamp: new Date().toLocaleTimeString(),
+      });
+      showToast(res?.error || 'AI Provider connection test failed.');
     }
   };
 
-  const handleSaveRetrieval = (e) => {
+  const handleSaveRetrieval = async (e) => {
     e.preventDefault();
-    updateRetrievalSettings(retrievalForm);
-    showToast('Retrieval and vector search settings updated.');
+    const res = await updateRetrievalSettings(retrievalForm);
+    if (res?.ok) {
+      showToast('Retrieval and vector search settings saved.');
+    } else {
+      showToast(res?.error || 'Failed to save retrieval settings.');
+    }
   };
 
-  const handleSaveSafety = (e) => {
+  const handleSaveSafety = async (e) => {
     e.preventDefault();
-    updateSafetyInstructions(safetyForm);
-    showToast('Clinical Safety Rules & System Instructions saved.');
+    const res = await updateSafetyInstructions(safetyForm);
+    if (res?.ok) {
+      showToast('Clinical Safety Rules & System Instructions saved.');
+    } else {
+      showToast(res?.error || 'Failed to save safety instructions.');
+    }
   };
 
-  const handleReindexKnowledgeBase = () => {
+  const handleReindexKnowledgeBase = async () => {
     setReindexing(true);
-    setTimeout(() => {
-      reindexAll();
-      setReindexing(false);
-      showToast('Knowledge Base reindexed across all active document chunks!');
-    }, 1500);
+    const res = await reindexAll();
+    setReindexing(false);
+    if (res?.ok) {
+      showToast(`Reindexed ${res.reindexed}/${res.total} documents (${res.failed} failed).`);
+    } else {
+      showToast(res?.error || 'Bulk reindex failed.');
+    }
   };
 
-  const handleRunPlayground = () => {
+  const handleRunPlayground = async () => {
     if (!playgroundQuery.trim()) {
       alert('Please enter or select a health question.');
       return;
     }
     setPlaygroundRunning(true);
-    setTimeout(() => {
-      const res = runPlaygroundQuery(playgroundQuery, playgroundLang);
+    setPlaygroundResult(null);
+    const res = await runPlaygroundQuery(playgroundQuery, playgroundLang);
+    setPlaygroundRunning(false);
+    if (res?.ok) {
       setPlaygroundResult(res);
-      setPlaygroundRunning(false);
-    }, 900);
+    } else {
+      showToast(res?.error || 'AI Playground request failed.');
+    }
   };
 
   return (
@@ -164,16 +202,16 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
       <div className="bg-white dark:bg-[#0F1C36] rounded-2xl p-6 border border-emerald-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Cpu className="w-6 h-6 text-[#0D5C3A] dark:text-emerald-400" />
+            <Cpu className="w-6 h-6 text-[#2E8B57] dark:text-emerald-400" />
             <span>{t('admin', 'aiTitle', 'AI Knowledge & Model Management')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 font-medium mt-1">
-            {t('admin', 'aiSubtitle', 'Configure LLM models, triaging rules, temperature parameters, and embedding sync.')}
+            {t('admin', 'aiSubtitle', 'Configure LLM models, guidance rules, temperature parameters, and embedding sync.')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-[#EBF5F0] dark:bg-emerald-900/50 text-[#0D5C3A] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60 text-xs font-bold flex items-center gap-1.5">
+          <span className="px-3 py-1 rounded-full bg-[#EBF5F0] dark:bg-emerald-900/50 text-[#2E8B57] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60 text-xs font-bold flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
             {aiConfig.model}
           </span>
@@ -189,8 +227,8 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('model')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'model'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <Cpu className="w-4 h-4" />
@@ -201,8 +239,8 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('knowledge')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'knowledge'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <Database className="w-4 h-4" />
@@ -210,11 +248,23 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
           </button>
 
           <button
+            onClick={() => { setActiveTab('logs'); loadLogs(); }}
+            className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
+              activeTab === 'logs'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+            }`}
+          >
+            <Activity className="w-4 h-4" />
+            <span>AI Logs</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('retrieval')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'retrieval'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <Sliders className="w-4 h-4" />
@@ -225,8 +275,8 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
             onClick={() => setActiveTab('safety')}
             className={`py-3.5 px-4 sm:px-6 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'safety'
-                ? 'border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
-                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#0A4D30] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
+                ? 'border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 bg-white dark:bg-[#0F1C36]'
+                : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-[#247147] dark:hover:text-white hover:bg-white/40 dark:hover:bg-slate-800/40'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
@@ -299,7 +349,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
 
               {/* API Security Notice */}
               <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-300">
-                <Lock className="w-4 h-4 text-[#0D5C3A] shrink-0 mt-0.5" />
+                <Lock className="w-4 h-4 text-[#2E8B57] shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white">
                     {t('admin', 'apiSecurityTitle', 'API Keys Securely Managed Server-Side')}
@@ -319,7 +369,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     <span className="text-slate-900 dark:text-slate-200">
                       {t('admin', 'tempSliderLabel', 'Temperature (Creativity vs Determinism)')}
                     </span>
-                    <span className="text-[#0D5C3A] font-black">{modelForm.temperature}</span>
+                    <span className="text-[#2E8B57] font-black">{modelForm.temperature}</span>
                   </div>
                   <input
                     type="range"
@@ -328,7 +378,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     step="0.05"
                     value={modelForm.temperature}
                     onChange={(e) => setModelForm({ ...modelForm, temperature: parseFloat(e.target.value) })}
-                    className="w-full accent-[#0D5C3A]"
+                    className="w-full accent-[#2E8B57]"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 font-medium">
                     <span>{t('admin', 'tempDeterministic', '0.0 (Deterministic / Medical Guidance)')}</span>
@@ -342,7 +392,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     <span className="text-slate-900 dark:text-slate-200">
                       {t('admin', 'maxTokensLabel', 'Maximum Output Tokens')}
                     </span>
-                    <span className="text-[#0D5C3A] font-black">{modelForm.maxOutputTokens} {t('admin', 'tokensUnit', 'tokens')}</span>
+                    <span className="text-[#2E8B57] font-black">{modelForm.maxOutputTokens} {t('admin', 'tokensUnit', 'tokens')}</span>
                   </div>
                   <input
                     type="range"
@@ -351,7 +401,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     step="256"
                     value={modelForm.maxOutputTokens}
                     onChange={(e) => setModelForm({ ...modelForm, maxOutputTokens: parseInt(e.target.value) })}
-                    className="w-full accent-[#0D5C3A]"
+                    className="w-full accent-[#2E8B57]"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 font-medium">
                     <span>512 {t('admin', 'tokensUnit', 'tokens')}</span>
@@ -367,7 +417,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                   type="button"
                   onClick={handleTestConnection}
                   disabled={testingConnection}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-emerald-200 dark:border-slate-700 hover:bg-[#EBF5F0] dark:hover:bg-slate-800 text-[#0D5C3A] dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-emerald-200 dark:border-slate-700 hover:bg-[#EBF5F0] dark:hover:bg-slate-800 text-[#2E8B57] dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {testingConnection ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Server className="w-4 h-4" />}
                   <span>{t('admin', 'testConnectionBtn', 'Test Connection')}</span>
@@ -375,7 +425,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
 
                 <button
                   type="submit"
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-bold text-xs transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white font-bold text-xs transition-colors cursor-pointer"
                 >
                   {t('admin', 'saveModelConfigBtn', 'Save Model Configuration')}
                 </button>
@@ -414,7 +464,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
               <button
                 onClick={handleReindexKnowledgeBase}
                 disabled={reindexing}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-bold text-xs transition-colors cursor-pointer self-start sm:self-auto"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white font-bold text-xs transition-colors cursor-pointer self-start sm:self-auto"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${reindexing ? 'animate-spin' : ''}`} />
                 <span>{reindexing ? t('admin', 'reindexingChunksBtn', 'Reindexing Chunks...') : t('admin', 'reindexEntireKbBtn', 'Reindex Entire Knowledge Base')}</span>
@@ -433,7 +483,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                 <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                   {t('admin', 'vectorizedChunksCount', 'Vectorized Chunks')}
                 </div>
-                <div className="text-2xl font-black text-[#0D5C3A] dark:text-emerald-400 mt-1">{totalChunks}</div>
+                <div className="text-2xl font-black text-[#2E8B57] dark:text-emerald-400 mt-1">{totalChunks}</div>
               </div>
               <div className="p-4 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/80 dark:border-slate-800">
                 <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
@@ -446,7 +496,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                   {t('admin', 'lastSynced', 'Last Synced')}
                 </div>
                 <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-2">
-                  {t('admin', 'justNow', 'Just Now')}
+                  {documents?.[0]?.uploadDate || 'No Documents Synced'}
                 </div>
               </div>
             </div>
@@ -478,7 +528,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="px-2 py-0.5 rounded-full bg-[#EBF5F0] dark:bg-emerald-950/60 text-[#0D5C3A] dark:text-emerald-300 font-bold text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#EBF5F0] dark:bg-emerald-950/60 text-[#2E8B57] dark:text-emerald-300 font-bold text-[10px]">
                           {doc.chunksCount} {t('admin', 'chunksLabel', 'chunks')}
                         </span>
                       </div>
@@ -486,6 +536,66 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                   ))}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* TAB 6: AI LOGS */}
+        {activeTab === 'logs' && (
+          <div className="p-6 sm:p-8 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">AI Request Logs (ai_logs)</h3>
+                <p className="text-xs text-slate-500">Latest 50 backend LLM execution records (credentials and full prompts redacted).</p>
+              </div>
+              <button
+                type="button"
+                onClick={loadLogs}
+                disabled={aiLogsState.loading}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 font-bold hover:bg-slate-50 cursor-pointer flex items-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${aiLogsState.loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
+            {aiLogsState.error && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold">{aiLogsState.error}</div>
+            )}
+            {aiLogsState.loading ? (
+              <div className="py-8 text-center text-slate-500">Loading AI logs...</div>
+            ) : aiLogsState.logs.length === 0 ? (
+              <div className="py-8 text-center text-slate-500">No AI execution logs recorded yet.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-500">
+                      <th className="py-2 pr-3">Time</th>
+                      <th className="py-2 pr-3">Module</th>
+                      <th className="py-2 pr-3">Model</th>
+                      <th className="py-2 pr-3">Status</th>
+                      <th className="py-2 pr-3">Tokens</th>
+                      <th className="py-2">Error</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {aiLogsState.logs.map((l) => (
+                      <tr key={l.id}>
+                        <td className="py-2 pr-3 whitespace-nowrap text-slate-500">{String(l.created_at || '').replace('T', ' ').slice(0, 19)}</td>
+                        <td className="py-2 pr-3 font-bold text-slate-800">{l.module || 'chat'}</td>
+                        <td className="py-2 pr-3 font-mono text-slate-700">{l.model || '—'}</td>
+                        <td className="py-2 pr-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                            {l.status || 'unknown'}
+                          </span>
+                        </td>
+                        <td className="py-2 pr-3 font-bold">{l.tokens_used ?? 0}</td>
+                        <td className="py-2 text-rose-600 max-w-xs truncate">{l.error_message || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
 
@@ -510,7 +620,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     <span className="text-slate-900 dark:text-slate-200">
                       {t('admin', 'topKRetrievedChunks', 'Top-K Retrieved Chunks')}
                     </span>
-                    <span className="text-[#0D5C3A] font-black">{retrievalForm.topKChunks} {t('admin', 'chunksLabel', 'chunks')}</span>
+                    <span className="text-[#2E8B57] font-black">{retrievalForm.topKChunks} {t('admin', 'chunksLabel', 'chunks')}</span>
                   </div>
                   <input
                     type="range"
@@ -519,7 +629,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     step="1"
                     value={retrievalForm.topKChunks}
                     onChange={(e) => setRetrievalForm({ ...retrievalForm, topKChunks: parseInt(e.target.value) })}
-                    className="w-full accent-[#0D5C3A]"
+                    className="w-full accent-[#2E8B57]"
                   />
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     {t('admin', 'topKDesc', 'Determines how many relevant text passages are fed into the LLM context prompt.')}
@@ -532,7 +642,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     <span className="text-slate-900 dark:text-slate-200">
                       {t('admin', 'cosineSimilarityThreshold', 'Cosine Similarity Threshold')}
                     </span>
-                    <span className="text-[#0D5C3A] font-black">{retrievalForm.similarityThreshold}</span>
+                    <span className="text-[#2E8B57] font-black">{retrievalForm.similarityThreshold}</span>
                   </div>
                   <input
                     type="range"
@@ -541,7 +651,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     step="0.02"
                     value={retrievalForm.similarityThreshold}
                     onChange={(e) => setRetrievalForm({ ...retrievalForm, similarityThreshold: parseFloat(e.target.value) })}
-                    className="w-full accent-[#0D5C3A]"
+                    className="w-full accent-[#2E8B57]"
                   />
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     {t('admin', 'cosineSimilarityDesc', 'Chunks with vector similarity below this threshold are omitted to prevent irrelevant answers.')}
@@ -590,7 +700,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     type="checkbox"
                     checked={retrievalForm.enableSourceCitations}
                     onChange={(e) => setRetrievalForm({ ...retrievalForm, enableSourceCitations: e.target.checked })}
-                    className="w-4 h-4 accent-[#0D5C3A]"
+                    className="w-4 h-4 accent-[#2E8B57]"
                   />
                   <span className="font-bold text-slate-900 dark:text-slate-200">
                     {t('admin', 'enforceSourceCitations', 'Enforce Source Citations [Source: Document Title] in generated outputs')}
@@ -602,7 +712,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     type="checkbox"
                     checked={retrievalForm.showConfidenceScores}
                     onChange={(e) => setRetrievalForm({ ...retrievalForm, showConfidenceScores: e.target.checked })}
-                    className="w-4 h-4 accent-[#0D5C3A]"
+                    className="w-4 h-4 accent-[#2E8B57]"
                   />
                   <span className="font-bold text-slate-900 dark:text-slate-200">
                     {t('admin', 'showConfidenceScores', 'Compute and display grounding confidence score on every query')}
@@ -613,7 +723,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-bold text-xs transition-colors cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white font-bold text-xs transition-colors cursor-pointer"
                 >
                   {t('admin', 'saveRetrievalSettingsBtn', 'Save Retrieval Settings')}
                 </button>
@@ -645,7 +755,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                   rows={8}
                   value={safetyForm.systemPrompt}
                   onChange={(e) => setSafetyForm({ ...safetyForm, systemPrompt: e.target.value })}
-                  className="w-full p-4 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] font-mono text-xs text-slate-800 dark:text-slate-200 leading-relaxed outline-none focus:border-[#0D5C3A]"
+                  className="w-full p-4 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] font-mono text-xs text-slate-800 dark:text-slate-200 leading-relaxed outline-none focus:border-[#2E8B57]"
                 ></textarea>
               </div>
 
@@ -657,7 +767,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     type="checkbox"
                     checked={safetyForm.noDiagnosisRule}
                     onChange={(e) => setSafetyForm({ ...safetyForm, noDiagnosisRule: e.target.checked })}
-                    className="w-4 h-4 accent-[#0D5C3A] mt-0.5"
+                    className="w-4 h-4 accent-[#2E8B57] mt-0.5"
                   />
                   <div>
                     <div className="font-black text-slate-900 dark:text-white">
@@ -674,7 +784,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     type="checkbox"
                     checked={safetyForm.noPrescriptionRule}
                     onChange={(e) => setSafetyForm({ ...safetyForm, noPrescriptionRule: e.target.checked })}
-                    className="w-4 h-4 accent-[#0D5C3A] mt-0.5"
+                    className="w-4 h-4 accent-[#2E8B57] mt-0.5"
                   />
                   <div>
                     <div className="font-black text-slate-900 dark:text-white">
@@ -691,7 +801,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     type="checkbox"
                     checked={safetyForm.emergencyEscalationRule}
                     onChange={(e) => setSafetyForm({ ...safetyForm, emergencyEscalationRule: e.target.checked })}
-                    className="w-4 h-4 accent-[#0D5C3A] mt-0.5"
+                    className="w-4 h-4 accent-[#2E8B57] mt-0.5"
                   />
                   <div>
                     <div className="font-black text-slate-900 dark:text-white">
@@ -708,7 +818,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     type="checkbox"
                     checked={safetyForm.uncertaintyDisclosure}
                     onChange={(e) => setSafetyForm({ ...safetyForm, uncertaintyDisclosure: e.target.checked })}
-                    className="w-4 h-4 accent-[#0D5C3A] mt-0.5"
+                    className="w-4 h-4 accent-[#2E8B57] mt-0.5"
                   />
                   <div>
                     <div className="font-black text-slate-900 dark:text-white">
@@ -725,7 +835,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4D30] text-white font-bold text-xs transition-colors cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white font-bold text-xs transition-colors cursor-pointer"
                 >
                   {t('admin', 'saveSafetyInstructionsBtn', 'Save Safety Instructions')}
                 </button>
@@ -780,7 +890,7 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                   value={playgroundQuery}
                   onChange={(e) => setPlaygroundQuery(e.target.value)}
                   placeholder="Enter a health or medical query (e.g. 'What are safe next steps for high blood pressure?')..."
-                  className="flex-1 px-4 py-3 rounded-xl border border-emerald-200/80 text-xs sm:text-sm font-medium outline-none focus:border-[#0D5C3A]"
+                  className="flex-1 px-4 py-3 rounded-xl border border-emerald-200/80 text-xs sm:text-sm font-medium outline-none focus:border-[#2E8B57]"
                 />
 
                 <select
@@ -817,15 +927,17 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                   </div>
                   <div className="p-3 rounded-xl bg-[#EBF5F0] border border-emerald-200/70">
                     <div className="text-[10px] font-bold text-slate-400">Latency</div>
-                    <div className="text-base font-black text-[#0D5C3A] mt-0.5">{playgroundResult.metrics.latencyMs} ms</div>
+                    <div className="text-base font-black text-[#2E8B57] mt-0.5">{playgroundResult.metrics.latencyMs} ms</div>
                   </div>
                   <div className="p-3 rounded-xl bg-[#EBF5F0] border border-emerald-200/70">
                     <div className="text-[10px] font-bold text-slate-400">Tokens Consumed</div>
                     <div className="text-base font-black text-slate-900 mt-0.5">{playgroundResult.metrics.tokensUsed} tokens</div>
                   </div>
                   <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                    <div className="text-[10px] font-bold text-slate-400">Clinical Safety</div>
-                    <div className="text-base font-black text-emerald-700 mt-0.5">PASSED ✓</div>
+                    <div className="text-[10px] font-bold text-slate-400">Grounding Check</div>
+                    <div className="text-base font-black text-emerald-700 mt-0.5">
+                      {(playgroundResult.retrievedSources?.length || 0) > 0 ? 'GROUNDED ✓' : 'NO MATCH'}
+                    </div>
                   </div>
                 </div>
 
@@ -854,8 +966,8 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                     {playgroundResult.retrievedSources.map((source, idx) => (
                       <div key={idx} className="p-3.5 rounded-xl bg-white border border-emerald-200/80 space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-900 truncate">{source.doc.title}</span>
-                          <span className="px-2 py-0.5 rounded-full bg-[#EBF5F0] text-[#0D5C3A] font-bold text-[10px]">
+                          <span className="font-bold text-slate-900 truncate">{source.title || source.doc?.title || 'Clinical Document'}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-[#EBF5F0] text-[#2E8B57] font-bold text-[10px]">
                             Score: {source.score}
                           </span>
                         </div>

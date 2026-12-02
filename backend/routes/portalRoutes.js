@@ -43,6 +43,17 @@ export async function ensurePortalTables() {
           INDEX idx_prep_email (user_email, created_at)
         );
       `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS dpdp_consent_audit (
+          id VARCHAR(64) PRIMARY KEY,
+          user_email VARCHAR(190) NULL,
+          consent_type VARCHAR(64) NOT NULL,
+          consent_status VARCHAR(32) NOT NULL,
+          consent_version VARCHAR(32) NOT NULL DEFAULT 'v1.0',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          INDEX idx_dpdp_type_created (consent_type, created_at)
+        );
+      `);
     })().catch((err) => {
       portalTablesReady = null;
       throw err;
@@ -167,6 +178,14 @@ portalRouter.post('/conversations', async (req, res) => {
     const preview = conv.preview ? String(conv.preview).slice(0, 1000) : null;
     const messagesJson = JSON.stringify(Array.isArray(conv.messages) ? conv.messages : []);
 
+    const [existingConv] = await pool.query(
+      'SELECT user_email FROM patient_conversations WHERE id = ? LIMIT 1',
+      [id]
+    );
+    if (existingConv.length > 0 && existingConv[0].user_email !== req.portalEmail) {
+      return res.status(403).json({ success: false, error: 'Access denied for this conversation.' });
+    }
+
     await pool.query(
       `INSERT INTO patient_conversations (id, user_email, title, category, category_name, urgency, preview, messages_json)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -230,6 +249,14 @@ portalRouter.post('/reports', async (req, res) => {
     const category = rep.category ? String(rep.category).slice(0, 100) : null;
     const urgency = String(rep.urgency || 'GREEN').slice(0, 32);
 
+    const [existingRep] = await pool.query(
+      'SELECT user_email FROM patient_reports WHERE id = ? LIMIT 1',
+      [id]
+    );
+    if (existingRep.length > 0 && existingRep[0].user_email !== req.portalEmail) {
+      return res.status(403).json({ success: false, error: 'Access denied for this report.' });
+    }
+
     await pool.query(
       `INSERT INTO patient_reports (id, user_email, title, category, urgency, report_json)
        VALUES (?, ?, ?, ?, ?, ?)
@@ -253,6 +280,28 @@ portalRouter.delete('/reports/:id', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Report not found.' });
     }
     return res.json({ success: true, deletedId: req.params.id });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/portal/consent
+ * Minimal server-side DPDP consent audit log (no unnecessary personal data stored).
+ */
+portalRouter.post('/consent', async (req, res) => {
+  try {
+    await ensurePortalTables();
+    const consentType = String(req.body?.consentType || 'dpdp_session_storage').slice(0, 64);
+    const consentStatus = req.body?.consentStatus === 'withdrawn' ? 'withdrawn' : 'granted';
+    const consentVersion = String(req.body?.consentVersion || '2023-v1').slice(0, 32);
+    const id = 'cons-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex');
+
+    await pool.query(
+      'INSERT INTO dpdp_consent_audit (id, user_email, consent_type, consent_status, consent_version) VALUES (?, ?, ?, ?, ?)',
+      [id, req.portalEmail || null, consentType, consentStatus, consentVersion]
+    );
+    return res.status(201).json({ success: true, id, consentStatus });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }

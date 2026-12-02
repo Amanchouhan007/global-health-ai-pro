@@ -63,7 +63,7 @@ export default function FeedbackCard() {
               <MessageSquare className="w-3.5 h-3.5" />
               <span>{t('feedback', 'qualityBadge', 'Continuous Clinical Quality Improvement')}</span>
             </div>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#0D5C3A] border border-emerald-200">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#2E8B57] border border-emerald-200">
               {t('feedback', 'reviewBadge', 'Direct Physician Review')}
             </span>
           </div>
@@ -122,7 +122,7 @@ export default function FeedbackCard() {
                   </button>
                 ))}
                 <span className="text-xs font-bold text-slate-600 dark:text-slate-400 ml-2">
-                  {rating} of 5 Stars
+                  {rating} {t('feedback', 'outOf5', 'of 5 Stars')}
                 </span>
               </div>
             </div>
@@ -176,12 +176,12 @@ export default function FeedbackCard() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#0D5C3A] hover:bg-[#0a462c] text-white text-sm sm:text-base font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
+            className="w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#2E8B57] hover:bg-[#0a462c] text-white text-sm sm:text-base font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Recording Feedback...</span>
+                <span>{t('feedback', 'recordingBtn', 'Recording Feedback...')}</span>
               </>
             ) : (
               <>

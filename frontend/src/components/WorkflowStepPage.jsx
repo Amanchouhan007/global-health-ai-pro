@@ -26,21 +26,21 @@ const WORKFLOW_STEPS = [
     shortTitle: 'Describe Symptoms',
     title: 'Describe Your Symptoms',
     tag: 'Text, Voice or Report',
-    badgeBg: 'bg-[#EBF5F0] border-emerald-200 text-[#0D5C3A]',
+    badgeBg: 'bg-[#EBF5F0] border-emerald-200 text-[#2E8B57]',
     icon: MessageSquareText,
     subtitle:
       'Share what you are experiencing in plain, everyday language using text, voice dictation across 6 languages, or by attaching lab reports.'
   },
   {
-    id: 'clinical-triaging',
+    id: 'clinical-guidance',
     number: '02',
-    shortTitle: 'AI Clinical Triaging',
-    title: 'AI Clinical Triaging & Matching',
+    shortTitle: 'Human Digital Medical Guidance',
+    title: 'Human Digital Medical Guidance & Matching',
     tag: 'Co-Intelligence AI',
     badgeBg: 'bg-[#F0FDFA] border-teal-200 text-[#0F766E]',
     icon: Activity,
     subtitle:
-      'Symptoms are cross-referenced against 1,000+ physician-curated conditions and ICMR/WHO triage protocols to stratify urgency into Red, Yellow, or Green.'
+      'Symptoms are cross-referenced against 1,000+ physician-curated conditions and ICMR/WHO guidance protocols to stratify urgency into Red, Yellow, or Green.'
   },
   {
     id: 'actionable-guidance',
@@ -48,7 +48,7 @@ const WORKFLOW_STEPS = [
     shortTitle: 'Actionable Guidance',
     title: 'Receive Actionable Guidance',
     tag: 'Evidence Guidance',
-    badgeBg: 'bg-[#EBF5F0] border-emerald-200 text-[#0D5C3A]',
+    badgeBg: 'bg-[#EBF5F0] border-emerald-200 text-[#2E8B57]',
     icon: FileCheck2,
     subtitle:
       'Get a concise ~100-word clinical briefing with safe home-care steps, actions to avoid, and an interactive doctor visit preparation checklist.'
@@ -70,7 +70,7 @@ const EXAMPLE_INPUTS = [
   }
 ];
 
-const TRIAGE_LEVELS = [
+const GUIDANCE_LEVELS = [
   {
     level: 'RED — Immediate Emergency',
     border: 'border-rose-200 bg-rose-50/70',
@@ -88,7 +88,7 @@ const TRIAGE_LEVELS = [
   {
     level: 'GREEN — Safe Self-Care',
     border: 'border-emerald-200 bg-emerald-50/70',
-    badge: 'bg-[#0D5C3A] text-white',
+    badge: 'bg-[#2E8B57] text-white',
     action: 'Supportive home-care, hydration, rest, and routine follow-up if symptoms persist.',
     examples: 'Mild seasonal cold, minor muscle soreness after exercise, mild transient fatigue.'
   }
@@ -141,7 +141,7 @@ export default function WorkflowStepPage({
           <button
             type="button"
             onClick={() => (onNavigate ? onNavigate('/') : (window.location.href = '/'))}
-            className="inline-flex items-center gap-2 self-start px-4 py-2 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#0D5C3A] hover:bg-emerald-50 transition-colors shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-2 self-start px-4 py-2 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#2E8B57] hover:bg-emerald-50 transition-colors shadow-2xs cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Home</span>
@@ -161,8 +161,8 @@ export default function WorkflowStepPage({
                   }
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-[#0D5C3A] text-white border-[#0D5C3A] shadow-sm'
-                      : 'bg-white text-slate-700 border-emerald-200 hover:border-[#0D5C3A]/50 hover:text-[#0D5C3A]'
+                      ? 'bg-[#2E8B57] text-white border-[#2E8B57] shadow-sm'
+                      : 'bg-white text-slate-700 border-emerald-200 hover:border-[#2E8B57]/50 hover:text-[#2E8B57]'
                   }`}
                 >
                   <span className="font-mono opacity-80">{step.number}</span>
@@ -177,7 +177,7 @@ export default function WorkflowStepPage({
         <section className="bg-white rounded-3xl p-6 sm:p-10 border border-emerald-950/10 shadow-sm space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#EBF5F0] border border-emerald-200 flex items-center justify-center text-[#0D5C3A]">
+              <div className="w-12 h-12 rounded-2xl bg-[#EBF5F0] border border-emerald-200 flex items-center justify-center text-[#2E8B57]">
                 <ActiveIcon className="w-6 h-6 stroke-[2.2]" />
               </div>
               <div>
@@ -204,7 +204,7 @@ export default function WorkflowStepPage({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-5 rounded-2xl bg-[#F8FAF9] border border-emerald-100 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-black text-slate-900">
-                    <Languages className="w-4 h-4 text-[#0D5C3A]" />
+                    <Languages className="w-4 h-4 text-[#2E8B57]" />
                     <span>6-Language Text & Voice</span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
@@ -213,7 +213,7 @@ export default function WorkflowStepPage({
                 </div>
                 <div className="p-5 rounded-2xl bg-[#F8FAF9] border border-emerald-100 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-black text-slate-900">
-                    <Mic className="w-4 h-4 text-[#0D5C3A]" />
+                    <Mic className="w-4 h-4 text-[#2E8B57]" />
                     <span>Voice Dictation</span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
@@ -226,7 +226,7 @@ export default function WorkflowStepPage({
                     <span>Lab Report Context</span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Attach blood test PDFs or clinical snapshots so triage guidance accounts for your report values.
+                    Attach blood test PDFs or clinical snapshots so guidance guidance accounts for your report values.
                   </p>
                 </div>
               </div>
@@ -241,7 +241,7 @@ export default function WorkflowStepPage({
                       key={ex.label}
                       className="p-4 rounded-2xl bg-[#F4F9F6] border border-emerald-200/70 space-y-1.5"
                     >
-                      <span className="text-[11px] font-black text-[#0D5C3A] uppercase tracking-wide">
+                      <span className="text-[11px] font-black text-[#2E8B57] uppercase tracking-wide">
                         {ex.label}
                       </span>
                       <p className="text-xs font-semibold text-slate-800 leading-relaxed">{ex.text}</p>
@@ -253,7 +253,7 @@ export default function WorkflowStepPage({
           )}
 
           {/* Step 02 Content */}
-          {activeStep.id === 'clinical-triaging' && (
+          {activeStep.id === 'clinical-guidance' && (
             <div className="space-y-5 pt-2">
               <div className="flex items-center gap-2 text-xs font-bold text-[#0F766E] bg-[#F0FDFA] border border-teal-200 px-4 py-2.5 rounded-2xl">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -263,7 +263,7 @@ export default function WorkflowStepPage({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {TRIAGE_LEVELS.map((tier) => (
+                {GUIDANCE_LEVELS.map((tier) => (
                   <div
                     key={tier.level}
                     className={`p-5 rounded-2xl border ${tier.border} space-y-3 flex flex-col justify-between`}
@@ -288,7 +288,7 @@ export default function WorkflowStepPage({
             <div className="space-y-6 pt-2">
               <div className="p-5 rounded-2xl bg-[#F4F9F6] border border-emerald-200 space-y-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-[#0D5C3A] flex items-center gap-1.5">
+                  <span className="text-xs font-black uppercase tracking-wider text-[#2E8B57] flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4" />
                     ~100-Word Clinical Briefing Overview
                   </span>
@@ -331,10 +331,10 @@ export default function WorkflowStepPage({
               <div className="p-5 rounded-2xl bg-white border border-emerald-200 space-y-3 shadow-2xs">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2 text-sm font-black text-slate-900">
-                    <ClipboardList className="w-4 h-4 text-[#0D5C3A]" />
+                    <ClipboardList className="w-4 h-4 text-[#2E8B57]" />
                     <span>Interactive Doctor Visit Preparation Checklist</span>
                   </div>
-                  <span className="text-[11px] font-bold text-[#0D5C3A]">
+                  <span className="text-[11px] font-bold text-[#2E8B57]">
                     {checklist.filter((c) => c.checked).length} / {checklist.length} ready
                   </span>
                 </div>
@@ -348,7 +348,7 @@ export default function WorkflowStepPage({
                         type="checkbox"
                         checked={item.checked}
                         onChange={() => toggleChecklistItem(item.id)}
-                        className="w-4 h-4 accent-[#0D5C3A] rounded cursor-pointer"
+                        className="w-4 h-4 accent-[#2E8B57] rounded cursor-pointer"
                       />
                       <span
                         className={`text-xs font-semibold ${
@@ -368,12 +368,12 @@ export default function WorkflowStepPage({
           <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
               <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>Educational clinical triage only — not a medical diagnosis.</span>
+              <span>Educational clinical guidance only — not a medical diagnosis.</span>
             </div>
             <button
               type="button"
               onClick={goToCategories}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0D5C3A] hover:bg-[#0A4D30] text-white text-xs sm:text-sm font-black shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2E8B57] hover:bg-[#247147] text-white text-xs sm:text-sm font-black shadow-sm transition-all cursor-pointer"
             >
               <span>Try Live Symptom Categories</span>
               <ArrowRight className="w-4 h-4" />

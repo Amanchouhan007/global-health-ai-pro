@@ -6,6 +6,7 @@ import {
   Cpu,
   Users,
   Settings,
+  LayoutGrid,
   Menu,
   X,
   Bell,
@@ -34,6 +35,7 @@ import UploadDocumentScreen from '../screens/UploadDocumentScreen';
 import DocumentLibraryScreen from '../screens/DocumentLibraryScreen';
 import AIManagementScreen from '../screens/AIManagementScreen';
 import UserManagementScreen from '../screens/UserManagementScreen';
+import CategoriesScreen from '../screens/CategoriesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 
 export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLanding }) {
@@ -62,6 +64,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
     { id: 'library', label: t('admin', 'library', 'Document Library'), icon: BookOpen },
     { id: 'ai', label: t('admin', 'ai', 'AI Management'), icon: Cpu },
     { id: 'users', label: t('admin', 'users', 'User Management'), icon: Users },
+    { id: 'categories', label: t('admin', 'categories', 'Categories'), icon: LayoutGrid },
     { id: 'settings', label: t('admin', 'settings', 'Settings'), icon: Settings }
   ];
 
@@ -83,7 +86,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
       
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#0D5C3A] text-white px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400/30 text-xs sm:text-sm font-semibold animate-in fade-in slide-in-from-bottom-2">
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#2E8B57] text-white px-5 py-3 rounded-2xl shadow-2xl border border-emerald-400/30 text-xs sm:text-sm font-semibold animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -114,10 +117,10 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
               {!sidebarCollapsed && (
                 <div className="flex flex-col leading-none">
                   <div className="flex items-center">
-                    <span className={`text-[16px] font-black tracking-tight ${isDark ? 'text-white' : 'text-[#0D5C3A]'}`}>{BRAND.prefix}</span>
+                    <span className={`text-[16px] font-black tracking-tight ${isDark ? 'text-white' : 'text-[#2E8B57]'}`}>{BRAND.prefix}</span>
                     <span className="text-[10px] font-black text-white bg-[#D81B60] px-1.5 py-0.5 rounded-full ml-1">{BRAND.suffix}™</span>
                   </div>
-                  <span className="text-[9px] font-bold text-[#0D5C3A] tracking-wider uppercase mt-1">
+                  <span className="text-[9px] font-bold text-[#2E8B57] tracking-wider uppercase mt-1">
                     {t('admin', 'adminConsole', 'ADMIN CONSOLE')}
                   </span>
                 </div>
@@ -127,7 +130,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               className={`p-1 rounded-lg transition-colors ${
-                isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-[#0D5C3A] hover:bg-emerald-50'
+                isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-[#2E8B57] hover:bg-emerald-50'
               }`}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -153,10 +156,10 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                   title={sidebarCollapsed ? item.label : undefined}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-bold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-[#0D5C3A] to-[#0A4D30] text-white shadow-md shadow-emerald-900/15'
+                      ? 'bg-gradient-to-r from-[#2E8B57] to-[#247147] text-white shadow-md shadow-emerald-900/15'
                       : isDark
                         ? 'text-slate-300 hover:text-white hover:bg-slate-800/80'
-                        : 'text-slate-600 hover:text-[#0D5C3A] hover:bg-[#EBF5F0]/70'
+                        : 'text-slate-600 hover:text-[#2E8B57] hover:bg-[#EBF5F0]/70'
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : isDark ? 'text-slate-400' : 'text-slate-500'}`} />
@@ -194,7 +197,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                     {t('admin', 'aiReadiness', 'AI Readiness')}
                   </span>
                 </div>
-                <span className="text-[11px] font-black text-[#0D5C3A] dark:text-emerald-400">{aiReadinessScore}%</span>
+                <span className="text-[11px] font-black text-[#2E8B57] dark:text-emerald-400">{aiReadinessScore}%</span>
               </div>
             )}
 
@@ -210,7 +213,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                   sidebarCollapsed ? 'justify-center' : ''
                 }`}
               >
-                <div className="w-8 h-8 rounded-full bg-[#0D5C3A] border border-emerald-400/30 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-8 h-8 rounded-full bg-[#2E8B57] border border-emerald-400/30 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
                   {displayAvatar}
                 </div>
                 {!sidebarCollapsed && (
@@ -254,7 +257,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                       setProfileDropdownOpen(false);
                       onExitToLanding();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-[#0D5C3A] dark:text-emerald-400 hover:bg-emerald-500/10 rounded-lg text-left font-bold"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-[#2E8B57] dark:text-emerald-400 hover:bg-emerald-500/10 rounded-lg text-left font-bold"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>{t('admin', 'backToWebsite', 'Back to Live Website')}</span>
@@ -292,10 +295,10 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                 isDark ? 'border-slate-800' : 'border-emerald-200/80'
               }`}>
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-[#0D5C3A] text-white flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 rounded-lg bg-[#2E8B57] text-white flex items-center justify-center font-bold">
                     GH
                   </div>
-                  <span className={`font-black ${isDark ? 'text-white' : 'text-[#0D5C3A]'}`}>GlobalHealthAI</span>
+                  <span className={`font-black ${isDark ? 'text-white' : 'text-[#2E8B57]'}`}>GlobalHealthAI</span>
                 </div>
                 <button
                   onClick={() => setMobileMenuOpen(false)}
@@ -315,7 +318,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                       onClick={() => handleNavClick(item.id)}
                       className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold transition-all ${
                         isActive
-                          ? 'bg-[#0D5C3A] text-white shadow-md'
+                          ? 'bg-[#2E8B57] text-white shadow-md'
                           : isDark
                             ? 'text-slate-300 hover:bg-slate-800'
                             : 'text-slate-700 hover:bg-[#EBF5F0]'
@@ -338,7 +341,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                     onExitToLanding();
                   }}
                   className={`w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-bold text-xs ${
-                    isDark ? 'bg-slate-800 text-emerald-400' : 'bg-[#EBF5F0] text-[#0D5C3A]'
+                    isDark ? 'bg-slate-800 text-emerald-400' : 'bg-[#EBF5F0] text-[#2E8B57]'
                   }`}
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -372,7 +375,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
               <button
                 onClick={() => setMobileMenuOpen(true)}
                 className={`md:hidden p-2 -ml-1 transition-colors ${
-                  isDark ? 'text-slate-300 hover:text-white' : 'text-slate-500 hover:text-[#0D5C3A]'
+                  isDark ? 'text-slate-300 hover:text-white' : 'text-slate-500 hover:text-[#2E8B57]'
                 }`}
               >
                 <Menu className="w-5 h-5" />
@@ -405,7 +408,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-colors cursor-pointer ${
                   isDark
                     ? 'border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-emerald-400'
-                    : 'border-emerald-200 hover:border-[#0D5C3A] bg-[#EBF5F0] hover:bg-emerald-100/80 text-[#0D5C3A]'
+                    : 'border-emerald-200 hover:border-[#2E8B57] bg-[#EBF5F0] hover:bg-emerald-100/80 text-[#2E8B57]'
                 }`}
                 title="Return to public landing page"
               >
@@ -442,7 +445,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                         <div key={act.id} className={`p-2 rounded-xl ${
                           isDark ? 'bg-slate-800/70 text-slate-200' : 'bg-[#F8FAF9] text-slate-800'
                         }`}>
-                          <div className={`font-bold ${isDark ? 'text-emerald-300' : 'text-[#0D5C3A]'}`}>{act.action}</div>
+                          <div className={`font-bold ${isDark ? 'text-emerald-300' : 'text-[#2E8B57]'}`}>{act.action}</div>
                           <div className={`text-[11px] truncate ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{act.target}</div>
                           <div className="text-[9px] text-slate-400 mt-0.5">{act.timestamp}</div>
                         </div>
@@ -450,7 +453,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                     </div>
                     <button
                       onClick={() => setNotificationOpen(false)}
-                      className="w-full text-center py-1 text-[11px] font-bold text-[#0D5C3A] dark:text-emerald-400 hover:underline"
+                      className="w-full text-center py-1 text-[11px] font-bold text-[#2E8B57] dark:text-emerald-400 hover:underline"
                     >
                       {t('admin', 'closeNotifications', 'Close Notifications')}
                     </button>
@@ -462,7 +465,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
               <div className={`hidden lg:flex items-center gap-2 pl-2 border-l ${
                 isDark ? 'border-slate-700' : 'border-slate-200'
               }`}>
-                <div className="w-7 h-7 rounded-full bg-[#0D5C3A] border border-emerald-400/40 text-white font-bold text-[11px] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-full bg-[#2E8B57] border border-emerald-400/40 text-white font-bold text-[11px] flex items-center justify-center">
                   {displayAvatar}
                 </div>
                 <div className="text-left text-xs leading-none">
@@ -490,6 +493,9 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
             )}
             {activeScreen === 'users' && (
               <UserManagementScreen navigateTo={handleNavClick} showToast={showToast} />
+            )}
+            {activeScreen === 'categories' && (
+              <CategoriesScreen navigateTo={handleNavClick} showToast={showToast} />
             )}
             {activeScreen === 'settings' && (
               <SettingsScreen navigateTo={handleNavClick} showToast={showToast} />

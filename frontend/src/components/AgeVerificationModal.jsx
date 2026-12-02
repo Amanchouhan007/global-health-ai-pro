@@ -58,7 +58,7 @@ export default function AgeVerificationModal({ isOpenManual, onCloseManual }) {
         aria-labelledby="age-gate-title"
       >
         {/* Top Header Banner */}
-        <div className="p-6 bg-gradient-to-r from-emerald-600 via-teal-700 to-[#0D5C3A] text-white relative">
+        <div className="p-6 bg-gradient-to-r from-emerald-600 via-teal-700 to-[#2E8B57] text-white relative">
           <button
             type="button"
             onClick={handleClose}
@@ -108,7 +108,7 @@ export default function AgeVerificationModal({ isOpenManual, onCloseManual }) {
                 {t('ageGate', 'adultOption', 'I am 18 years of age or older')}
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
-                Full access to clinical symptom triage, health cards, and emergency protocols.
+                Full access to clinical symptom guidance, health cards, and emergency protocols.
               </span>
             </div>
           </label>

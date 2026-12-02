@@ -194,7 +194,7 @@ export default function LoginPage({ onNavigate, notice }) {
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer ${
             isDark
               ? 'bg-slate-800/80 hover:bg-slate-800 border-slate-700 text-slate-200'
-              : 'bg-white/90 hover:bg-white border-emerald-200 text-[#0D5C3A]'
+              : 'bg-white/90 hover:bg-white border-emerald-200 text-[#2E8B57]'
           }`}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -249,7 +249,7 @@ export default function LoginPage({ onNavigate, notice }) {
             <div className="flex flex-col">
               <div className="flex items-center leading-none">
                 <span className={`text-[24px] sm:text-[27px] font-black tracking-tight ${
-                  isDark ? 'text-white' : 'text-[#0D5C3A]'
+                  isDark ? 'text-white' : 'text-[#2E8B57]'
                 }`}>
                   Health Orbit
                 </span>
@@ -258,7 +258,7 @@ export default function LoginPage({ onNavigate, notice }) {
                 </span>
               </div>
               <div className={`text-[7.5px] sm:text-[8.5px] font-bold tracking-wider uppercase mt-1 ${
-                isDark ? 'text-slate-300' : 'text-[#0D5C3A]'
+                isDark ? 'text-slate-300' : 'text-[#2E8B57]'
               }`}>
                 {BRAND.tagline}
               </div>
@@ -274,7 +274,7 @@ export default function LoginPage({ onNavigate, notice }) {
               <span className={
                 isDark
                   ? 'text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-200 to-emerald-400'
-                  : 'text-transparent bg-clip-text bg-gradient-to-r from-[#0D5C3A] via-[#0F766E] to-[#0D5C3A]'
+                  : 'text-transparent bg-clip-text bg-gradient-to-r from-[#2E8B57] via-[#0F766E] to-[#2E8B57]'
               }>
                 Your Knowledge.
               </span>
@@ -296,7 +296,7 @@ export default function LoginPage({ onNavigate, notice }) {
               : 'bg-white/80 border-emerald-100 text-slate-800 shadow-sm'
           }`}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0D5C3A] to-[#0F766E] text-white flex items-center justify-center shadow-xs shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#2E8B57] to-[#0F766E] text-white flex items-center justify-center shadow-xs shrink-0">
                 <Stethoscope className="w-5 h-5 stroke-[2.3]" />
               </div>
               <div className="flex-1 min-w-0">
@@ -328,7 +328,7 @@ export default function LoginPage({ onNavigate, notice }) {
                 <span>1,000 Symptom Cards</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0D5C3A] dark:text-emerald-400 shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#2E8B57] dark:text-emerald-400 shrink-0" />
                 <span>256-Bit SSL Encrypted</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -353,7 +353,7 @@ export default function LoginPage({ onNavigate, notice }) {
           }`}>
             
             {/* Top Emerald Glow Accent Line */}
-            <div className="absolute top-0 left-8 right-8 h-[2px] bg-gradient-to-r from-transparent via-[#0D5C3A]/50 to-transparent rounded-full" />
+            <div className="absolute top-0 left-8 right-8 h-[2px] bg-gradient-to-r from-transparent via-[#2E8B57]/50 to-transparent rounded-full" />
 
             {/* Card Header */}
             <div className="mb-4">
@@ -391,7 +391,7 @@ export default function LoginPage({ onNavigate, notice }) {
                   onClick={() => handleRoleChange('admin')}
                   className={`py-2 px-2.5 rounded-lg font-bold text-xs tracking-wide transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 ${
                     selectedRole === 'admin'
-                      ? 'bg-gradient-to-r from-[#0D5C3A] to-[#0A4D30] text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2E8B57] to-[#247147] text-white shadow-xs'
                       : isDark
                         ? 'bg-transparent text-slate-300 hover:bg-slate-800'
                         : 'bg-transparent text-slate-700 hover:bg-white/80'
@@ -406,7 +406,7 @@ export default function LoginPage({ onNavigate, notice }) {
                   onClick={() => handleRoleChange('user')}
                   className={`py-2 px-2.5 rounded-lg font-bold text-xs tracking-wide transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 ${
                     selectedRole === 'user'
-                      ? 'bg-gradient-to-r from-[#0D5C3A] to-[#0A4D30] text-white shadow-xs'
+                      ? 'bg-gradient-to-r from-[#2E8B57] to-[#247147] text-white shadow-xs'
                       : isDark
                         ? 'bg-transparent text-slate-300 hover:bg-slate-800'
                         : 'bg-transparent text-slate-700 hover:bg-white/80'
@@ -419,9 +419,23 @@ export default function LoginPage({ onNavigate, notice }) {
 
             {/* Error Notification */}
             {errorMessage && (
-              <div className="mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{errorMessage}</span>
+              <div
+                role="alert"
+                className={`mb-3.5 p-3 rounded-xl border flex items-start gap-2.5 animate-in fade-in shadow-xs ${
+                  isDark
+                    ? 'bg-rose-950/40 border-rose-500/40 text-rose-200'
+                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}
+              >
+                <div className={`p-1 rounded-lg shrink-0 mt-0.5 ${isDark ? 'bg-rose-500/20 text-rose-300' : 'bg-rose-100 text-rose-600'}`}>
+                  <AlertCircle className="w-4 h-4" />
+                </div>
+                <div className="text-xs leading-snug">
+                  <div className="font-bold">Unable to sign in</div>
+                  <div className={`mt-0.5 font-medium ${isDark ? 'text-rose-200/90' : 'text-rose-700'}`}>
+                    {errorMessage}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -448,7 +462,7 @@ export default function LoginPage({ onNavigate, notice }) {
                     className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs font-medium outline-none transition-all shadow-2xs ${
                       isDark
                         ? 'bg-[#0B132B] border-slate-700 text-white placeholder-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20'
-                        : 'bg-white/90 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#0D5C3A] focus:ring-2 focus:ring-[#0D5C3A]/15'
+                        : 'bg-white/90 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#2E8B57] focus:ring-2 focus:ring-[#2E8B57]/15'
                     }`}
                   />
                 </div>
@@ -474,7 +488,7 @@ export default function LoginPage({ onNavigate, notice }) {
                     className={`w-full pl-9 pr-9 py-2 rounded-xl border text-xs font-medium outline-none transition-all shadow-2xs ${
                       isDark
                         ? 'bg-[#0B132B] border-slate-700 text-white placeholder-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20'
-                        : 'bg-white/90 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#0D5C3A] focus:ring-2 focus:ring-[#0D5C3A]/15'
+                        : 'bg-white/90 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#2E8B57] focus:ring-2 focus:ring-[#2E8B57]/15'
                     }`}
                   />
                   <button
@@ -494,7 +508,7 @@ export default function LoginPage({ onNavigate, notice }) {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded border-slate-300 text-[#0D5C3A] focus:ring-[#0D5C3A]/30 accent-[#0D5C3A]"
+                    className="w-3.5 h-3.5 rounded border-slate-300 text-[#2E8B57] focus:ring-[#2E8B57]/30 accent-[#2E8B57]"
                   />
                   <span className={`font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                     {t('auth', 'rememberMe', 'Remember Me')}
@@ -502,8 +516,8 @@ export default function LoginPage({ onNavigate, notice }) {
                 </label>
                 <button
                   type="button"
-                  onClick={() => alert('For this demo, please use password: 12345678')}
-                  className="font-semibold text-[#0D5C3A] dark:text-emerald-400 hover:underline transition-colors cursor-pointer"
+                  onClick={() => setErrorMessage('Self-service password recovery email is not configured. Please ask an administrator to reset your password in User Management.')}
+                  className="font-semibold text-[#2E8B57] dark:text-emerald-400 hover:underline transition-colors cursor-pointer"
                 >
                   Forgot Password?
                 </button>
@@ -627,7 +641,7 @@ export default function LoginPage({ onNavigate, notice }) {
 
             {/* Modal Header */}
             <div className="mb-4 pr-16">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-[#0D5C3A] dark:text-emerald-400 text-[10.5px] font-bold mb-2 border border-emerald-500/20">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-[#2E8B57] dark:text-emerald-400 text-[10.5px] font-bold mb-2 border border-emerald-500/20">
                 <Sparkles className="w-3 h-3 text-[#D81B60]" />
                 <span>Instant Patient & Caregiver Access</span>
               </div>
@@ -639,7 +653,7 @@ export default function LoginPage({ onNavigate, notice }) {
               <p className={`text-xs font-medium mt-0.5 ${
                 isDark ? 'text-slate-400' : 'text-slate-500'
               }`}>
-                Join Health Orbit Pro™ for verified clinical guidance & triage.
+                Join Health Orbit Pro™ for verified clinical guidance.
               </p>
             </div>
 
@@ -681,7 +695,7 @@ export default function LoginPage({ onNavigate, notice }) {
                     className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none transition-all ${
                       isDark
                         ? 'bg-[#080D1A] border-slate-700 text-white placeholder-slate-500 focus:border-emerald-400'
-                        : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#0D5C3A]'
+                        : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#2E8B57]'
                     }`}
                   />
                 </div>
@@ -707,7 +721,7 @@ export default function LoginPage({ onNavigate, notice }) {
                     className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none transition-all ${
                       isDark
                         ? 'bg-[#080D1A] border-slate-700 text-white placeholder-slate-500 focus:border-emerald-400'
-                        : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#0D5C3A]'
+                        : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#2E8B57]'
                     }`}
                   />
                 </div>
@@ -731,7 +745,7 @@ export default function LoginPage({ onNavigate, notice }) {
                       className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none transition-all ${
                         isDark
                           ? 'bg-[#080D1A] border-slate-700 text-white placeholder-slate-500 focus:border-emerald-400'
-                          : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#0D5C3A]'
+                          : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#2E8B57]'
                       }`}
                     />
                   </div>
@@ -753,7 +767,7 @@ export default function LoginPage({ onNavigate, notice }) {
                       className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none transition-all ${
                         isDark
                           ? 'bg-[#080D1A] border-slate-700 text-white placeholder-slate-500 focus:border-emerald-400'
-                          : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#0D5C3A]'
+                          : 'bg-slate-50 border-emerald-200/90 text-slate-800 placeholder-slate-400 focus:border-[#2E8B57]'
                       }`}
                     />
                   </div>
@@ -773,7 +787,7 @@ export default function LoginPage({ onNavigate, notice }) {
                     onClick={() => setRegRole('user')}
                     className={`py-1.5 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                       regRole === 'user'
-                        ? 'bg-emerald-500/10 border-[#0D5C3A] text-[#0D5C3A] dark:text-emerald-400 font-black'
+                        ? 'bg-emerald-500/10 border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 font-black'
                         : isDark
                           ? 'bg-slate-800/60 border-slate-700 text-slate-300'
                           : 'bg-white border-slate-200 text-slate-600'
@@ -802,7 +816,7 @@ export default function LoginPage({ onNavigate, notice }) {
                 <button
                   type="submit"
                   disabled={regLoading || regSuccess}
-                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0D5C3A] to-[#0A4D30] hover:from-[#0A4D30] hover:to-[#083F27] text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
+                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2E8B57] to-[#247147] hover:from-[#247147] hover:to-[#083F27] text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75"
                 >
                   {regLoading ? (
                     <>
@@ -823,9 +837,9 @@ export default function LoginPage({ onNavigate, notice }) {
                 <button
                   type="button"
                   onClick={() => setShowRegisterModal(false)}
-                  className={`text-xs font-semibold ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-[#0D5C3A]'}`}
+                  className={`text-xs font-semibold ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-[#2E8B57]'}`}
                 >
-                  Already have an account? <span className="text-[#0D5C3A] dark:text-emerald-400 font-bold hover:underline">Sign In</span>
+                  Already have an account? <span className="text-[#2E8B57] dark:text-emerald-400 font-bold hover:underline">Sign In</span>
                 </button>
               </div>
 
