@@ -137,6 +137,13 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    const token = sessionStorage.getItem('globalhealth_auth_token');
+    if (token) {
+      fetch(apiUrl('/api/real-auth/logout'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
     setUser(null);
     localStorage.removeItem('globalhealth_auth');
     sessionStorage.removeItem('globalhealth_auth_token');

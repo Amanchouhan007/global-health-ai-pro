@@ -32,9 +32,9 @@ export default function LoginPage({ onNavigate, notice }) {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   // Role: 'admin' | 'user'
-  const [selectedRole, setSelectedRole] = useState('admin');
-  const [email, setEmail] = useState('admin@gmail.com');
-  const [password, setPassword] = useState('12345678');
+  const [selectedRole, setSelectedRole] = useState('user');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
@@ -52,17 +52,10 @@ export default function LoginPage({ onNavigate, notice }) {
   const [regError, setRegError] = useState('');
   const [regSuccess, setRegSuccess] = useState(false);
 
-  // Auto-populate credentials when switching roles
+  // Switch role without prefilling credentials
   const handleRoleChange = (role) => {
     setSelectedRole(role);
     setErrorMessage('');
-    if (role === 'admin') {
-      setEmail('admin@gmail.com');
-      setPassword('12345678');
-    } else {
-      setEmail('user@gmail.com');
-      setPassword('12345678');
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -771,43 +764,6 @@ export default function LoginPage({ onNavigate, notice }) {
                       }`}
                     />
                   </div>
-                </div>
-              </div>
-
-              {/* Role Option */}
-              <div className="space-y-1 pt-1">
-                <label className={`block text-xs font-bold ${
-                  isDark ? 'text-slate-200' : 'text-slate-800'
-                }`}>
-                  Account Type
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRegRole('user')}
-                    className={`py-1.5 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                      regRole === 'user'
-                        ? 'bg-emerald-500/10 border-[#2E8B57] text-[#2E8B57] dark:text-emerald-400 font-black'
-                        : isDark
-                          ? 'bg-slate-800/60 border-slate-700 text-slate-300'
-                          : 'bg-white border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    Patient / Family User
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRegRole('admin')}
-                    className={`py-1.5 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                      regRole === 'admin'
-                        ? 'bg-orange-500/10 border-[#F04B0A] text-[#F04B0A] font-black'
-                        : isDark
-                          ? 'bg-slate-800/60 border-slate-700 text-slate-300'
-                          : 'bg-white border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    Clinical Admin
-                  </button>
                 </div>
               </div>
 

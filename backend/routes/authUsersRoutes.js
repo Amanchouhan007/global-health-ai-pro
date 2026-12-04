@@ -227,6 +227,23 @@ authRouter.post('/change-password', async (req, res) => {
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
 
+    const jwtSecret = getValidatedJwtSecret();
+    if (jwtSecret) {
+      const authHeader = req.headers.authorization || '';
+      if (!authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ success: false, error: 'Authentication required to change password.' });
+      }
+      try {
+        const payload = verifyJwt(authHeader.slice(7).trim(), jwtSecret);
+        const tokenEmail = String(payload.email || payload.sub || '').trim().toLowerCase();
+        if (!tokenEmail || (cleanEmail && tokenEmail !== cleanEmail)) {
+          return res.status(403).json({ success: false, error: 'You can only change your own account password.' });
+        }
+      } catch (err) {
+        return res.status(401).json({ success: false, error: err.message || 'Invalid or expired token.' });
+      }
+    }
+
     if (!cleanEmail || !currentPassword || !newPassword) {
       return res.status(400).json({ success: false, error: 'Email, current password, and new password are required.' });
     }

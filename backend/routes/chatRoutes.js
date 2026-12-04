@@ -14,6 +14,10 @@ import { pool } from '../config/db.js';
 const router = express.Router();
 
 const MAX_MESSAGE_CHARS = 2000;
+const MAX_RAG_CONTEXT_CHARS = 6000;
+const CHAT_CACHE_TTL_MS = 5 * 60 * 1000;
+const CHAT_CACHE_MAX_ENTRIES = 100;
+const chatResponseCache = new Map();
 const CHAT_RATE_WINDOW_MS = 60 * 1000;
 const CHAT_RATE_MAX = 30;
 const chatRateBuckets = new Map();
@@ -142,7 +146,22 @@ router.post('/chat', async (req, res) => {
       ? `${safeHistory[safeHistory.length - 1].content} ${trimmedMsg}`
       : trimmedMsg;
     const retrieval = await retrieveGroundedContext(searchQuery, { documentId, topK, language, category });
-    const documentContext = retrieval.contextText || '';
+    const rawDocumentContext = retrieval.contextText || '';
+    const documentContext = rawDocumentContext.length > MAX_RAG_CONTEXT_CHARS
+      ? rawDocumentContext.slice(0, MAX_RAG_CONTEXT_CHARS)
+      : rawDocumentContext;
+
+    const canUseSafeCache = safeHistory.length === 0 && !isEmergency && Boolean(documentContext);
+    const cacheKey = canUseSafeCache
+      ? `${trimmedMsg.toLowerCase()}::${language || 'EN'}::${category || ''}::${documentId || ''}::${(retrieval.sources || []).join('|')}`
+      : null;
+    if (cacheKey && chatResponseCache.has(cacheKey)) {
+      const cachedEntry = chatResponseCache.get(cacheKey);
+      if (Date.now() - cachedEntry.cachedAt < CHAT_CACHE_TTL_MS) {
+        return res.json({ ...cachedEntry.payload, cached: true, tokensUsed: 0 });
+      }
+      chatResponseCache.delete(cacheKey);
+    }
 
     // 2. If no approved relevant source is found and no emergency trigger, return honest insufficient-information response without asking LLM to guess
     if (!documentContext && !isEmergency) {
@@ -282,7 +301,7 @@ router.post('/chat', async (req, res) => {
       }
     }
 
-    return res.json({
+    const responsePayload = {
       success: true,
       replyText: cleanReply,
       reply: cleanReply,
@@ -292,7 +311,20 @@ router.post('/chat', async (req, res) => {
       extractedData: metadata,
       urgency: metadata.urgency || (isEmergency ? 'RED' : 'GREEN'),
       tokensUsed: aiResponse.usage?.total_tokens || 0,
-    });
+      usage: aiResponse.usage || null,
+      provider: aiResponse.provider,
+      model: aiResponse.model,
+    };
+
+    if (cacheKey) {
+      if (chatResponseCache.size >= CHAT_CACHE_MAX_ENTRIES) {
+        const oldestKey = chatResponseCache.keys().next().value;
+        chatResponseCache.delete(oldestKey);
+      }
+      chatResponseCache.set(cacheKey, { cachedAt: Date.now(), payload: responsePayload });
+    }
+
+    return res.json(responsePayload);
   } catch (error) {
     console.error('[Chat Route] Unhandled error:', error);
     return res.status(500).json({

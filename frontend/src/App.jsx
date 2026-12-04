@@ -47,6 +47,15 @@ function MainRouter() {
     }
   };
 
+  const isUserAuthenticated = () => {
+    if (user) return true;
+    try {
+      return Boolean(localStorage.getItem('globalhealth_auth'));
+    } catch {
+      return false;
+    }
+  };
+
   const [authNotice, setAuthNotice] = useState(() => {
     if (window.location.hash.startsWith('#admin')) {
       try {
@@ -170,11 +179,21 @@ function MainRouter() {
         window.scrollTo(0, 0);
       }
     } else if (path.startsWith('/user')) {
-      try {
-        window.history.pushState({}, '', path);
-      } catch (e) { }
-      setCurrentPath('/user/dashboard');
-      window.scrollTo(0, 0);
+      if (isUserAuthenticated()) {
+        try {
+          window.history.pushState({}, '', path);
+        } catch (e) { }
+        setCurrentPath('/user/dashboard');
+        setAuthNotice('');
+        window.scrollTo(0, 0);
+      } else {
+        setAuthNotice('Please sign in to access your Patient Dashboard.');
+        try {
+          window.history.pushState({}, '', '/login');
+        } catch (e) { }
+        setCurrentPath('/login');
+        window.scrollTo(0, 0);
+      }
     } else {
       try {
         window.history.pushState({}, '', path);
@@ -287,15 +306,18 @@ function MainRouter() {
     );
   }
 
-  // Route: User Dashboard
+  // Route: User Dashboard (Auth Protected)
   if (currentPath === '/user/dashboard' || window.location.hash.startsWith('#user')) {
-    return (
-      <UserDashboard
-        onNavigate={navigate}
-        initialSymptom={initialSymptom}
-        initialCategory={initialCategory}
-      />
-    );
+    if (isUserAuthenticated()) {
+      return (
+        <UserDashboard
+          onNavigate={navigate}
+          initialSymptom={initialSymptom}
+          initialCategory={initialCategory}
+        />
+      );
+    }
+    return <LoginPage onNavigate={navigate} notice={authNotice || 'Please sign in to access your Patient Dashboard.'} />;
   }
 
   // Default Route: Health Orbit Pro™ Redesigned Landing Page
@@ -307,41 +329,57 @@ function MainRouter() {
       {/* Main Page Layout */}
       <main>
         {/* 1. Multilingual Demo Videos (All 6 Languages: EN, HI, MR, GU, BN, AR) */}
-        <DemoVideoSection />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <DemoVideoSection />
+        </div>
 
         {/* 2. Explore by Category: 10 clinical pill buttons with inline chatboard */}
-        <ExploreCategories onSelectCategory={handleSelectCategory} />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <ExploreCategories onSelectCategory={handleSelectCategory} />
+        </div>
 
         {/* 3. How It Works */}
-        <HowItWorksSection
-          onStartAssessment={() => navigate('/user/dashboard')}
-          onSelectStep={(stepPath) => navigate(stepPath)}
-        />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <HowItWorksSection
+            onStartAssessment={() => navigate('/user/dashboard')}
+            onSelectStep={(stepPath) => navigate(stepPath)}
+          />
+        </div>
 
         {/* 4. Doctor Profile */}
-        <DoctorProfileSection onStartAssessment={() => navigate('/user/dashboard')} />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <DoctorProfileSection onStartAssessment={() => navigate('/user/dashboard')} />
+        </div>
 
         {/* 5. Risk Levels: Red, Yellow & Green Clinical Guidance */}
-        <RiskLevelsSection onStartAssessment={() => navigate('/user/dashboard')} />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <RiskLevelsSection onStartAssessment={() => navigate('/user/dashboard')} />
+        </div>
 
         {/* 6. Privacy / DPDP: Digital Personal Data Protection Act 2023 */}
-        <DPDPSection />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <DPDPSection />
+        </div>
 
         {/* 7. FAQ: Frequently Asked Questions */}
-        <FAQSection />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <FAQSection />
+        </div>
 
         {/* 8. Hero: brand, heading, description and complete doctor banner (Moved right above Feedback) */}
-        <Hero
-          onStartAssessment={() => navigate('/user/dashboard')}
-          onExploreCategories={() => {
-            const el = document.getElementById('categories');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-          onOpenDisclaimer={() => setShowDisclaimer(true)}
-        />
+        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
+          <Hero
+            onStartAssessment={() => navigate('/user/dashboard')}
+            onExploreCategories={() => {
+              const el = document.getElementById('categories');
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            onOpenDisclaimer={() => setShowDisclaimer(true)}
+          />
+        </div>
 
         {/* 9. Feedback and Footer */}
-        <div id="patient-feedback" className="py-12 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div id="patient-feedback" className="py-12 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
           <FeedbackCard />
         </div>
       </main>

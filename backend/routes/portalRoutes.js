@@ -99,6 +99,57 @@ function requirePortalUser(req, res, next) {
 }
 
 export const portalRouter = express.Router();
+
+const consentRateWindow = new Map();
+function checkConsentRateLimit(ip) {
+  const now = Date.now();
+  const entry = consentRateWindow.get(ip) || { count: 0, resetAt: now + 60_000 };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + 60_000;
+  }
+  entry.count += 1;
+  consentRateWindow.set(ip, entry);
+  return entry.count <= 30;
+}
+
+/**
+ * POST /api/portal/consent
+ * Minimal server-side DPDP consent audit log (supports both authenticated and public landing visitors).
+ */
+portalRouter.post('/consent', async (req, res) => {
+  try {
+    const ip = (req.ip || 'unknown').replace('::ffff:', '');
+    if (!checkConsentRateLimit(ip)) {
+      return res.status(429).json({ success: false, error: 'Too many consent requests.' });
+    }
+    await ensurePortalTables();
+    let userEmail = null;
+    const jwtSecret = getValidatedJwtSecret();
+    const authHeader = req.headers.authorization || '';
+    if (jwtSecret && authHeader.startsWith('Bearer ')) {
+      try {
+        const payload = verifyJwt(authHeader.slice(7).trim(), jwtSecret);
+        userEmail = String(payload.email || payload.sub || '').trim().toLowerCase() || null;
+      } catch {
+        userEmail = null;
+      }
+    }
+    const consentType = String(req.body?.consentType || 'dpdp_session_storage').slice(0, 64);
+    const consentStatus = req.body?.consentStatus === 'withdrawn' ? 'withdrawn' : 'granted';
+    const consentVersion = String(req.body?.consentVersion || '2023-v1').slice(0, 32);
+    const id = 'cons-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex');
+
+    await pool.query(
+      'INSERT INTO dpdp_consent_audit (id, user_email, consent_type, consent_status, consent_version) VALUES (?, ?, ?, ?, ?)',
+      [id, userEmail, consentType, consentStatus, consentVersion]
+    );
+    return res.status(201).json({ success: true, id, consentStatus });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 portalRouter.use(requirePortalUser);
 
 // Profile & Settings
@@ -280,28 +331,6 @@ portalRouter.delete('/reports/:id', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Report not found.' });
     }
     return res.json({ success: true, deletedId: req.params.id });
-  } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
-  }
-});
-
-/**
- * POST /api/portal/consent
- * Minimal server-side DPDP consent audit log (no unnecessary personal data stored).
- */
-portalRouter.post('/consent', async (req, res) => {
-  try {
-    await ensurePortalTables();
-    const consentType = String(req.body?.consentType || 'dpdp_session_storage').slice(0, 64);
-    const consentStatus = req.body?.consentStatus === 'withdrawn' ? 'withdrawn' : 'granted';
-    const consentVersion = String(req.body?.consentVersion || '2023-v1').slice(0, 32);
-    const id = 'cons-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex');
-
-    await pool.query(
-      'INSERT INTO dpdp_consent_audit (id, user_email, consent_type, consent_status, consent_version) VALUES (?, ?, ?, ?, ?)',
-      [id, req.portalEmail || null, consentType, consentStatus, consentVersion]
-    );
-    return res.status(201).json({ success: true, id, consentStatus });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }

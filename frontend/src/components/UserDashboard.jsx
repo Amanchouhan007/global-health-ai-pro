@@ -4,7 +4,6 @@ import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import MinimalSidebar from './dashboard/MinimalSidebar';
 import WorkspaceTopBar from './dashboard/WorkspaceTopBar';
-import MinimalAIAssessmentCard from './dashboard/MinimalAIAssessmentCard';
 import HealthCardShowcase from './HealthCardShowcase';
 import MinimalLibraryView from './dashboard/MinimalLibraryView';
 import HelpModal from './dashboard/HelpModal';
@@ -229,7 +228,12 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
 
   // Save report to library
   const handleSaveReport = (report) => {
-    const updated = userPortalStorage.saveReport(effectiveUser?.email, report);
+    setPortalError('');
+    const updated = userPortalStorage.saveReport(
+      effectiveUser?.email,
+      report,
+      (err) => setPortalError(err)
+    );
     setReports(updated);
   };
 
@@ -441,6 +445,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                     }
                   }
                   externalPrompt={externalPrompt}
+                  onSaveReport={handleSaveReport}
                   onMessagesChange={(msgs) => {
                     const userMsgs = msgs.filter((m) => m.sender === 'user');
                     if (userMsgs.length === 0) return;

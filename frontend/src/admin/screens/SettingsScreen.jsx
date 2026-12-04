@@ -36,6 +36,14 @@ export default function SettingsScreen({ navigateTo, showToast }) {
   const [notifForm, setNotifForm] = useState({ ...settings.notifications });
   const [systemForm, setSystemForm] = useState({ ...settings.systemLimits });
 
+  useEffect(() => {
+    setGeneralForm({ ...settings.general });
+    setProfileForm({ ...settings.profile });
+    setSecurityForm({ ...settings.security });
+    setNotifForm({ ...settings.notifications });
+    setSystemForm({ ...settings.systemLimits });
+  }, [settings]);
+
   // Password Change
   const [passwordForm, setPasswordForm] = useState({ current: '', newPass: '', confirm: '' });
 

@@ -596,22 +596,12 @@ export function useAdminStore() {
 
     await fetchDocumentsFromBackend();
 
-    globalStore = {
-      ...globalStore,
-      activities: [
-        {
-          id: 'act-' + Date.now(),
-          action: 'Document Uploaded & Indexed',
-          target: result.document.title || title,
-          category: result.document.category || category,
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          status: 'Completed',
-          user: store.settings.profile.name
-        },
-        ...globalStore.activities
-      ]
-    };
-    emitChange();
+    await addActivity({
+      action: 'Document Uploaded & Indexed',
+      target: result.document.title || title,
+      category: result.document.category || category,
+      status: 'Completed',
+    });
     return mapBackendDocument(result.document);
   };
 
@@ -687,22 +677,12 @@ export function useAdminStore() {
   return { ok: false, error: data?.error || `Approval update failed (${res.status})` };
       }
       await fetchDocumentsFromBackend();
-      globalStore = {
-        ...globalStore,
-        activities: [
-          {
-            id: 'act-' + Date.now(),
-            action: `Document ${approvalStatus}`,
-            target: data.document?.title || id,
-            category: 'Approval',
-            timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-            status: 'Completed',
-            user: store.settings.profile.name
-          },
-          ...globalStore.activities
-        ]
-      };
-      emitChange();
+      await addActivity({
+        action: `Document ${approvalStatus}`,
+        target: data.document?.title || id,
+        category: 'Approval',
+        status: 'Completed',
+      });
 
   return { ok: true, document: data.document };
     } catch (err) {
@@ -728,22 +708,12 @@ export function useAdminStore() {
       }
 
       await fetchDocumentsFromBackend();
-      globalStore = {
-        ...globalStore,
-        activities: [
-          {
-            id: 'act-' + Date.now(),
-            action: 'Document Deleted',
-            target: docToDelete ? docToDelete.title : id,
-            category: docToDelete ? docToDelete.category : 'Library',
-            timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-            status: 'Removed',
-            user: store.settings.profile.name
-          },
-          ...globalStore.activities
-        ]
-      };
-      emitChange();
+      await addActivity({
+        action: 'Document Deleted',
+        target: docToDelete ? docToDelete.title : id,
+        category: docToDelete ? docToDelete.category : 'Library',
+        status: 'Removed',
+      });
 
   return { ok: true };
     } catch (err) {
@@ -1199,6 +1169,27 @@ export function useAdminStore() {
     }
   };
 
+  const fetchDocumentFile = async (docId) => {
+    try {
+      const res = await fetch(apiUrl(`/api/documents/${encodeURIComponent(docId)}/file`), {
+        headers: getOptionalAuthHeaders(),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return { ok: false, url: null, error: data?.error || `File unavailable (HTTP ${res.status})` };
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      if (typeof window !== 'undefined') {
+        window.__GLOBAL_HEALTH_FILE_CACHE__ = window.__GLOBAL_HEALTH_FILE_CACHE__ || {};
+        window.__GLOBAL_HEALTH_FILE_CACHE__[docId] = { url, name: docId };
+      }
+      return { ok: true, url, error: null };
+    } catch (err) {
+      return { ok: false, url: null, error: err?.message || 'Unable to load document file.' };
+    }
+  };
+
   const fetchAiLogs = async () => {
     try {
       const res = await fetch(apiUrl('/api/config/logs'), {
@@ -1255,6 +1246,7 @@ export function useAdminStore() {
     // CRUD operations
     refreshDocuments,
     fetchDocumentChunks,
+    fetchDocumentFile,
     uploadDocument,
     replaceDocumentFile,
     updateApprovalStatus,

@@ -43,6 +43,8 @@ export default function DraggableDisclaimerBox({
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef({ mouseX: 0, mouseY: 0, posX: 0, posY: 0 });
   const didDragRef = useRef(false);
+  const preExpandPosRef = useRef(null);
+  const prevExpandedRef = useRef(false);
 
   // Initialize position to bottom-left once mounted & clamp on resize/orientation change
   useEffect(() => {
@@ -77,10 +79,14 @@ export default function DraggableDisclaimerBox({
     }
   }, [isOpenExternal]);
 
-  // Adjust Y position when expanding so the box never clips past the bottom viewport
+  // Adjust Y position when expanding so it doesn't clip, and restore original position when collapsing
   useEffect(() => {
-    if (isExpanded) {
-      setPosition(prev => {
+    const wasExpanded = prevExpandedRef.current;
+    prevExpandedRef.current = isExpanded;
+
+    if (isExpanded && !wasExpanded) {
+      setPosition((prev) => {
+        preExpandPosRef.current = { ...prev };
         const estimatedHeight = 520;
         const maxAllowedY = Math.max(76, window.innerHeight - estimatedHeight - 20);
         if (prev.y > maxAllowedY) {
@@ -88,6 +94,12 @@ export default function DraggableDisclaimerBox({
         }
         return prev;
       });
+    } else if (!isExpanded && wasExpanded) {
+      const saved = preExpandPosRef.current;
+      preExpandPosRef.current = null;
+      const defaultY = Math.max(72, window.innerHeight - 180);
+      const defaultX = window.innerWidth < 640 ? 12 : 24;
+      setPosition(saved || { x: defaultX, y: defaultY });
     }
   }, [isExpanded]);
 
@@ -262,7 +274,11 @@ export default function DraggableDisclaimerBox({
             {/* Expand / Minimize Toggle */}
             <button
               type="button"
-              onClick={() => setIsExpanded(!isExpanded)}
+              onClick={() => {
+                const next = !isExpanded;
+                setIsExpanded(next);
+                if (!next && onCloseExternal) onCloseExternal();
+              }}
               className="p-1 rounded-lg hover:bg-white/15 text-white/90 hover:text-white transition-colors cursor-pointer"
               title={isExpanded ? 'Collapse' : 'Expand'}
               aria-label="Toggle details"

@@ -160,7 +160,7 @@ export default function Footer({ onOpenDisclaimer, onOpenAgeGate, onNavigate }) 
               <li>
                 <button 
                   type="button" 
-                  onClick={() => onNavigate ? onNavigate('/user/dashboard') : (window.location.pathname = '/user/dashboard')}
+                  onClick={() => onNavigate ? onNavigate('/login') : (window.location.pathname = '/login')}
                   className="hover:text-white transition-colors text-left flex items-center gap-1 text-emerald-400 font-semibold py-0.5 block cursor-pointer"
                 >
                   {t('footer', 'patientDashboard', 'Patient Dashboard')} <ExternalLink className="w-3 h-3" />
@@ -169,7 +169,7 @@ export default function Footer({ onOpenDisclaimer, onOpenAgeGate, onNavigate }) 
               <li>
                 <button 
                   type="button" 
-                  onClick={() => onNavigate ? onNavigate('/admin/dashboard') : (window.location.pathname = '/admin/dashboard')}
+                  onClick={() => onNavigate ? onNavigate('/login') : (window.location.pathname = '/login')}
                   className="hover:text-white transition-colors text-left flex items-center gap-1 py-0.5 block cursor-pointer"
                 >
                   {t('footer', 'adminPortal', 'Clinical Admin Portal')} <ExternalLink className="w-3 h-3" />

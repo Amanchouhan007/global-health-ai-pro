@@ -49,7 +49,8 @@ export default function FloatingHealthChatbot({
   initialMessages = null,
   onStartAssessment,
   customQuickPrompts = null,
-  externalPrompt = null
+  externalPrompt = null,
+  onSaveReport = null
 }) {
   const { currentLang, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
@@ -58,6 +59,7 @@ export default function FloatingHealthChatbot({
   const [attachedFile, setAttachedFile] = useState(null);
   const [isListening, setIsListening] = useState(false);
   const [showUploadMenu, setShowUploadMenu] = useState(false);
+  const [savedReportIds, setSavedReportIds] = useState({});
   const categoryTitle = activeCategory?.title || activeCategory?.name;
   const categoryConfig = getCategoryChatConfig(activeCategory?.id);
 
@@ -594,6 +596,41 @@ export default function FloatingHealthChatbot({
                         .map((s) => (typeof s === 'string' ? s : s?.title || s?.institution || 'Clinical Reference'))
                         .join(' • ')}
                     </span>
+                  </div>
+                )}
+
+                {isAi && onSaveReport && msg.id && !String(msg.id).startsWith('welcome') && (
+                  <div className="mt-2.5 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={Boolean(savedReportIds[msg.id])}
+                      onClick={() => {
+                        const msgIdx = messages.findIndex((m) => m.id === msg.id);
+                        const prevUser = msgIdx > 0
+                          ? [...messages.slice(0, msgIdx)].reverse().find((m) => m.sender === 'user')
+                          : null;
+                        const report = {
+                          id: `rep-${Date.now()}`,
+                          title: prevUser?.text
+                            ? (prevUser.text.length > 48 ? `${prevUser.text.slice(0, 48)}...` : prevUser.text)
+                            : `${categoryTitle || 'Clinical'} Guidance Summary`,
+                          category: categoryTitle || 'General Guidance',
+                          urgency: msg.isEmergency ? 'RED' : 'GREEN',
+                          date: new Date().toISOString(),
+                          summary: msg.text,
+                          sources: msg.sources || [],
+                        };
+                        onSaveReport(report);
+                        setSavedReportIds((prev) => ({ ...prev, [msg.id]: true }));
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-colors cursor-pointer ${
+                        savedReportIds[msg.id]
+                          ? 'bg-emerald-50 text-[#2E8B57] border border-emerald-200 cursor-default'
+                          : 'bg-slate-100 hover:bg-[#EBF5F0] text-slate-600 hover:text-[#2E8B57] border border-slate-200'
+                      }`}
+                    >
+                      {savedReportIds[msg.id] ? 'Saved to Library' : 'Save to Library'}
+                    </button>
                   </div>
                 )}
               </div>

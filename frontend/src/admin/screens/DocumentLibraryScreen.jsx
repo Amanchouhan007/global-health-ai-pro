@@ -37,6 +37,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
     documentsError,
     refreshDocuments,
     fetchDocumentChunks,
+    fetchDocumentFile,
     updateApprovalStatus,
     deleteDocument,
     reindexDocument,
@@ -67,6 +68,31 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
   const [metaForm, setMetaForm] = useState({ title: '', category: '', sourceType: '' });
   const [metaSaving, setMetaSaving] = useState(false);
   const [drawerChunksState, setDrawerChunksState] = useState({ loading: false, available: false, chunks: [], cards: [], error: null });
+  const [drawerFileState, setDrawerFileState] = useState({ loading: false, url: null, error: null });
+
+  useEffect(() => {
+    if (!activeDoc || drawerTab !== 'original') {
+      setDrawerFileState({ loading: false, url: null, error: null });
+      return;
+    }
+    const cached = typeof window !== 'undefined' && window.__GLOBAL_HEALTH_FILE_CACHE__?.[activeDoc.id]?.url;
+    if (activeDoc.fileUrl || activeDoc.fileDataUrl || cached) {
+      setDrawerFileState({ loading: false, url: activeDoc.fileUrl || activeDoc.fileDataUrl || cached, error: null });
+      return;
+    }
+    let cancelled = false;
+    setDrawerFileState({ loading: true, url: null, error: null });
+    fetchDocumentFile(activeDoc.id).then((res) => {
+      if (!cancelled) {
+        setDrawerFileState({
+          loading: false,
+          url: res?.ok ? res.url : null,
+          error: res?.ok ? null : (res?.error || 'Original file unavailable.'),
+        });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [activeDoc, drawerTab]);
 
   useEffect(() => {
     if (!activeDoc || drawerTab !== 'chunks') return;
@@ -90,8 +116,8 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
   const effectiveFileUrl = useMemo(() => {
     if (!activeDoc) return null;
     const cached = typeof window !== 'undefined' && window.__GLOBAL_HEALTH_FILE_CACHE__?.[activeDoc.id]?.url;
-    return activeDoc.fileUrl || activeDoc.fileDataUrl || cached || null;
-  }, [activeDoc]);
+    return activeDoc.fileUrl || activeDoc.fileDataUrl || cached || drawerFileState.url || null;
+  }, [activeDoc, drawerFileState.url]);
 
   const handleAttachFile = async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -793,6 +819,10 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                         title={`Original Document - ${activeDoc.title}`}
                       />
                     </div>
+                  ) : drawerFileState.loading ? (
+                    <div className="p-8 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      Loading original document from backend storage...
+                    </div>
                   ) : (
                     /* Fallback Document Sheet / Manuscript Preview */
                     <div className="space-y-4">
@@ -800,6 +830,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
                         <div className="flex items-center gap-2">
                           <Info className="w-4 h-4 shrink-0 text-[#2E8B57] dark:text-emerald-400" />
                           <span>
+                            {drawerFileState.error ? `${drawerFileState.error} ` : ''}
                             Complete verified clinical text & structure for this document is displayed below. You can also click <strong>"Attach Local PDF"</strong> above to embed the exact physical PDF file.
                           </span>
                         </div>

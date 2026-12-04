@@ -155,9 +155,13 @@ export const userPortalStorage = {
           localStorage.setItem(getStorageKey(STORAGE_KEYS.SETTINGS, cleanEmail), JSON.stringify(pData.settings));
         }
       }
-      return { conversations, reports };
+      return {
+        conversations,
+        reports,
+        ok: convRes.ok && repRes.ok && profRes.ok,
+      };
     } catch {
-      return { conversations: null, reports: null };
+      return { conversations: null, reports: null, ok: false };
     }
   },
 
@@ -165,14 +169,11 @@ export const userPortalStorage = {
   getConversations(email) {
     try {
       const data = localStorage.getItem(getStorageKey(STORAGE_KEYS.CONVERSATIONS, email));
-      if (!data) {
-        const initial = getInitialConversations();
-        localStorage.setItem(getStorageKey(STORAGE_KEYS.CONVERSATIONS, email), JSON.stringify(initial));
-        return initial;
-      }
-      return JSON.parse(data);
+      if (!data) return [];
+      const parsed = JSON.parse(data);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
-      return getInitialConversations();
+      return [];
     }
   },
 
@@ -266,14 +267,11 @@ export const userPortalStorage = {
   getReports(email) {
     try {
       const data = localStorage.getItem(getStorageKey(STORAGE_KEYS.REPORTS, email));
-      if (!data) {
-        const initial = getInitialReports();
-        localStorage.setItem(getStorageKey(STORAGE_KEYS.REPORTS, email), JSON.stringify(initial));
-        return initial;
-      }
-      return JSON.parse(data);
+      if (!data) return [];
+      const parsed = JSON.parse(data);
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
-      return getInitialReports();
+      return [];
     }
   },
 
@@ -341,16 +339,26 @@ export const userPortalStorage = {
     };
   },
 
-  saveProfile(email, profileData) {
+  saveProfile(email, profileData, onError = null) {
     try {
       localStorage.setItem(getStorageKey(STORAGE_KEYS.PROFILE, email), JSON.stringify(profileData));
       fetch(apiUrl('/api/portal/profile'), {
         method: 'PUT',
         headers: getPortalHeaders(email, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ profile: profileData, settings: this.getSettings(email) }),
-      }).catch(() => {});
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const d = await res.json().catch(() => ({}));
+            onError?.(d?.error || `Failed to save profile (${res.status}).`);
+          }
+        })
+        .catch(() => {
+          onError?.('Unable to reach server to save profile.');
+        });
     } catch (e) {
       console.warn(e);
+      onError?.('Failed to save profile.');
     }
   },
 

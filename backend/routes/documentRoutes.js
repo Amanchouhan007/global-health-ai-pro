@@ -427,7 +427,17 @@ router.get('/:id/file', async (req, res) => {
         error: 'Original file is unavailable (ephemeral container storage or persistent storage not configured).',
       });
     }
-    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(loc.file_name || 'document')}"`);
+    const fileName = String(loc.file_name || 'document');
+    const lowerName = fileName.toLowerCase();
+    const contentType = lowerName.endsWith('.pdf')
+      ? 'application/pdf'
+      : lowerName.endsWith('.txt') || lowerName.endsWith('.md')
+        ? 'text/plain; charset=utf-8'
+        : lowerName.endsWith('.docx')
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : 'application/octet-stream';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(fileName)}"`);
     return res.send(stored.buffer);
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
