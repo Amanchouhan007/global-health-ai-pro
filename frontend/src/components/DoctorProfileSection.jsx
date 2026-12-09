@@ -32,7 +32,7 @@ export default function DoctorProfileSection({ onStartAssessment }) {
                 <img
                   src="/assets/dr_pratap_founder_square.jpg"
                   alt={FOUNDER_INFO.name}
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-top"
                   style={{ imageRendering: '-webkit-optimize-contrast' }}
                   loading="eager"
                 />

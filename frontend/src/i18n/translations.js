@@ -1,4 +1,4 @@
-﻿// Comprehensive Multilingual Translation Catalog for Health2App™
+// Comprehensive Multilingual Translation Catalog for Health2App™
 // Strict 6 Languages: English (EN), Hindi (HI), Marathi (MR), Gujarati (GU), Bengali (BN), Arabic (AR)
 
 export const SUPPORTED_LANGUAGES = [
@@ -58,7 +58,7 @@ export const TRANSLATIONS = {
       "formulaEvidence": "Medical Evidence",
       "formulaOutcome": "Clearer Health Decisions",
       "doctorExperience": "38 Years of Clinical Experience",
-      "doctorRole": "Senior Physician | Family Health Mentor",
+      "doctorRole": "Founder | Senior Physician | Family Health Mentor",
       "doctorCredentials": "Harvard Medical School – Certified Lifestyle & Wellness Coach",
       "startBtn": "Start Symptom Assessment",
       "exploreBtn": "Explore 10 Categories"
@@ -303,7 +303,7 @@ export const TRANSLATIONS = {
       "greenSample": "Mild Tension Headache or Seasonal Runny Nose",
       "greenAction": "Rest in a well-ventilated room, stay hydrated, observe symptoms over 24 hours, and seek clinical advice if symptoms worsen.",
       "ctaBtn": "Evaluate Your Symptoms Now",
-      "mandatedAction": "Mandated Clinical Action:",
+      "mandatedAction": "Suggested Next Step:",
       "samplePrefix": "Sample:",
       "keySymptomsTitle": "Key Symptoms & Manifestations:",
       "evalBtn": "Evaluate Your Symptoms In This Tier",
@@ -327,19 +327,19 @@ export const TRANSLATIONS = {
       ]
     },
     "dpdp": {
-      "badge": "DPDP Act 2023 Compliant • Privacy-First Architecture",
+      "badge": "Built around DPDP Act 2023 principles • Privacy-First Architecture",
       "title": "Your Health Data Belongs to You.",
-      "titleHighlight": "Zero Server Tracking.",
+      "titleHighlight": "Privacy-First Session Handling.",
       "desc": "In compliance with the Indian Digital Personal Data Protection (DPDP) Act 2023, Health2App™ is engineered on a local-first privacy standard. Your symptom queries and checklist selections are processed locally in your session and are never sold or profiled.",
-      "pillar1Title": "Zero Server Tracking",
+      "pillar1Title": "Privacy-First Session Handling",
       "pillar1Desc": "Symptom queries and checklists remain strictly in your browser session. They are never transmitted to external ad brokers or analytics databases.",
       "pillar2Title": "Purpose Limitation",
       "pillar2Desc": "All clinical intelligence inputs are used solely to generate real-time guidance. No user profiling, no behavioral tracking.",
       "pillar3Title": "Right to Erasure",
       "pillar3Desc": "With a single click, purge your entire search history, saved health cards, and session cache from your device.",
-      "pillar4Title": "Statutory 48h Redressal",
+      "pillar4Title": "Privacy & Grievance Support",
       "pillar4Desc": "Our dedicated Data Protection Officer is available for statutory privacy queries with response guarantees under 48 hours.",
-      "consentActive": "Current Local Session Status: Local Privacy Active (Zero Server Tracking)",
+      "consentActive": "Current Local Session Status: Local Privacy Active (Privacy-First Session Handling)",
       "consentWithdrawn": "Ephemeral Mode Active: All local caches purged. Session memory reset on page reload.",
       "withdrawBtn": "Purge Local Session & Activate Ephemeral Mode",
       "restoreBtn": "Restore Local Session Preferences",
@@ -396,7 +396,7 @@ export const TRANSLATIONS = {
       "avatarBadge": "Human Digital Medical Guidance • 6 Languages",
       "title": "Watch Health2App™ Welcome & Onboarding Video",
       "subtitlePrefix": "Join Senior Physician",
-      "subtitleSuffix": "for a photorealistic clinical walkthrough."
+      "subtitleSuffix": "for a AI-assisted clinical walkthrough."
     },
     "footer": {
       "tagline": "India's Own Co-Intelligence Healthcare Platform",
@@ -425,7 +425,7 @@ export const TRANSLATIONS = {
     "draggableDisclaimer": {
       "gripTitle": "DPDP & Clinical Safety",
       "dragMe": "Drag Me",
-      "summary": "Educational Guidance Only: Under Dr Pratap Madhukar (38 Years of Clinical Experience). Zero server tracking under India’s DPDP Act 2023.",
+      "summary": "Educational Guidance Only: Under Dr Pratap Madhukar (38 Years of Clinical Experience). Privacy-First Session Handling under India’s DPDP Act 2023.",
       "emergency": "Emergency: Call 108 / 112",
       "readTerms": "Read DPDP Terms →",
       "purgeBtn": "DPDP Right to Erasure: Purge Local Session Data",

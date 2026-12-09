@@ -12,6 +12,11 @@ export const BRAND = {
   badge: 'Human-led. Science-based. AI-assisted.',
   editorialSignature: 'Human-led. Science-based. AI-assisted.',
   headline: 'Your Health. Our Medical Wisdom.',
+  years_experience: 38,
+  founderCredit: 'Dr. Pratap Madhukar, Founder & Chief Medical Editor',
+  website: 'Health2App.com',
+  editorialPhilosophyTitle: 'The Human Mind Behind Health2App',
+  editorialPhilosophyBody: 'The human mind thinks. Medical knowledge guides. Clinical experience adds wisdom. Research provides the evidence. Artificial intelligence assists. And the patient benefits.',
   fiveStrengths: [
     'Human Intelligence',
     'Medical Wisdom',

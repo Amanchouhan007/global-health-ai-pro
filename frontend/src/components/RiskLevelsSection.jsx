@@ -170,7 +170,7 @@ export default function RiskLevelsSection({ onStartAssessment }) {
               <div className="space-y-1.5">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-amber-600" />
-                  {t('risk', 'mandatedAction', 'Mandated Clinical Action:')}
+                  {t('risk', 'mandatedAction', 'Suggested Next Step:')}
                 </span>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
                   {currentSeverity.action}

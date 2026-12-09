@@ -328,14 +328,22 @@ function MainRouter() {
 
       {/* Main Page Layout */}
       <main>
-        {/* 1. Multilingual Demo Videos (All 6 Languages: EN, HI, MR, GU, BN, AR) */}
+        {/* 1. Primary Symptom Chat & Categories */}
         <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
-          <DemoVideoSection />
+          <div className="max-w-5xl mx-auto px-4 pt-6 pb-2 text-center">
+            <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+              Be knowledgeable about your health, in your own words.
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-slate-600 font-medium">
+              Your health questions. Answers in your own language.
+            </p>
+          </div>
+          <ExploreCategories onSelectCategory={handleSelectCategory} />
         </div>
 
-        {/* 2. Explore by Category: 10 clinical pill buttons with inline chatboard */}
+        {/* 2. Multilingual Demo Videos (All 6 Languages: EN, HI, MR, GU, BN, AR) */}
         <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
-          <ExploreCategories onSelectCategory={handleSelectCategory} />
+          <DemoVideoSection />
         </div>
 
         {/* 3. How It Works */}
@@ -382,11 +390,13 @@ function MainRouter() {
         }}
       />
 
-      {/* 14. Attractive DPDP 2023 Draggable Box on Landing Page */}
-      <DraggableDisclaimerBox
-        isOpenExternal={showDisclaimer}
-        onCloseExternal={() => setShowDisclaimer(false)}
-      />
+      {/* 14. Attractive DPDP 2023 Draggable Box on Landing Page (desktop only) */}
+      <div className="hidden md:block">
+        <DraggableDisclaimerBox
+          isOpenExternal={showDisclaimer}
+          onCloseExternal={() => setShowDisclaimer(false)}
+        />
+      </div>
 
       <AgeVerificationModal
         isOpenManual={showAgeGate}

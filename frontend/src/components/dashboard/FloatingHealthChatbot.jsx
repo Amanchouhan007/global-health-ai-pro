@@ -1,5 +1,6 @@
-﻿import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { apiUrl } from '../../config/api';
+import { checkRedFlag, detectCountry, EMERGENCY } from '../../utils/redflag';
 import {
   MessageSquare,
   X,
@@ -107,6 +108,25 @@ export default function FloatingHealthChatbot({
       return prev;
     });
   }, [currentLang, activeCategory?.id]);
+
+  const [whatsappPreviewText, setWhatsappPreviewText] = useState(null);
+
+  const [chatMode, setChatMode] = useState(() => {
+    try {
+      return sessionStorage.getItem('health2app_chat_mode') || 'patient';
+    } catch {
+      return 'patient';
+    }
+  });
+
+  const handleModeChange = (mode) => {
+    setChatMode(mode);
+    try {
+      sessionStorage.setItem('health2app_chat_mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const chatContainerRef = useRef(null);
   const inputRef = useRef(null);
@@ -285,12 +305,18 @@ export default function FloatingHealthChatbot({
   const handleWhatsAppShare = () => {
     const conversation = messages
       .slice(-4)
-      .map(m => `${m.sender === 'ai' ? 'Dr. Pratap Madhukar' : 'Patient'}: ${m.text}`)
+      .map(m => `${m.sender === 'ai' ? 'Health2App™ Clinical Assistant' : 'User'}: ${m.text}`)
       .join('\n\n');
 
-    const shareText = `*Health2App™ - Dr. Pratap Madhukar Clinical Consultation*\n\n${conversation}\n\n_Note: Physician-supervised clinical symptom guidance._\nVisit: https://healthorbitpro.org`;
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
-    window.open(url, '_blank');
+    const shareText = `*Health2App™ — Clinical Guidance Summary*\n\n${conversation}\n\n_Note: For health education only. WhatsApp is not an emergency service._`;
+    setWhatsappPreviewText(shareText);
+  };
+
+  const confirmWhatsAppShare = () => {
+    if (!whatsappPreviewText) return;
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappPreviewText)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setWhatsappPreviewText(null);
   };
 
   const isInitialMount = useRef(true);
@@ -344,7 +370,7 @@ export default function FloatingHealthChatbot({
   const buildUnavailableReply = (text, currentAttachment) => {
     const isEmergency = detectEmergencyRedFlags(text);
     const unavailableMessages = {
-      EN: 'Live AI guidance is temporarily unavailable right now. Please try sending your question again in a moment.',
+      EN: "Our clinical assistant is currently experiencing high demand and couldn't complete this response right away. Please try again in a moment, or explore our verified Health Cards below.\n\nIf you are experiencing severe or urgent symptoms (such as chest pain, difficulty breathing, or sudden weakness), please seek immediate medical care or call local emergency services.",
       HI: 'लाइव AI सेवा अभी अस्थायी रूप से उपलब्ध नहीं है। कृपया थोड़ी देर बाद अपना प्रश्न फिर से भेजें।',
       MR: 'थेट AI सेवा सध्या तात्पुरती उपलब्ध नाही. कृपया थोड्या वेळाने तुमचा प्रश्न पुन्हा पाठवा.',
       GU: 'લાઇવ AI સેવા હાલમાં અસ્થાયી રૂપે ઉપલબ્ધ નથી. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો.',
@@ -394,6 +420,39 @@ export default function FloatingHealthChatbot({
     setMessages(prev => [...prev, userMsg]);
     setInputMessage('');
     setAttachedFile(null);
+
+    const redFlagType = checkRedFlag(messageText);
+    const countryCode = detectCountry();
+    const countryEmergency = EMERGENCY[countryCode] || EMERGENCY.DEFAULT;
+    const emergencyNumberText = countryEmergency.main
+      ? `Call ${countryEmergency.ambulance && countryEmergency.ambulance !== countryEmergency.main ? `${countryEmergency.ambulance} / ${countryEmergency.main}` : countryEmergency.main} now`
+      : 'Call your local emergency number or go to the nearest emergency department immediately';
+
+    if (redFlagType === 'selfharm') {
+      const crisisMsg = {
+        id: (Date.now() + 1).toString(),
+        sender: 'ai',
+        isEmergency: true,
+        urgency: 'RED',
+        text: `**This could be an emergency — Immediate Support Available**\n\nYou do not have to go through this alone. Please reach out to a trusted person or contact emergency/crisis support right now.\n\n• ${emergencyNumberText}.${countryEmergency.mental ? `\n• Mental health support: ${countryEmergency.mental}` : ''}`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages(prev => [...prev, crisisMsg]);
+      return;
+    }
+
+    if (redFlagType) {
+      const instantEmergencyMsg = {
+        id: (Date.now() + 1).toString(),
+        sender: 'ai',
+        isEmergency: true,
+        urgency: 'RED',
+        text: `**This could be an emergency**\n\nYour message mentions possible ${redFlagType} warning symptoms. ${emergencyNumberText}. Do not drive yourself.`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages(prev => [...prev, instantEmergencyMsg]);
+    }
+
     setIsTyping(true);
     if (onMessageSent) {
       onMessageSent(messageText);
@@ -439,21 +498,45 @@ export default function FloatingHealthChatbot({
       return;
     }
 
-    try {
-      const response = await fetch(apiUrl('/api/chat'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          language: currentLang || 'EN',
-          category: activeCategory?.id || 'symptoms',
-          history: recentHistory
-        })
-      });
+    const fetchWithTimeout = async (timeoutMs) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(apiUrl('/api/chat'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            message: text,
+            language: currentLang || 'EN',
+            category: activeCategory?.id || 'symptoms',
+            history: recentHistory
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.replyText) {
+          throw new Error(data?.error || `AI request failed (${res.status})`);
+        }
+        return data;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
 
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data?.replyText) {
-        throw new Error(data?.error || `AI request failed (${response.status})`);
+    try {
+      const startTs = Date.now();
+      let data;
+      try {
+        data = await fetchWithTimeout(20000);
+      } catch (firstErr) {
+        const elapsed = Date.now() - startTs;
+        if (elapsed < 21000) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const remaining = Math.max(2000, 25000 - (Date.now() - startTs));
+          data = await fetchWithTimeout(remaining);
+        } else {
+          throw firstErr;
+        }
       }
 
       setMessages(prev => [...prev, {
@@ -466,12 +549,14 @@ export default function FloatingHealthChatbot({
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }]);
     } catch {
-      const isEmergency = detectEmergencyRedFlags(text);
+      const isEmergency = Boolean(redFlagType) || detectEmergencyRedFlags(text);
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         sender: 'ai',
+        isServiceUnavailable: true,
+        retryText: text,
         text: buildUnavailableReply(text, null),
-        urgency: isEmergency ? 'RED' : null,
+        urgency: isEmergency ? 'YELLOW' : null,
         sources: [],
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }]);
@@ -552,9 +637,18 @@ export default function FloatingHealthChatbot({
                 {isAi && (
                   <div className={`flex items-center justify-between gap-2 pb-2 mb-2 flex-wrap border-b ${isDarkBoard ? 'border-emerald-900/10' : 'border-slate-100'
                     }`}>
-                    <span className="text-[11px] font-black text-[#D81B60] uppercase tracking-wider">
-                      Dr. Pratap Madhukar • Clinical Consultation
+                    <span className="text-[11px] font-black text-[#059669] uppercase tracking-wider">
+                      Health2App™ Clinical Assistant
                     </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard?.writeText(msg.text || '')}
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        title="Copy clinical response"
+                      >
+                        Copy
+                      </button>
                     {msg.urgency && (
                       <div>
                         {msg.urgency === 'RED' && (
@@ -577,6 +671,7 @@ export default function FloatingHealthChatbot({
                         )}
                       </div>
                     )}
+                    </div>
                   </div>
                 )}
 
@@ -593,18 +688,80 @@ export default function FloatingHealthChatbot({
                   </div>
                 )}
 
-                <div className="text-xs sm:text-[13.5px] leading-relaxed">{renderFormattedText(msg.text)}</div>
+                {isAi ? (() => {
+                  const raw = String(msg.text || '');
+                  const sectionRegex = /(?:^|\n)(?:#{1,3}\s*|\*\*)?(Clinical Summary|Key Symptoms(?: and Findings)?|Possible Differential Diagnoses|Missing Clinical Information|Supporting(?: Clinical)? Evidence|Suggested Next Steps?|Red Flags(?: \/ Emergency Considerations)?)(?:\*\*)?:?\s*\n/gi;
+                  const matches = [...raw.matchAll(sectionRegex)];
+                  if (matches.length >= 2) {
+                    const sections = matches.map((m, idx) => {
+                      const start = m.index + m[0].length;
+                      const end = idx + 1 < matches.length ? matches[idx + 1].index : raw.length;
+                      return { title: m[1].trim(), body: raw.slice(start, end).trim() };
+                    }).filter((s) => s.body);
+                    if (sections.length >= 2) {
+                      return (
+                        <div className="space-y-2.5 text-xs sm:text-[13.5px] leading-relaxed">
+                          {sections.map((sec, sIdx) => (
+                            <div key={sIdx} className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/80">
+                              <div className="text-[11px] font-black uppercase tracking-wide text-[#059669] mb-1">
+                                {sec.title}
+                              </div>
+                              <div>{renderFormattedText(sec.body)}</div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }
+                  }
+                  return <div className="text-xs sm:text-[13.5px] leading-relaxed">{renderFormattedText(msg.text)}</div>;
+                })() : (
+                  <div className="text-xs sm:text-[13.5px] leading-relaxed">{renderFormattedText(msg.text)}</div>
+                )}
 
-                {/* Response Sources (only when explicitly returned) */}
+                {/* Response Sources (expandable, only when explicitly returned by backend) */}
                 {isAi && msg.sources && msg.sources.length > 0 && (
-                  <div className={`mt-3 pt-2.5 border-t text-[10px] flex items-center gap-1.5 flex-wrap ${isDarkBoard ? 'border-emerald-900/10 text-slate-500' : 'border-slate-100 text-slate-500'
-                    }`}>
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#059669] shrink-0" />
-                    <span>
-                      {msg.sources
-                        .map((s) => (typeof s === 'string' ? s : s?.title || s?.institution || 'Clinical Reference'))
-                        .join(' • ')}
-                    </span>
+                  <details className={`mt-3 pt-2.5 border-t text-[10.5px] ${isDarkBoard ? 'border-emerald-900/10 text-slate-600' : 'border-slate-100 text-slate-600'}`}>
+                    <summary className="flex items-center gap-1.5 cursor-pointer font-semibold text-[#059669] select-none">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                      <span>Sources &amp; References ({msg.sources.length})</span>
+                    </summary>
+                    <ul className="mt-1.5 pl-5 list-disc space-y-0.5 text-[10px] text-slate-600">
+                      {msg.sources.map((s, sIdx) => (
+                        <li key={sIdx}>{typeof s === 'string' ? s : s?.title || s?.institution || 'Clinical Reference'}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
+                {isAi && msg.isServiceUnavailable && (
+                  <div className="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (onClose) onClose();
+                        const el = document.getElementById('explore-categories') || document.querySelector('main');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer"
+                    >
+                      Browse Symptom Cards
+                    </button>
+                    {msg.retryText && (
+                      <button
+                        type="button"
+                        onClick={() => handleSend(msg.retryText)}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors cursor-pointer"
+                      >
+                        Try Again
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleWhatsAppShare}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[#059669] hover:bg-emerald-50 transition-colors cursor-pointer"
+                    >
+                      Share on WhatsApp
+                    </button>
                   </div>
                 )}
 
@@ -1015,8 +1172,8 @@ export default function FloatingHealthChatbot({
               <div className="flex items-center gap-1.5 leading-tight flex-wrap">
                 <h3 className="text-xs font-black tracking-tight truncate">
                   {categoryTitle
-                    ? `${t('chat', 'botName', 'Dr. Pratap Madhukar')} • ${categoryTitle}`
-                    : t('chat', 'botName', 'Dr. Pratap Clinical Consultation')}
+                    ? `Health2App™ Clinical Assistant • ${categoryTitle}`
+                    : 'Health2App™ Clinical Assistant'}
                 </h3>
                 <span className="text-[8.5px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40">
                   {t('chat', 'live', 'Live')}
@@ -1024,8 +1181,8 @@ export default function FloatingHealthChatbot({
               </div>
               <p className="text-[9.5px] text-emerald-200/80 font-medium truncate">
                 {categoryTitle
-                  ? (activeCategory?.desc || activeCategory?.description || t('chat', 'botStatus', 'Supervised by Dr. Pratap Madhukar • 38 Yrs Experience'))
-                  : t('chat', 'botStatus', 'Supervised by Dr. Pratap Madhukar • 38 Yrs Experience')}
+                  ? (activeCategory?.desc || activeCategory?.description || 'AI-powered clinical knowledge and decision-support assistant.')
+                  : 'AI-powered clinical knowledge and decision-support assistant.'}
               </p>
             </div>
           </div>
@@ -1062,7 +1219,120 @@ export default function FloatingHealthChatbot({
         {renderMessages()}
 
         {/* Quick Prompts */}
-        {renderQuickPrompts()}
+        {/* Welcome & Dual-Experience Mode Switcher */}
+        <div className="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="text-left">
+            <p className="text-[11px] font-bold text-slate-800">
+              Hello! Welcome to Health2App™. <span className="font-normal text-slate-600">How would you like to use Health2App™?</span>
+            </p>
+          </div>
+          <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => handleModeChange('patient')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                chatMode === 'patient'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Patient
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeChange('professional')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                chatMode === 'professional'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Healthcare Professional
+            </button>
+          </div>
+        </div>
+
+        {/* Mode-Specific Functional Action Buttons */}
+        {messages.length <= 1 && (
+          <div className="px-4 py-2 bg-white border-b border-slate-100 flex flex-wrap gap-1.5">
+            {(chatMode === 'professional'
+              ? [
+                  {
+                    label: 'Clinical Summary',
+                    onClick: () => {
+                      setInputMessage('Please provide a structured clinical summary (Key Findings, Differential Considerations, Missing Info, Next Steps) for: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Differential Considerations',
+                    onClick: () => {
+                      setInputMessage('List possible differential diagnoses and red flags to rule out for: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Search Approved Docs',
+                    onClick: () => {
+                      setInputMessage('Search approved clinical documents and cite exact sources/pages for: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Export Clinical Note',
+                    onClick: () => {
+                      const note = messages.map((m) => `[${m.sender === 'ai' ? 'Health2App Clinical Assistant' : 'Clinician'}] ${m.text}`).join('\n\n');
+                      const blob = new Blob([note], { type: 'text/plain;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `health2app-clinical-note-${Date.now()}.txt`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    },
+                  },
+                ]
+              : [
+                  {
+                    label: 'Check Symptoms',
+                    onClick: () => {
+                      setInputMessage('I have these symptoms: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Understand a Report',
+                    onClick: () => fileInputRef.current?.click(),
+                  },
+                  {
+                    label: 'Explain a Medical Term',
+                    onClick: () => {
+                      setInputMessage('Please explain this medical term in simple language: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'General Health Info',
+                    onClick: () => {
+                      setInputMessage('I have a general health question about: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                ]
+            ).map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                onClick={action.onClick}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EDF5F1] hover:bg-emerald-100 text-[#064E3B] border border-emerald-200/80 transition-colors cursor-pointer"
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+
 
         {/* Input Bar */}
         {renderInputBar()}
@@ -1204,7 +1474,120 @@ export default function FloatingHealthChatbot({
           {renderMessages()}
 
           {/* Quick Prompts */}
-          {renderQuickPrompts()}
+          {/* Welcome & Dual-Experience Mode Switcher */}
+        <div className="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="text-left">
+            <p className="text-[11px] font-bold text-slate-800">
+              Hello! Welcome to Health2App™. <span className="font-normal text-slate-600">How would you like to use Health2App™?</span>
+            </p>
+          </div>
+          <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => handleModeChange('patient')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                chatMode === 'patient'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Patient
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeChange('professional')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                chatMode === 'professional'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Healthcare Professional
+            </button>
+          </div>
+        </div>
+
+        {/* Mode-Specific Functional Action Buttons */}
+        {messages.length <= 1 && (
+          <div className="px-4 py-2 bg-white border-b border-slate-100 flex flex-wrap gap-1.5">
+            {(chatMode === 'professional'
+              ? [
+                  {
+                    label: 'Clinical Summary',
+                    onClick: () => {
+                      setInputMessage('Please provide a structured clinical summary (Key Findings, Differential Considerations, Missing Info, Next Steps) for: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Differential Considerations',
+                    onClick: () => {
+                      setInputMessage('List possible differential diagnoses and red flags to rule out for: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Search Approved Docs',
+                    onClick: () => {
+                      setInputMessage('Search approved clinical documents and cite exact sources/pages for: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Export Clinical Note',
+                    onClick: () => {
+                      const note = messages.map((m) => `[${m.sender === 'ai' ? 'Health2App Clinical Assistant' : 'Clinician'}] ${m.text}`).join('\n\n');
+                      const blob = new Blob([note], { type: 'text/plain;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `health2app-clinical-note-${Date.now()}.txt`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    },
+                  },
+                ]
+              : [
+                  {
+                    label: 'Check Symptoms',
+                    onClick: () => {
+                      setInputMessage('I have these symptoms: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'Understand a Report',
+                    onClick: () => fileInputRef.current?.click(),
+                  },
+                  {
+                    label: 'Explain a Medical Term',
+                    onClick: () => {
+                      setInputMessage('Please explain this medical term in simple language: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                  {
+                    label: 'General Health Info',
+                    onClick: () => {
+                      setInputMessage('I have a general health question about: ');
+                      inputRef.current?.focus();
+                    },
+                  },
+                ]
+            ).map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                onClick={action.onClick}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EDF5F1] hover:bg-emerald-100 text-[#064E3B] border border-emerald-200/80 transition-colors cursor-pointer"
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+
 
           {/* Input Bar */}
           {renderInputBar()}
@@ -1213,6 +1596,50 @@ export default function FloatingHealthChatbot({
 
       {/* Live Camera Modal */}
       {renderCameraModal()}
+
+      {/* WhatsApp Share Preview & Explicit Consent Modal */}
+      {whatsappPreviewText !== null && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-slate-900">Share on WhatsApp — Preview</h3>
+              <button
+                type="button"
+                onClick={() => setWhatsappPreviewText(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Close preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-600">
+              Review or edit the summary below before sharing. WhatsApp is not an emergency service.
+            </p>
+            <textarea
+              rows={6}
+              value={whatsappPreviewText}
+              onChange={(e) => setWhatsappPreviewText(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#059669]"
+            />
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setWhatsappPreviewText(null)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmWhatsAppShare}
+                className="px-3.5 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold cursor-pointer"
+              >
+                Share on WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -19,7 +19,7 @@ import { COMPANY_INFO, FOUNDER_INFO } from '../config/company';
 import { useLanguage } from '../context/LanguageContext';
 
 /**
- * DraggableDisclaimerBox - DPDP Act 2023 Compliant Clinical Governance & Safety Box
+ * DraggableDisclaimerBox - Built around DPDP Act 2023 principles Clinical Governance & Safety Box
  * Interactive, smooth-draggable floating widget positioned on the landing page.
  * Provides instant transparency into local-first privacy, emergency guidance limitations,
  * and user statutory rights under the Indian DPDP Act 2023.
@@ -320,7 +320,7 @@ export default function DraggableDisclaimerBox({
             <div className="flex items-start gap-2 text-slate-700">
               <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
               <p className="leading-snug text-[11px] text-slate-600 font-medium">
-                {t('draggableDisclaimer', 'summary', `Educational Guidance Only: Under ${FOUNDER_INFO.name} (${FOUNDER_INFO.experience}). Zero server tracking under India's DPDP Act 2023.`)}
+                {t('draggableDisclaimer', 'summary', `Educational Guidance Only: Under ${FOUNDER_INFO.name} (${FOUNDER_INFO.experience}). Privacy-First Session Handling under India's DPDP Act 2023.`)}
               </p>
             </div>
 

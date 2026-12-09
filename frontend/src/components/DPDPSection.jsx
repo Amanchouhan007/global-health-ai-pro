@@ -67,10 +67,10 @@ export default function DPDPSection() {
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-2.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EBF5F0] text-[#059669] text-xs font-bold uppercase tracking-wider border border-emerald-200">
             <ShieldCheck className="w-4 h-4 text-[#059669]" />
-            <span>{t('dpdp', 'badge', 'DPDP Act 2023 Compliant • Privacy-First Architecture')}</span>
+            <span>{t('dpdp', 'badge', 'Built around DPDP Act 2023 principles • Privacy-First Architecture')}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            {t('dpdp', 'title', 'Your Health Data Belongs to You.')} <span className="text-[#059669]">{t('dpdp', 'titleHighlight', 'Zero Server Tracking.')}</span>
+            {t('dpdp', 'title', 'Your Health Data Belongs to You.')} <span className="text-[#059669]">{t('dpdp', 'titleHighlight', 'Privacy-First Session Handling.')}</span>
           </h2>
           <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
             {t('dpdp', 'desc', 'In compliance with the Indian Digital Personal Data Protection (DPDP) Act 2023, Health2App™ is engineered on a local-first privacy standard. Your symptom queries and checklist selections are processed locally in your session and are never sold or profiled.')}
@@ -83,7 +83,7 @@ export default function DPDPSection() {
             <div className="w-10 h-10 rounded-xl bg-[#EBF5F0] flex items-center justify-center text-[#059669] mb-3">
               <Lock className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-black text-slate-900 mb-2">{t('dpdp', 'pillar1Title', 'Zero Server Tracking')}</h3>
+            <h3 className="text-lg font-black text-slate-900 mb-2">{t('dpdp', 'pillar1Title', 'Privacy-First Session Handling')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
               {t('dpdp', 'pillar1Desc', 'Symptom queries and checklists remain strictly in your browser session. They are never transmitted to external ad brokers or analytics databases.')}
             </p>
@@ -113,7 +113,7 @@ export default function DPDPSection() {
             <div className="w-10 h-10 rounded-xl bg-[#EBF5F0] flex items-center justify-center text-[#059669] mb-3">
               <FileText className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-black text-slate-900 mb-2">{t('dpdp', 'pillar4Title', 'Statutory 48h Redressal')}</h3>
+            <h3 className="text-lg font-black text-slate-900 mb-2">{t('dpdp', 'pillar4Title', 'Privacy & Grievance Support')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
               {t('dpdp', 'pillar4Desc', 'Our dedicated Data Protection Officer is available for statutory privacy queries with response guarantees under 48 hours.')}
             </p>
