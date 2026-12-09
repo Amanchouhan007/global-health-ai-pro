@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+﻿import React, { useState, useRef } from 'react';
 import { apiUrl } from '../../config/api';
 import {
   UploadCloud,
@@ -179,7 +179,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
       <div className="bg-white dark:bg-[#0F1C36] rounded-2xl p-6 border border-emerald-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <UploadCloud className="w-6 h-6 text-[#2E8B57] dark:text-emerald-400" />
+            <UploadCloud className="w-6 h-6 text-[#059669] dark:text-emerald-400" />
             <span>{t('admin', 'uploadTitle', 'Upload Healthcare Knowledge Document')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 font-medium mt-1">
@@ -209,8 +209,8 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
             onClick={() => fileInputRef.current && fileInputRef.current.click()}
             className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer bg-white dark:bg-[#0F1C36] flex flex-col items-center justify-center min-h-[240px] ${
               isDragging
-                ? 'border-[#2E8B57] bg-[#F4F9F6] dark:bg-[#15274D] scale-[1.01]'
-                : 'border-emerald-200/80 dark:border-slate-800 hover:border-[#2E8B57] dark:hover:border-emerald-400 hover:bg-[#F4F9F6] dark:hover:bg-slate-800/40'
+                ? 'border-[#059669] bg-[#F4F9F6] dark:bg-[#15274D] scale-[1.01]'
+                : 'border-emerald-200/80 dark:border-slate-800 hover:border-[#059669] dark:hover:border-emerald-400 hover:bg-[#F4F9F6] dark:hover:bg-slate-800/40'
             }`}
           >
             <input
@@ -222,7 +222,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
               className="hidden"
             />
             
-            <div className="w-14 h-14 rounded-2xl bg-[#EBF5F0] dark:bg-emerald-900/50 text-[#2E8B57] dark:text-emerald-400 flex items-center justify-center mb-3 shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#EBF5F0] dark:bg-emerald-900/50 text-[#059669] dark:text-emerald-400 flex items-center justify-center mb-3 shadow-xs">
               <UploadCloud className="w-7 h-7 stroke-[2.2]" />
             </div>
 
@@ -231,7 +231,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
             </div>
             
             <div className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-              <span>or </span><span className="text-[#2E8B57] dark:text-emerald-400 font-bold underline">{t('admin', 'browseFiles', 'browse files')}</span> <span>{t('admin', 'fromComputer', 'from your computer')}</span>
+              <span>or </span><span className="text-[#059669] dark:text-emerald-400 font-bold underline">{t('admin', 'browseFiles', 'browse files')}</span> <span>{t('admin', 'fromComputer', 'from your computer')}</span>
             </div>
 
             <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-400 dark:text-slate-300 bg-slate-50 dark:bg-[#0B132B] px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800">
@@ -255,7 +255,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                   className="flex items-center justify-between p-2.5 rounded-xl bg-[#F4F9F6] dark:bg-[#0B132B] border border-emerald-200/70 dark:border-slate-800 text-xs"
                 >
                   <div className="flex items-center gap-2.5 truncate">
-                    <FileText className="w-4 h-4 text-[#2E8B57] dark:text-emerald-400 shrink-0" />
+                    <FileText className="w-4 h-4 text-[#059669] dark:text-emerald-400 shrink-0" />
                     <div className="truncate">
                       <div className="font-bold text-slate-900 dark:text-white truncate">{file.name}</div>
                       <div className="text-[10px] text-slate-400 dark:text-slate-400">
@@ -281,7 +281,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
           {/* Guidelines Box */}
           <div className="bg-[#F4F9F6] dark:bg-[#0B132B] rounded-2xl p-4 border border-emerald-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-200 space-y-1.5">
             <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-[#2E8B57] dark:text-emerald-400" />
+              <Info className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400" />
               <span>Indexing Standards</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-300 leading-relaxed">
@@ -311,7 +311,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="e.g. Clinical Practice Guidelines for Adult Diabetes 2026"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] focus:border-[#2E8B57] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium"
               />
             </div>
 
@@ -324,7 +324,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 <select
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#2E8B57] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
                 >
                   <option value="Health Guidelines" className="dark:bg-[#0B132B] dark:text-white">Health Guidelines</option>
                   <option value="Medical Research" className="dark:bg-[#0B132B] dark:text-white">Medical Research</option>
@@ -342,7 +342,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 <select
                   value={formData.sourceType}
                   onChange={(e) => setFormData({ ...formData, sourceType: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#2E8B57] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
                 >
                   <option value="WHO Guideline" className="dark:bg-[#0B132B] dark:text-white">WHO Guideline</option>
                   <option value="Clinical Protocol" className="dark:bg-[#0B132B] dark:text-white">Clinical Protocol</option>
@@ -361,7 +361,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 <select
                   value={formData.language}
                   onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#2E8B57] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
                 >
                   <option value="English" className="dark:bg-[#0B132B] dark:text-white">English</option>
                   <option value="Hindi" className="dark:bg-[#0B132B] dark:text-white">Hindi (हिंदी)</option>
@@ -377,7 +377,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                   value={formData.tags}
                   onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
                   placeholder="Comma-separated tags (e.g. Cardiology, BP, Adult)"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] focus:border-[#2E8B57] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium"
                 />
               </div>
             </div>
@@ -390,7 +390,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Brief summary of document clinical scope and audience..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] focus:border-[#2E8B57] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium resize-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0B132B] focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium resize-none"
               ></textarea>
             </div>
 
@@ -402,7 +402,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 disabled={files.length === 0}
                 className={`w-full py-3.5 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   files.length > 0
-                    ? 'bg-[#2E8B57] hover:bg-[#247147] text-white shadow-md shadow-emerald-900/15'
+                    ? 'bg-[#059669] hover:bg-[#047857] text-white shadow-md shadow-emerald-900/15'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                 }`}
               >
@@ -419,7 +419,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                     {pipelineState.step === 'completed' ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                     ) : (
-                      <RefreshCw className="w-5 h-5 text-[#2E8B57] dark:text-emerald-400 animate-spin" />
+                      <RefreshCw className="w-5 h-5 text-[#059669] dark:text-emerald-400 animate-spin" />
                     )}
                     <span>
                       {pipelineState.step === 'validating' && 'Stage 1/4: File Validation & Security Scan...'}
@@ -429,14 +429,14 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                       {pipelineState.step === 'completed' && 'Processing Complete! Available to AI.'}
                     </span>
                   </span>
-                  <span className="font-black text-[#2E8B57] dark:text-emerald-400 text-sm">{pipelineState.progress}%</span>
+                  <span className="font-black text-[#059669] dark:text-emerald-400 text-sm">{pipelineState.progress}%</span>
                 </div>
 
                 {/* Progress Bar */}
                 <div className="w-full h-2.5 rounded-full bg-emerald-100 overflow-hidden">
                   <div
                     className={`h-full transition-all duration-500 ${
-                      pipelineState.step === 'completed' ? 'bg-emerald-500' : 'bg-[#2E8B57]'
+                      pipelineState.step === 'completed' ? 'bg-emerald-500' : 'bg-[#059669]'
                     }`}
                     style={{ width: `${pipelineState.progress}%` }}
                   ></div>
@@ -467,7 +467,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                   <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
                     <button
                       onClick={() => navigateTo('library')}
-                      className="w-full sm:w-auto flex-1 py-2.5 px-4 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] transition-colors cursor-pointer text-center"
+                      className="w-full sm:w-auto flex-1 py-2.5 px-4 rounded-xl bg-[#059669] text-white font-bold text-xs hover:bg-[#047857] transition-colors cursor-pointer text-center"
                     >
                       View in Document Library
                     </button>

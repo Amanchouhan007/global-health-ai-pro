@@ -311,7 +311,7 @@ const INITIAL_AI_CONFIG = {
     showConfidenceScores: true
   },
   safetyInstructions: {
-    systemPrompt: `You are GlobalHealthAI, an evidence-grounded clinical health AI assistant. Your role is to provide trustworthy symptom education, preventive lifestyle guidance, and safe next clinical steps based solely on approved medical literature.
+    systemPrompt: `You are Health2App, an evidence-grounded clinical health AI assistant. Your role is to provide trustworthy symptom education, preventive lifestyle guidance, and safe next clinical steps based solely on approved medical literature.
 
 CRITICAL RULES:
 1. NEVER claim to provide a confirmed medical diagnosis.
@@ -331,7 +331,7 @@ CRITICAL RULES:
 // Initial System Settings
 const INITIAL_SETTINGS = {
   general: {
-    appName: 'GlobalHealthAI',
+    appName: 'Health2App',
     tagline: 'Symptom Education • Clinical Guidance • Safe Next Steps',
     defaultLanguage: 'English',
     timezone: 'Asia/Kolkata (UTC +05:30)',
@@ -532,7 +532,7 @@ export function useAdminStore() {
 
   // Top Statistics Calculation (Real computed database values)
   const totalDocuments = store.documents.length;
-  // In GlobalHealthAI: Every document uploaded by Admin is treated as an approved knowledge source!
+  // In Health2App: Every document uploaded by Admin is treated as an approved knowledge source!
   const approvedDocuments = store.documents.filter(d => d.approvalStatus === 'approved').length;
   
   // Distinct topics/tags across documents

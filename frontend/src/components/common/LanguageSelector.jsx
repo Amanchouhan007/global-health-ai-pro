@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import { Globe, ChevronDown, Check } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -24,15 +24,15 @@ export default function LanguageSelector({ className = '', align = 'right', comp
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-emerald-200/90 dark:border-slate-700 bg-[#F4F9F6] dark:bg-slate-800 text-xs font-bold text-[#2E8B57] dark:text-emerald-300 hover:bg-[#EBF5F0] dark:hover:bg-slate-700 transition-all cursor-pointer shadow-2xs select-none"
+        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-emerald-200/90 dark:border-slate-700 bg-[#F4F9F6] dark:bg-slate-800 text-xs font-bold text-[#059669] dark:text-emerald-300 hover:bg-[#EBF5F0] dark:hover:bg-slate-700 transition-all cursor-pointer shadow-2xs select-none"
         title="Select Language / भाषा चुनें"
         aria-label="Select Language"
       >
-        <Globe className="w-3.5 h-3.5 text-[#2E8B57] dark:text-emerald-400 shrink-0" />
+        <Globe className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400 shrink-0" />
         <span className="font-semibold text-[11px] sm:text-xs">
           {compact ? activeLangConfig.code : activeLangConfig.nativeName}
         </span>
-        <ChevronDown className={`w-3 h-3 text-slate-400 dark:text-slate-500 transition-transform duration-150 ${isOpen ? 'rotate-180 text-[#2E8B57]' : ''}`} />
+        <ChevronDown className={`w-3 h-3 text-slate-400 dark:text-slate-500 transition-transform duration-150 ${isOpen ? 'rotate-180 text-[#059669]' : ''}`} />
       </button>
 
       {isOpen && (
@@ -57,7 +57,7 @@ export default function LanguageSelector({ className = '', align = 'right', comp
                   }}
                   className={`w-full text-left px-2.5 py-2 rounded-xl font-medium cursor-pointer flex items-center justify-between transition-colors ${
                     isSelected
-                      ? 'bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#2E8B57] dark:text-emerald-300 font-bold'
+                      ? 'bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-300 font-bold'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
@@ -65,7 +65,7 @@ export default function LanguageSelector({ className = '', align = 'right', comp
                     <span className="text-xs">{l.nativeName}</span>
                     <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase">({l.code})</span>
                   </div>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-[#2E8B57] dark:text-emerald-400 stroke-[2.5]" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400 stroke-[2.5]" />}
                 </button>
               );
             })}

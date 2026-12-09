@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   MessageSquareText,
   Activity,
@@ -26,8 +26,8 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
 
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#2E8B57] shadow-2xs">
-            <ShieldCheck className="w-4 h-4 text-[#2E8B57]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#059669] shadow-2xs">
+            <ShieldCheck className="w-4 h-4 text-[#059669]" />
             <span>{t('howItWorks', 'badge', 'Clinical Intelligence Architecture')}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
@@ -51,12 +51,12 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
           >
             <div className="space-y-4">
               <div className="flex items-center justify-end">
-                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#2E8B57]">
+                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#059669]">
                   {t('howItWorks', 'step1Tag', 'Text, Voice or Report')}
                 </span>
               </div>
 
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#2E8B57]">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#059669]">
                 <MessageSquareText className="w-7 h-7 stroke-[2.3]" />
               </div>
 
@@ -76,13 +76,13 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
               <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-emerald-100 space-y-2.5">
                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
                   <span>{t('howItWorks', 'previewInputTitle', 'Input Interface Preview')}</span>
-                  <span className="text-[#2E8B57] font-extrabold flex items-center gap-1">● {t('howItWorks', 'previewVoiceActive', 'Voice Dictation Active')}</span>
+                  <span className="text-[#059669] font-extrabold flex items-center gap-1">● {t('howItWorks', 'previewVoiceActive', 'Voice Dictation Active')}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-2xs">
                   {t('howItWorks', 'previewSampleSymptom', '"Severe right-sided throbbing headache with light sensitivity since yesterday morning..."')}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-[#2E8B57] border border-emerald-200">{t('howItWorks', 'previewPillEnglish', '✓ Natural English')}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-[#059669] border border-emerald-200">{t('howItWorks', 'previewPillEnglish', '✓ Natural English')}</span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 text-[#0F766E] border border-teal-200">{t('howItWorks', 'previewPillRegional', '✓ Hindi / Regional')}</span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-pink-50 text-[#D81B60] border border-pink-200">{t('howItWorks', 'previewPillPdf', '✓ Lab PDF Attached')}</span>
                 </div>
@@ -91,7 +91,7 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-800">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> {t('howItWorks', 'previewSafetyValidated', 'Clinical safety validated')}</span>
-              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/describe-symptoms'); }} className="text-xs font-black text-[#2E8B57] hover:underline flex items-center gap-1 cursor-pointer">
+              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/describe-symptoms'); }} className="text-xs font-black text-[#059669] hover:underline flex items-center gap-1 cursor-pointer">
                 {t('howItWorks', 'previewTryInput', 'Try Input')} <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -107,12 +107,12 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
           >
             <div className="space-y-4">
               <div className="flex items-center justify-end">
-                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#2E8B57]">
+                <span className="text-xs font-black px-3 py-1 rounded-full border bg-[#EBF5F0] border-emerald-200 text-[#059669]">
                   {t('howItWorks', 'step3Tag', 'Evidence Guidance')}
                 </span>
               </div>
 
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#2E8B57]">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EBF5F0] border border-emerald-200 text-[#059669]">
                 <FileCheck2 className="w-7 h-7 stroke-[2.3]" />
               </div>
 
@@ -147,7 +147,7 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-0.5 text-slate-600">
-                  <span className="text-[11px] font-bold text-[#2E8B57]">
+                  <span className="text-[11px] font-bold text-[#059669]">
                     {t('howItWorks', 'previewPillChecklist', '✓ Doctor Appointment Checklist')}
                   </span>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#FDE047] text-slate-900 border border-amber-300">
@@ -159,7 +159,7 @@ export default function HowItWorksSection({ onStartAssessment, onSelectStep }) {
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm font-bold text-emerald-800">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> {t('howItWorks', 'previewActionable', 'Actionable guidance')}</span>
-              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/actionable-guidance'); }} className="text-xs font-black text-[#2E8B57] hover:underline flex items-center gap-1 cursor-pointer">
+              <button type="button" onClick={(e) => { e.stopPropagation(); goToStep('/workflow/actionable-guidance'); }} className="text-xs font-black text-[#059669] hover:underline flex items-center gap-1 cursor-pointer">
                 {t('howItWorks', 'previewStartNow', 'Start Now')} <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

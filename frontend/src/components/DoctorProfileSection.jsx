@@ -13,7 +13,7 @@ export default function DoctorProfileSection({ onStartAssessment }) {
   const { currentLang, t } = useLanguage();
 
   return (
-    <section id="about" className="w-full min-h-screen flex items-center py-8 sm:py-12 bg-gradient-to-br from-[#2E8B57] via-[#0E6B44] to-[#09432A] text-white border-b border-emerald-950/10 scroll-mt-0 relative overflow-hidden">
+    <section id="about" className="w-full min-h-screen flex items-center py-8 sm:py-12 bg-gradient-to-br from-[#059669] via-[#0E6B44] to-[#09432A] text-white border-b border-emerald-950/10 scroll-mt-0 relative overflow-hidden">
       <div id="founder" className="absolute top-0 left-0"></div>
 
       {/* Subtle background decoration */}
@@ -39,10 +39,6 @@ export default function DoctorProfileSection({ onStartAssessment }) {
               </div>
 
               <div className="mt-5 space-y-2">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 text-xs sm:text-sm font-bold">
-                  <Award className="w-4 h-4" />
-                  <span>{t('doctor', 'mentorBadge', 'Chief Medical Mentor')}</span>
-                </div>
                 <h3 className="text-2xl sm:text-3xl font-black text-white">{FOUNDER_INFO.name}</h3>
                 <p className="text-base sm:text-lg text-emerald-100 font-semibold">
                   {t('hero', 'doctorRole', FOUNDER_INFO.role)}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -45,7 +45,7 @@ export default function MinimalLibraryView({
   };
 
   const handleShare = (report) => {
-    const text = `*GlobalHealthAI Summary*\n${report.title}\n${report.summaryText}`;
+    const text = `*Health2App™ Summary*\n${report.title}\n${report.summaryText}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -93,7 +93,7 @@ export default function MinimalLibraryView({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by topic, symptom, or summary..."
-          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#0F1C36] border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#2E8B57] shadow-2xs"
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#0F1C36] border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#059669] shadow-2xs"
         />
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
       </div>
@@ -134,7 +134,7 @@ export default function MinimalLibraryView({
                       </span>
                     </div>
 
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2E8B57] transition-colors truncate">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#059669] transition-colors truncate">
                       {rep.title}
                     </h4>
 
@@ -215,7 +215,7 @@ export default function MinimalLibraryView({
                     </span>
                   </div>
 
-                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#2E8B57] transition-colors truncate">
+                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#059669] transition-colors truncate">
                     {conv.title}
                   </h4>
 
@@ -225,7 +225,7 @@ export default function MinimalLibraryView({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2E8B57] group-hover:translate-x-0.5 transition-transform">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#059669] group-hover:translate-x-0.5 transition-transform">
                     <span>Open</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </div>
@@ -240,7 +240,7 @@ export default function MinimalLibraryView({
                         }
                       }}
                       title="Rename conversation"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#2E8B57] hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#059669] hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   LayoutGrid,
   ArrowRight,
@@ -279,8 +279,8 @@ export default function ExploreCategories({ onActiveCategoryChange, onSelectCate
                 cat.isMain
                   ? 'bg-gradient-to-r from-[#D81B60] to-[#BE185D] hover:from-[#BE185D] hover:to-[#9D174D] text-white font-extrabold ring-2 ring-pink-300/90 shadow-[0_4px_14px_rgba(216,27,96,0.32)]'
                   : isActive
-                  ? 'bg-[#2E8B57] text-white font-bold shadow-sm border border-[#2E8B57] ring-2 ring-emerald-200'
-                  : 'bg-white text-slate-700 font-bold hover:bg-[#2E8B57] hover:text-white border border-slate-200/90 hover:border-[#2E8B57] shadow-2xs'
+                  ? 'bg-[#059669] text-white font-bold shadow-sm border border-[#059669] ring-2 ring-emerald-200'
+                  : 'bg-white text-slate-700 font-bold hover:bg-[#059669] hover:text-white border border-slate-200/90 hover:border-[#059669] shadow-2xs'
               }`}
             >
               {cat.isMain && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0" />}
@@ -302,8 +302,8 @@ export default function ExploreCategories({ onActiveCategoryChange, onSelectCate
                 onClick={() => setActiveSubItem(isSubActive ? null : sub)}
                 className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   isSubActive
-                    ? 'bg-[#2E8B57] text-white shadow-xs'
-                    : 'bg-[#EBF5F0] text-[#2E8B57] hover:bg-[#2E8B57] hover:text-white border border-emerald-200/80'
+                    ? 'bg-[#059669] text-white shadow-xs'
+                    : 'bg-[#EBF5F0] text-[#059669] hover:bg-[#059669] hover:text-white border border-emerald-200/80'
                 }`}
               >
                 {sub.title}
@@ -341,7 +341,7 @@ export default function ExploreCategories({ onActiveCategoryChange, onSelectCate
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#059669] flex items-center justify-center">
                   <LayoutGrid className="w-5 h-5" />
                 </div>
                 <div>
@@ -371,7 +371,7 @@ export default function ExploreCategories({ onActiveCategoryChange, onSelectCate
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('categories', 'searchPlaceholder', 'Search specialty (e.g. Heart, Pediatrics, Diabetes, Neurology)...')}
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#2E8B57] focus:ring-2 focus:ring-emerald-100"
+                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#059669] focus:ring-2 focus:ring-emerald-100"
               />
             </div>
 
@@ -390,11 +390,11 @@ export default function ExploreCategories({ onActiveCategoryChange, onSelectCate
                         selectActiveCategory(cat.id);
                       }
                     }}
-                    className="p-3 rounded-xl border border-slate-200 hover:border-[#2E8B57] hover:bg-[#F2F8F5] text-left transition-all cursor-pointer group flex items-start gap-2.5"
+                    className="p-3 rounded-xl border border-slate-200 hover:border-[#059669] hover:bg-[#F2F8F5] text-left transition-all cursor-pointer group flex items-start gap-2.5"
                   >
-                    <span className={`w-3 h-3 rounded-full ${cat.dotColor || 'bg-[#2E8B57]'} shrink-0 mt-0.5`} />
+                    <span className={`w-3 h-3 rounded-full ${cat.dotColor || 'bg-[#059669]'} shrink-0 mt-0.5`} />
                     <div className="min-w-0 flex-1">
-                      <span className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-[#2E8B57] block truncate">
+                      <span className="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-[#059669] block truncate">
                         {cat.title || cat.name}
                       </span>
                       <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 leading-snug">

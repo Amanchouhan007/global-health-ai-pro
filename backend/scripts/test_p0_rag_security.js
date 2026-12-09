@@ -202,6 +202,8 @@ test('Kimi API reliability: retries transient 503 and does not retry 401 auth fa
   const origQuery = pool.query.bind(pool);
   const origFetch = global.fetch;
   const origKimiKey = process.env.KIMI_API_KEY;
+  const origAiProvider = process.env.AI_PROVIDER;
+  delete process.env.AI_PROVIDER;
 
   pool.query = async (sql) => {
     if (String(sql).includes('FROM ai_config')) {
@@ -263,6 +265,7 @@ test('Kimi API reliability: retries transient 503 and does not retry 401 auth fa
     pool.query = origQuery;
     global.fetch = origFetch;
     if (origKimiKey !== undefined) process.env.KIMI_API_KEY = origKimiKey; else delete process.env.KIMI_API_KEY;
+    if (origAiProvider !== undefined) process.env.AI_PROVIDER = origAiProvider; else delete process.env.AI_PROVIDER;
   }
 });
 

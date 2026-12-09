@@ -172,6 +172,8 @@ test('Chatbot API: grounded approved answer, citations, missing-source short-cir
   };
 
   const origFetch = global.fetch;
+  process.env.AI_PROVIDER = 'kimi';
+  process.env.KIMI_API_KEY = 'test-mock-key';
   const origKimiKey = process.env.KIMI_API_KEY;
   // Mock Kimi AI response (if called)
   process.env.KIMI_API_KEY = 'sk-test-mock-key-for-unit-test';

@@ -1,15 +1,15 @@
-/**
+﻿/**
  * Verified Founder & Company Configuration
  * Contains verified clinical credentials and company contact information.
  */
 export const FOUNDER_INFO = {
   name: 'Dr Pratap Madhukar',
-  role: 'Senior Physician | Family Health Mentor',
+  role: 'Founder | Senior Physician | Family Health Mentor',
   credentials: 'Harvard Medical School – Certified Lifestyle & Wellness Coach',
   experience: '38 Years of Clinical Experience',
   clinicalEditorNote: 'Clinical Editor & Chief Medical Mentor',
   photo: '/assets/dr-pratap-portrait-mountain.jpg',
-  quote: 'Over 38 years in clinical medicine, I have seen too many patients delay critical care for red-flag symptoms or endure sleepless nights over benign conditions. Health Orbit Pro™ combines human medical insight with AI to bring structured, calm guidance to every family.',
+  quote: 'In my 38 years of medical practice, I have seen people ignore serious symptoms and lose sleep over minor health problems. Health Orbit Pro™ brings medical experience and AI together to help every family know when to worry, what to do and when to seek medical help.',
   pillars: [
     { title: '38+ Years Practice', desc: 'Decades of direct patient consultations and primary care' },
     { title: '1,000+ Health Cards', desc: 'Evidence-based clinical taxonomy and red-flag rules' },
@@ -18,8 +18,8 @@ export const FOUNDER_INFO = {
 };
 
 export const COMPANY_INFO = {
-  platformName: 'Health Orbit Pro™',
-  mission: 'Empowering families with accessible, evidence-backed clinical guidance guidance in 5 languages.',
+  platformName: 'Health2App™',
+  mission: 'Empowering families with accessible, evidence-backed clinical guidance in 5 languages.',
   officialEmail: 'contact@healthorbitpro.org',
   supportEmail: 'support@healthorbitpro.org',
   grievanceEmail: 'grievance@healthorbitpro.org',

@@ -1,4 +1,4 @@
-// Comprehensive Multilingual Translation Catalog for Health Orbit Pro™
+﻿// Comprehensive Multilingual Translation Catalog for Health2App™
 // Strict 6 Languages: English (EN), Hindi (HI), Marathi (MR), Gujarati (GU), Bengali (BN), Arabic (AR)
 
 export const SUPPORTED_LANGUAGES = [
@@ -135,7 +135,7 @@ export const TRANSLATIONS = {
       "subtitle": "Physician-supervised symptom dialogue. Type your symptoms or tap a sample query.",
       "botName": "Dr. Pratap • Human Digital Medical Guidance",
       "botStatus": "Active • 38 Yrs Experience",
-      "welcome": "Hello there! 👋 I am your Health Orbit Pro Assistant, supervised by Dr. Pratap Madhukar. Describe any symptom or ask a health question, and I will give you instant, clinically grounded guidance guidance, danger-sign checks, and safe next steps.",
+      "welcome": "Hello there! 👋 I am your Health2App Assistant, supervised by Dr. Pratap Madhukar. Describe any symptom or ask a health question, and I will give you instant, clinically grounded guidance, danger-sign checks, and safe next steps.",
       "placeholder": "Type a symptom or health question...",
       "sendBtn": "Send",
       "sampleChips": [
@@ -152,7 +152,7 @@ export const TRANSLATIONS = {
       "docType2Sub": "JPG, PNG, WebP (Prescriptions, skin, X-Rays)",
       "docType3": "Camera / Scan Document",
       "docType3Sub": "Click photo of prescription or medicine",
-      "privacyNotice": "Clinical privacy: Files are analyzed securely for guidance guidance only.",
+      "privacyNotice": "Clinical privacy: Files are analyzed securely for guidance only.",
       "supervisionBadge": "Physician-supervised guidance & evidence guidance",
       "shareWhatsApp": "Share on WhatsApp",
       "evaluating": "Evaluating",
@@ -199,7 +199,7 @@ export const TRANSLATIONS = {
     },
     "howItWorks": {
       "badge": "Clinical Intelligence Architecture",
-      "title": "How Health Orbit Pro™ Works",
+      "title": "How Health2App™ Works",
       "subtitle": "A transparent, 2-step clinical process designed to transform symptom uncertainty into calm, evidence-based guidance.",
       "step1Tag": "Text, Voice or Report",
       "step1Title": "Describe Your Symptoms",
@@ -252,10 +252,10 @@ export const TRANSLATIONS = {
     "doctor": {
       "mentorBadge": "Chief Medical Mentor",
       "name": "Dr Pratap Madhukar",
-      "role": "Senior Physician | Family Health Mentor",
+      "role": "Founder | Senior Physician | Family Health Mentor",
       "credentials": "Harvard Medical School – Certified Lifestyle & Wellness Coach • 38 Years of Clinical Experience",
       "messageTitle": "A Clinical Message from the Founder",
-      "quote": "Over 38 years in clinical medicine, I have seen too many patients delay critical care for red-flag symptoms or endure sleepless nights over benign conditions. Health Orbit Pro™ combines human medical insight with AI to bring structured, calm guidance to every family.",
+      "quote": "In my 38 years of medical practice, I have seen people ignore serious symptoms and lose sleep over minor health problems. Health Orbit Pro™ brings medical experience and AI together to help every family know when to worry, what to do and when to seek medical help.",
       "pillar1Title": "Evidence Base",
       "pillar1Text": "ICMR & WHO Protocols",
       "pillar2Title": "Clinical Review",
@@ -266,7 +266,7 @@ export const TRANSLATIONS = {
     },
     "videos": {
       "badge": "Doctor-Led Demonstrations",
-      "title": "Watch How Health Orbit Pro™ Works in 90 Seconds",
+      "title": "Watch How Health2App™ Works in 90 Seconds",
       "subtitle": "Experience our real, multi-language clinical guidance in action across web and mobile browsers.",
       "tabOverview": "Platform Overview",
       "tabChecker": "Symptom Checker",
@@ -330,11 +330,11 @@ export const TRANSLATIONS = {
       "badge": "DPDP Act 2023 Compliant • Privacy-First Architecture",
       "title": "Your Health Data Belongs to You.",
       "titleHighlight": "Zero Server Tracking.",
-      "desc": "In compliance with the Indian Digital Personal Data Protection (DPDP) Act 2023, Health Orbit Pro™ is engineered on a local-first privacy standard. Your symptom queries and checklist selections are processed locally in your session and are never sold or profiled.",
+      "desc": "In compliance with the Indian Digital Personal Data Protection (DPDP) Act 2023, Health2App™ is engineered on a local-first privacy standard. Your symptom queries and checklist selections are processed locally in your session and are never sold or profiled.",
       "pillar1Title": "Zero Server Tracking",
       "pillar1Desc": "Symptom queries and checklists remain strictly in your browser session. They are never transmitted to external ad brokers or analytics databases.",
       "pillar2Title": "Purpose Limitation",
-      "pillar2Desc": "All clinical intelligence inputs are used solely to generate real-time guidance guidance. No user profiling, no behavioral tracking.",
+      "pillar2Desc": "All clinical intelligence inputs are used solely to generate real-time guidance. No user profiling, no behavioral tracking.",
       "pillar3Title": "Right to Erasure",
       "pillar3Desc": "With a single click, purge your entire search history, saved health cards, and session cache from your device.",
       "pillar4Title": "Statutory 48h Redressal",
@@ -363,12 +363,12 @@ export const TRANSLATIONS = {
       "badge": "Clinical Transparency & FAQ",
       "title": "Frequently Asked Questions",
       "subtitle": "Clear, honest answers regarding data privacy, clinical safety standards, and doctor-approved use.",
-      "q1": "How does Health Orbit Pro™ categorize my symptoms safely?",
-      "a1": "Health Orbit Pro™ applies evidence-based clinical guidance rules curated by Dr. Pratap Madhukar (38 years clinical experience) and ICMR/WHO guidelines. Your inputs are mapped to symptom patterns and categorized into Red (Emergency), Yellow (Doctor in 24–48h), or Green (Safe Self-Care).",
+      "q1": "How does Health2App™ categorize my symptoms safely?",
+      "a1": "Health2App™ applies evidence-based clinical guidance rules curated by Dr. Pratap Madhukar (38 years clinical experience) and ICMR/WHO guidelines. Your inputs are mapped to symptom patterns and categorized into Red (Emergency), Yellow (Doctor in 24–48h), or Green (Safe Self-Care).",
       "q2": "Is my health data stored on your servers or shared with third parties?",
       "a2": "No. In strict adherence with the Indian Digital Personal Data Protection (DPDP) Act 2023, symptom inquiries in guest mode are processed locally in your session memory. We do not maintain server-side health dossiers, track personal health searches, or sell advertising profiles.",
-      "q3": "Does Health Orbit Pro™ provide prescriptions or replace my doctor?",
-      "a3": "No. The platform is designed strictly for educational guidance guidance and consultation preparation. It does not prescribe medications, adjust dosages, or replace in-person examination by a licensed medical practitioner.",
+      "q3": "Does Health2App™ provide prescriptions or replace my doctor?",
+      "a3": "No. The platform is designed strictly for educational guidance and consultation preparation. It does not prescribe medications, adjust dosages, or replace in-person examination by a licensed medical practitioner.",
       "q4": "Are all 1,000 clinical health cards genuinely free?",
       "a4": "Yes. All 1,000 clinical health cards across all 10 core categories are 100% free for individuals and families, with no subscription barriers or paywalls.",
       "q5": "What should I do if I experience a sudden red-flag medical emergency?",
@@ -394,7 +394,7 @@ export const TRANSLATIONS = {
     },
     "demo": {
       "avatarBadge": "Human Digital Medical Guidance • 6 Languages",
-      "title": "Watch Health Orbit Pro™ Welcome & Onboarding Video",
+      "title": "Watch Health2App™ Welcome & Onboarding Video",
       "subtitlePrefix": "Join Senior Physician",
       "subtitleSuffix": "for a photorealistic clinical walkthrough."
     },
@@ -411,7 +411,7 @@ export const TRANSLATIONS = {
       "patientPrivacy": "Patient Data Protection",
       "ethicalAI": "Ethical Healthcare AI Standards",
       "terms": "Terms & Clinical Scope",
-      "disclaimerNotice": "Clinical Safety Notice: Health Orbit Pro™ provides educational clinical guidance and symptom articulacy guidance. It does not establish a doctor-patient relationship and is not an emergency hospital service. In acute emergencies, immediately dial 108 or 112.",
+      "disclaimerNotice": "Clinical Safety Notice: Health2App™ provides educational clinical guidance and symptom articulacy guidance. It does not establish a doctor-patient relationship and is not an emergency hospital service. In acute emergencies, immediately dial 108 or 112.",
       "allRightsReserved": "All rights reserved. Made for family health safety in India.",
       "safetyNotice": "Clinical Safety Notice:",
       "clinicalEditor": "Clinical Editor:",
@@ -432,7 +432,7 @@ export const TRANSLATIONS = {
       "ackBtn": "Acknowledge & Collapse",
       "pillBtn": "DPDP Disclaimer",
       "scopeTitle": "Clinical Scope & Educational Nature",
-      "scopeBody": "Health Orbit Pro™ is a clinical guidance and guidance platform developed under the medical supervision of Dr. Pratap Madhukar (38 Years Experience). It does not establish a doctor-patient relationship and is not an emergency hospital service.",
+      "scopeBody": "Health2App™ is a clinical guidance platform developed under the medical supervision of Dr. Pratap Madhukar (38 Years Experience). It does not establish a doctor-patient relationship and is not an emergency hospital service.",
       "emergencyBody": "In acute emergencies (chest pain, breathing distress, sudden weakness), immediately dial 108 or 112.",
       "dpdpArchTitle": "DPDP Act 2023 • Local-First Architecture",
       "zeroProfilingTitle": "Zero Server Profiling:",
@@ -489,7 +489,7 @@ export const TRANSLATIONS = {
       "activeClinicalCard": "Active Clinical Card"
     },
     "auth": {
-      "title": "Welcome to Health Orbit Pro™",
+      "title": "Welcome to Health2App™",
       "subtitle": "Sign in to access your physician-supervised guidance workspace or administrative management suite.",
       "adminRole": "Administrator",
       "userRole": "Patient / Family User",
@@ -507,11 +507,11 @@ export const TRANSLATIONS = {
       "registerBtn": "Complete Registration",
       "alreadyAccount": "Already have an account?",
       "backToHome": "← Return to Public Homepage",
-      "clinicalDisclaimer": "Physician-supervised guidance guidance. Not an emergency hospital service."
+      "clinicalDisclaimer": "Physician-supervised guidance. Not an emergency hospital service."
     },
     "ageGate": {
       "title": "Age Verification Required",
-      "subtitle": "Health Orbit Pro™ provides physician-supervised guidance guidance. Please confirm your age category to access clinically appropriate information.",
+      "subtitle": "Health2App™ provides physician-supervised guidance. Please confirm your age category to access clinically appropriate information.",
       "adultOption": "I am 18 years or older (Full adult access)",
       "minorOption": "I am under 18 years (Parental / Guardian supervision)",
       "confirmBtn": "Confirm & Proceed",
@@ -533,10 +533,10 @@ export const TRANSLATIONS = {
     },
     "helpModal": {
       "title": "Help & Clinical Guidelines",
-      "subtitle": "GlobalHealthAI Educational Platform",
+      "subtitle": "Health2App Educational Platform",
       "emergencyTitle": "Immediate Medical Emergencies",
       "emergencyDesc": "If experiencing crushing chest pain, sudden difficulty breathing, slurred speech, or heavy uncontrolled bleeding, call 102 / 108 / 112 immediately.",
-      "evalTitle": "How GlobalHealthAI Evaluates Symptoms",
+      "evalTitle": "How Health2App Evaluates Symptoms",
       "evalDesc": "Our system compares user-described health symptoms against 1,000 clinically reviewed cards and peer-reviewed clinical guidance protocols curated by physicians.",
       "privacyTitle": "Privacy & Confidentiality",
       "privacyDesc": "Your personal symptom queries and generated reports are stored privately in your browser session and are never commercialized.",
@@ -552,7 +552,7 @@ export const TRANSLATIONS = {
       "currentPassPlaceholder": "Current Password (Demo: 12345678)",
       "newPassPlaceholder": "New Password",
       "updatePassBtn": "Update Password",
-      "signOutBtn": "Sign Out of GlobalHealthAI"
+      "signOutBtn": "Sign Out of Health2App"
     },
     "admin": {
       "coreNav": "CORE NAVIGATION",
@@ -568,7 +568,7 @@ export const TRANSLATIONS = {
       "backToWebsite": "Back to Live Website",
       "signOut": "Sign Out",
       "adminSessionSignedOut": "Admin session signed out.",
-      "subBanner": "GlobalHealthAI Healthcare SaaS • Knowledge Engineering",
+      "subBanner": "Health2App Healthcare SaaS • Knowledge Engineering",
       "adminConsole": "Admin Console",
       "adminPortal": "Admin Portal",
       "userMgmtTitle": "User Management & Access Control",
@@ -709,7 +709,7 @@ export const TRANSLATIONS = {
       "qaManageAISub": "Model tuning & playground",
       "qaPlatformSettings": "Platform Settings",
       "qaPlatformSettingsSub": "System & admin security",
-      "archVersion": "GlobalHealthAI Clinical Architecture v2.4",
+      "archVersion": "Health2App Clinical Architecture v2.4",
       "sysNotifications": "System Notifications",
       "liveStream": "Live stream",
       "closeNotifications": "Close Notifications",
@@ -1256,7 +1256,7 @@ export const TRANSLATIONS = {
     },
     "demo": {
       "avatarBadge": "मानव डिजिटल चिकित्सा मार्गदर्शन • 6 भाषाएं",
-      "title": "Health Orbit Pro™ स्वागत और ऑनबोर्डिंग वीडियो देखें",
+      "title": "Health2App™ स्वागत और ऑनबोर्डिंग वीडियो देखें",
       "subtitlePrefix": "वरिष्ठ चिकित्सक",
       "subtitleSuffix": "के साथ क्लिनिकल वॉकथ्रू देखें।"
     },
@@ -1294,7 +1294,7 @@ export const TRANSLATIONS = {
       "ackBtn": "स्वीकार करें और छोटा करें",
       "pillBtn": "DPDP अस्वीकरण",
       "scopeTitle": "नैदानिक दायरा एवं शैक्षिक स्वरूप",
-      "scopeBody": "Health Orbit Pro™ डॉ. प्रताप मधुकर (38 वर्ष अनुभव) के चिकित्सीय पर्यवेक्षण में विकसित लक्षण मार्गदर्शन मंच है। यह डॉक्टर-मरीज संबंध स्थापित नहीं करता है और अस्पताल की आपातकालीन सेवा नहीं है।",
+      "scopeBody": "Health2App™ डॉ. प्रताप मधुकर (38 वर्ष अनुभव) के चिकित्सीय पर्यवेक्षण में विकसित लक्षण मार्गदर्शन मंच है। यह डॉक्टर-मरीज संबंध स्थापित नहीं करता है और अस्पताल की आपातकालीन सेवा नहीं है।",
       "emergencyBody": "गंभीर आपात स्थिति में तुरंत 108 या 112 पर कॉल करें।",
       "dpdpArchTitle": "DPDP अधिनियम 2023 • लोकल-फ़र्स्ट आर्किटेक्चर",
       "zeroProfilingTitle": "शून्य सर्वर प्रोफाइलिंग:",
@@ -1571,7 +1571,7 @@ export const TRANSLATIONS = {
       "qaManageAISub": "मॉडल ट्यूनिंग और प्लेग्राउंड",
       "qaPlatformSettings": "प्लेटफ़ॉर्म सेटिंग्स",
       "qaPlatformSettingsSub": "सिस्टम एवं एडमिन सुरक्षा",
-      "archVersion": "GlobalHealthAI क्लिनिकल आर्किटेक्चर v2.4",
+      "archVersion": "Health2App क्लिनिकल आर्किटेक्चर v2.4",
       "sysNotifications": "सिस्टम सूचनाएं",
       "liveStream": "लाइव स्ट्रीम",
       "closeNotifications": "सूचनाएं बंद करें",
@@ -2118,7 +2118,7 @@ export const TRANSLATIONS = {
     },
     "demo": {
       "avatarBadge": "मानवी डिजिटल वैद्यकीय मार्गदर्शन • 6 भाषा",
-      "title": "Health Orbit Pro™ स्वागत आणि ऑनबोर्डिंग व्हिडिओ पहा",
+      "title": "Health2App™ स्वागत आणि ऑनबोर्डिंग व्हिडिओ पहा",
       "subtitlePrefix": "ज्येष्ठ चिकित्सक",
       "subtitleSuffix": "यांच्यासोबत क्लिनिकल मार्गदर्शन पहा."
     },
@@ -2156,7 +2156,7 @@ export const TRANSLATIONS = {
       "ackBtn": "मान्य करा आणि लहान करा",
       "pillBtn": "DPDP अस्वीकरण",
       "scopeTitle": "वैद्यकीय व्याप्ती व शैक्षणिक स्वरूप",
-      "scopeBody": "Health Orbit Pro™ हे डॉ. प्रताप मधुकर (38 वर्षांचा अनुभव) यांच्या वैद्यकीय देखरेखीखाली विकसित केलेले व्यासपीठ आहे. हे डॉक्टर-रुग्ण संबंध प्रस्थापित करत नाही आणि आणीबाणी रुग्णालय सेवा नाही.",
+      "scopeBody": "Health2App™ हे डॉ. प्रताप मधुकर (38 वर्षांचा अनुभव) यांच्या वैद्यकीय देखरेखीखाली विकसित केलेले व्यासपीठ आहे. हे डॉक्टर-रुग्ण संबंध प्रस्थापित करत नाही आणि आणीबाणी रुग्णालय सेवा नाही.",
       "emergencyBody": "तातडीच्या आणीबाणीत त्वरित 108 किंवा 112 वर संपर्क साधा.",
       "dpdpArchTitle": "DPDP कायदा 2023 • लोकल-फर्स्ट आर्किटेक्चर",
       "zeroProfilingTitle": "शून्य सर्व्हर प्रोफाइलिंग:",
@@ -2433,7 +2433,7 @@ export const TRANSLATIONS = {
       "qaManageAISub": "मॉडेल ट्यूनिंग व प्लेग्राउंड",
       "qaPlatformSettings": "प्लॅटफॉर्म सेटिंग्ज",
       "qaPlatformSettingsSub": "सिस्टम व सुरक्षा",
-      "archVersion": "GlobalHealthAI क्लिनिकल आर्किटेक्चर v2.4",
+      "archVersion": "Health2App क्लिनिकल आर्किटेक्चर v2.4",
       "sysNotifications": "सिस्टम सूचना",
       "liveStream": "थेट प्रवाह",
       "closeNotifications": "सूचना बंद करा",
@@ -2980,7 +2980,7 @@ export const TRANSLATIONS = {
     },
     "demo": {
       "avatarBadge": "માનવ ડિજિટલ તબીબી માર્ગદર્શન • 6 ભાષાઓ",
-      "title": "Health Orbit Pro™ સ્વાગત અને ઓનબોર્ડિંગ વિડિઓ જુઓ",
+      "title": "Health2App™ સ્વાગત અને ઓનબોર્ડિંગ વિડિઓ જુઓ",
       "subtitlePrefix": "વરિષ્ઠ તબીબ",
       "subtitleSuffix": "સાથે ક્લિનિકલ વોકથ્રુ જુઓ."
     },
@@ -3018,7 +3018,7 @@ export const TRANSLATIONS = {
       "ackBtn": "સ્વીકારો અને નાનું કરો",
       "pillBtn": "DPDP ડિસ્ક્લેમર",
       "scopeTitle": "ક્લિનિકલ અવકાશ અને શૈક્ષણિક સ્વરૂપ",
-      "scopeBody": "Health Orbit Pro™ એ ડૉ. પ્રતાપ મધુકર (38 વર્ષનો અનુભવ) ની તબીબી દેખરેખ હેઠળ વિકસિત પ્લેટફોર્મ છે. તે ડૉક્ટર-દર્દી સંબંધ બનાવતું નથી અને ઇમરજન્સી સેવા નથી.",
+      "scopeBody": "Health2App™ એ ડૉ. પ્રતાપ મધુકર (38 વર્ષનો અનુભવ) ની તબીબી દેખરેખ હેઠળ વિકસિત પ્લેટફોર્મ છે. તે ડૉક્ટર-દર્દી સંબંધ બનાવતું નથી અને ઇમરજન્સી સેવા નથી.",
       "emergencyBody": "ગંભીર કટોકટીમાં તરત જ 108 અથવા 112 ડાયલ કરો.",
       "dpdpArchTitle": "DPDP એક્ટ 2023 • લોકલ-ફર્સ્ટ આર્કિટેક્ચર",
       "zeroProfilingTitle": "શૂન્ય સર્વર પ્રોફાઇલિંગ:",
@@ -3295,7 +3295,7 @@ export const TRANSLATIONS = {
       "qaManageAISub": "મોડેલ ટ્યુનિંગ અને પ્લેગ્રાઉન્ડ",
       "qaPlatformSettings": "પ્લેટફોર્મ સેટિંગ્સ",
       "qaPlatformSettingsSub": "સિસ્ટમ અને સુરક્ષા",
-      "archVersion": "GlobalHealthAI ક્લિનિકલ આર્કિટેક્ચર v2.4",
+      "archVersion": "Health2App ક્લિનિકલ આર્કિટેક્ચર v2.4",
       "sysNotifications": "સિસ્ટમ સૂચનાઓ",
       "liveStream": "લાઇવ સ્ટ્રીમ",
       "closeNotifications": "સૂચનાઓ બંધ કરો",
@@ -3842,7 +3842,7 @@ export const TRANSLATIONS = {
     },
     "demo": {
       "avatarBadge": "হিউম্যান ডিজিটাল মেডিকেল গাইডেন্স • ৬টি ভাষা",
-      "title": "Health Orbit Pro™ স্বাগতম ও অনবোর্ডিং ভিডিও দেখুন",
+      "title": "Health2App™ স্বাগতম ও অনবোর্ডিং ভিডিও দেখুন",
       "subtitlePrefix": "সিনিয়র চিকিৎসক",
       "subtitleSuffix": "-এর সাথে ক্লিনিক্যাল ওয়াকথ্রু দেখুন।"
     },
@@ -3880,7 +3880,7 @@ export const TRANSLATIONS = {
       "ackBtn": "স্বীকার করুন ও ছোট করুন",
       "pillBtn": "DPDP দাবিত্যাগ",
       "scopeTitle": "ক্লিনিক্যাল পরিধি ও শিক্ষামূলক চরিত্র",
-      "scopeBody": "Health Orbit Pro™ হলো ডাঃ প্রতাপ মধুকর (৩৮ বছরের অভিজ্ঞতা)-এর ক্লিনিক্যাল তত্ত্বাবধানে তৈরি একটি প্ল্যাটফর্ম। এটি কোনো ডাক্তার-রোগী সম্পর্ক তৈরি করে না এবং জরুরি হাসপাতাল পরিষেবা নয়।",
+      "scopeBody": "Health2App™ হলো ডাঃ প্রতাপ মধুকর (৩৮ বছরের অভিজ্ঞতা)-এর ক্লিনিক্যাল তত্ত্বাবধানে তৈরি একটি প্ল্যাটফর্ম। এটি কোনো ডাক্তার-রোগী সম্পর্ক তৈরি করে না এবং জরুরি হাসপাতাল পরিষেবা নয়।",
       "emergencyBody": "জরুরি পরিস্থিতিতে অবিলম্বে ১০৮ বা ১১২ নম্বরে কল করুন।",
       "dpdpArchTitle": "DPDP আইন ২০২৩ • লোকাল-ফার্স্ট আর্কিটেকচার",
       "zeroProfilingTitle": "শূন্য সার্ভার প্রোফাইলিং:",
@@ -4157,7 +4157,7 @@ export const TRANSLATIONS = {
       "qaManageAISub": "মডেল টিউনিং ও খেলার মাঠ",
       "qaPlatformSettings": "প্ল্যাটফর্ম সেটিংস",
       "qaPlatformSettingsSub": "সিস্টেম ও অ্যাডমিন নিরাপত্তা",
-      "archVersion": "GlobalHealthAI ক্লিনিক্যাল আর্কিটেকচার v2.4",
+      "archVersion": "Health2App ক্লিনিক্যাল আর্কিটেকচার v2.4",
       "sysNotifications": "সিস্টেম বিজ্ঞপ্তি",
       "liveStream": "লাইভ স্ট্রিম",
       "closeNotifications": "বিজ্ঞপ্তি বন্ধ করুন",
@@ -4704,7 +4704,7 @@ export const TRANSLATIONS = {
     },
     "demo": {
       "avatarBadge": "إرشاد طبي رقمي بشري • 6 لغات",
-      "title": "شاهد فيديو الترحيب والتعريف بـ Health Orbit Pro™",
+      "title": "شاهد فيديو الترحيب والتعريف بـ Health2App™",
       "subtitlePrefix": "انضم إلى الطبيب الأول",
       "subtitleSuffix": "لجولة سريرية تفاعلية."
     },
@@ -4742,7 +4742,7 @@ export const TRANSLATIONS = {
       "ackBtn": "موافق وتصغير",
       "pillBtn": "إخلاء مسؤولية الخصوصية",
       "scopeTitle": "النطاق السريري والطبيعة التعليمية",
-      "scopeBody": "Health Orbit Pro™ هي منصة إرشاد وفرز سريري طورت بإشراف الدكتور براتاب مادهوكار (خبرة ٣٨ عاماً). المنصة لا تنشئ علاقة طبيب بمريض وليست خدمة طوارئ مستشفيات.",
+      "scopeBody": "Health2App™ هي منصة إرشاد وفرز سريري طورت بإشراف الدكتور براتاب مادهوكار (خبرة ٣٨ عاماً). المنصة لا تنشئ علاقة طبيب بمريض وليست خدمة طوارئ مستشفيات.",
       "emergencyBody": "في حالات الطوارئ الحادة، اتصل فوراً بـ 108 أو 112.",
       "dpdpArchTitle": "قانون حماية البيانات • معمارية محلية أولاً",
       "zeroProfilingTitle": "انعدام التتبع الخادمي:",
@@ -4843,7 +4843,7 @@ export const TRANSLATIONS = {
     },
     "helpModal": {
       "title": "المساعدة والإرشادات السريرية",
-      "subtitle": "منصة GlobalHealthAI التعليمية للرعاية الصحية",
+      "subtitle": "منصة Health2App التعليمية للرعاية الصحية",
       "emergencyTitle": "حالات الطوارئ الطبية الفورية",
       "emergencyDesc": "إذا كنت تعاني من ألم شديد في الصدر، أو صعوبة مفاجئة في التنفس، أو نزيف حاد، اتصل فوراً بالرقم 102 / 108 / 112.",
       "evalTitle": "كيف يقيّم النظام الأعراض السريرية",
@@ -4862,7 +4862,7 @@ export const TRANSLATIONS = {
       "currentPassPlaceholder": "كلمة المرور الحالية (تجريبي: 12345678)",
       "newPassPlaceholder": "كلمة المرور الجديدة",
       "updatePassBtn": "تحديث كلمة المرور",
-      "signOutBtn": "تسجيل الخروج من GlobalHealthAI"
+      "signOutBtn": "تسجيل الخروج من Health2App"
     },
     "admin": {
       "coreNav": "التنقل الأساسي",
@@ -4878,7 +4878,7 @@ export const TRANSLATIONS = {
       "backToWebsite": "العودة إلى الموقع المباشر",
       "signOut": "تسجيل الخروج",
       "adminSessionSignedOut": "تم إنهاء جلسة المسؤول بنجاح.",
-      "subBanner": "GlobalHealthAI للرعاية الصحية SaaS • هندسة المعرفة",
+      "subBanner": "Health2App للرعاية الصحية SaaS • هندسة المعرفة",
       "adminConsole": "وحدة تحكم المسؤول",
       "adminPortal": "بوابة الإدارة",
       "userMgmtTitle": "إدارة المستخدمين والتحكم في الوصول",
@@ -5019,7 +5019,7 @@ export const TRANSLATIONS = {
       "qaManageAISub": "ضبط النموذج والتجربة",
       "qaPlatformSettings": "إعدادات المنصة",
       "qaPlatformSettingsSub": "أمان النظام والإشراف",
-      "archVersion": "GlobalHealthAI المعمارية السريرية v2.4",
+      "archVersion": "Health2App المعمارية السريرية v2.4",
       "sysNotifications": "إشعارات النظام",
       "liveStream": "بث مباشر",
       "closeNotifications": "إغلاق الإشعارات",

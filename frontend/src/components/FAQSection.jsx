@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   HelpCircle,
   ChevronDown,
@@ -13,16 +13,16 @@ export default function FAQSection() {
 
   const faqs = [
     {
-      q: t('faq', 'q1', 'How does Health Orbit Pro™ categorize my symptoms safely?'),
-      a: t('faq', 'a1', 'Health Orbit Pro™ applies evidence-based clinical guidance rules curated by Dr. Pratap Madhukar (38 years clinical experience) and ICMR/WHO guidelines. Your inputs are mapped to symptom patterns and categorized into Red (Emergency), Yellow (Doctor in 24–48h), or Green (Safe Self-Care).')
+      q: t('faq', 'q1', 'How does Health2App™ categorize my symptoms safely?'),
+      a: t('faq', 'a1', 'Health2App™ applies evidence-based clinical guidance rules curated by Dr. Pratap Madhukar (38 years clinical experience) and ICMR/WHO guidelines. Your inputs are mapped to symptom patterns and categorized into Red (Emergency), Yellow (Doctor in 24–48h), or Green (Safe Self-Care).')
     },
     {
       q: t('faq', 'q2', 'Is my health data stored on your servers or shared with third parties?'),
       a: t('faq', 'a2', 'No. In strict adherence with the Indian Digital Personal Data Protection (DPDP) Act 2023, symptom inquiries in guest mode are processed locally in your session memory. We do not maintain server-side health dossiers, track personal health searches, or sell advertising profiles.')
     },
     {
-      q: t('faq', 'q3', 'Does Health Orbit Pro™ provide prescriptions or replace my doctor?'),
-      a: t('faq', 'a3', 'No. The platform is designed strictly for educational guidance guidance and consultation preparation. It does not prescribe medications, adjust dosages, or replace in-person examination by a licensed medical practitioner.')
+      q: t('faq', 'q3', 'Does Health2App™ provide prescriptions or replace my doctor?'),
+      a: t('faq', 'a3', 'No. The platform is designed strictly for educational guidance and consultation preparation. It does not prescribe medications, adjust dosages, or replace in-person examination by a licensed medical practitioner.')
     },
     {
       q: t('faq', 'q4', 'Are all 1,000 clinical health cards genuinely free?'),
@@ -40,8 +40,8 @@ export default function FAQSection() {
 
         {/* Section Header */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF5F0] border border-emerald-200 text-xs sm:text-sm font-bold text-[#2E8B57]">
-            <HelpCircle className="w-4 h-4 text-[#2E8B57]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EBF5F0] border border-emerald-200 text-xs sm:text-sm font-bold text-[#059669]">
+            <HelpCircle className="w-4 h-4 text-[#059669]" />
             <span>{t('faq', 'badge', 'Clinical Transparency & FAQ')}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
@@ -64,10 +64,10 @@ export default function FAQSection() {
                 <button
                   type="button"
                   onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-black text-slate-900 text-sm sm:text-base hover:text-[#2E8B57] cursor-pointer"
+                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-black text-slate-900 text-sm sm:text-base hover:text-[#059669] cursor-pointer"
                 >
                   <span>{faq.q}</span>
-                  <div className={`w-8 h-8 rounded-full bg-[#F4F9F6] border border-emerald-100 flex items-center justify-center shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 bg-[#EBF5F0] text-[#2E8B57]' : 'text-slate-400'}`}>
+                  <div className={`w-8 h-8 rounded-full bg-[#F4F9F6] border border-emerald-100 flex items-center justify-center shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 bg-[#EBF5F0] text-[#059669]' : 'text-slate-400'}`}>
                     <ChevronDown className="w-4 h-4" />
                   </div>
                 </button>

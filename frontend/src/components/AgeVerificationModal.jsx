@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Shield, UserCheck, Heart, AlertCircle, X } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { useLanguage } from '../context/LanguageContext';
@@ -58,7 +58,7 @@ export default function AgeVerificationModal({ isOpenManual, onCloseManual }) {
         aria-labelledby="age-gate-title"
       >
         {/* Top Header Banner */}
-        <div className="p-6 bg-gradient-to-r from-emerald-600 via-teal-700 to-[#2E8B57] text-white relative">
+        <div className="p-6 bg-gradient-to-r from-emerald-600 via-teal-700 to-[#059669] text-white relative">
           <button
             type="button"
             onClick={handleClose}
@@ -142,7 +142,7 @@ export default function AgeVerificationModal({ isOpenManual, onCloseManual }) {
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <span>
-              {t('ageGate', 'notice', 'Health Orbit Pro™ does not collect child personal data, run targeted advertisements, or sell browsing profiles.')}
+              {t('ageGate', 'notice', 'Health2App™ does not collect child personal data, run targeted advertisements, or sell browsing profiles.')}
             </span>
           </div>
         </div>

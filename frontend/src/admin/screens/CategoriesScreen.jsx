@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import {
   LayoutGrid,
   Plus,
@@ -215,7 +215,7 @@ const CategoriesScreen = ({ showToast }) => {
       {/* Header Banner */}
       <div className="bg-white dark:bg-[#0B132B] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#2E8B57]/10 text-[#2E8B57] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[#059669]/10 text-[#059669] flex items-center justify-center shrink-0">
             <LayoutGrid className="w-5 h-5" />
           </div>
           <div>
@@ -241,7 +241,7 @@ const CategoriesScreen = ({ showToast }) => {
           <button
             type="button"
             onClick={() => setShowCreateForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
           >
             {showCreateForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             {showCreateForm ? 'Cancel' : 'Add Category'}
@@ -253,13 +253,13 @@ const CategoriesScreen = ({ showToast }) => {
       {showCreateForm && (
         <form
           onSubmit={handleCreate}
-          className="bg-white dark:bg-[#0B132B] rounded-2xl border border-[#2E8B57]/30 p-6 shadow-sm space-y-4"
+          className="bg-white dark:bg-[#0B132B] rounded-2xl border border-[#059669]/30 p-6 shadow-sm space-y-4"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               New Clinical Category
             </h3>
-            <span className="text-[11px] font-medium text-[#2E8B57] bg-[#2E8B57]/10 px-2.5 py-0.5 rounded-full">
+            <span className="text-[11px] font-medium text-[#059669] bg-[#059669]/10 px-2.5 py-0.5 rounded-full">
               Auto-syncs to UI
             </span>
           </div>
@@ -274,7 +274,7 @@ const CategoriesScreen = ({ showToast }) => {
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g. My Dental Care"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
                 required
               />
             </div>
@@ -288,7 +288,7 @@ const CategoriesScreen = ({ showToast }) => {
                 value={newBadge}
                 onChange={(e) => setNewBadge(e.target.value)}
                 placeholder="e.g. Oral Health & Hygiene"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
               />
             </div>
           </div>
@@ -302,7 +302,7 @@ const CategoriesScreen = ({ showToast }) => {
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               placeholder="Brief clinical scope shown on cards and chat header..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
             />
           </div>
 
@@ -315,7 +315,7 @@ const CategoriesScreen = ({ showToast }) => {
               value={newTags}
               onChange={(e) => setNewTags(e.target.value)}
               placeholder="e.g. Toothache relief, Gum bleeding, Cavity prevention"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
             />
           </div>
 
@@ -330,7 +330,7 @@ const CategoriesScreen = ({ showToast }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white text-xs font-semibold shadow-sm disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold shadow-sm disabled:opacity-60 cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               {submitting ? 'Saving...' : 'Create Category'}
@@ -348,7 +348,7 @@ const CategoriesScreen = ({ showToast }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search categories by name, badge, or description..."
-            className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+            className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
           />
         </div>
         <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
@@ -357,7 +357,7 @@ const CategoriesScreen = ({ showToast }) => {
           </span>
           <span className="text-slate-300 dark:text-slate-700">|</span>
           <span>
-            Visible: <strong className="text-[#2E8B57]">{activeCount}</strong>
+            Visible: <strong className="text-[#059669]">{activeCount}</strong>
           </span>
         </div>
       </div>
@@ -388,14 +388,14 @@ const CategoriesScreen = ({ showToast }) => {
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
                           placeholder="Category Title"
-                          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+                          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
                         />
                         <input
                           type="text"
                           value={editBadge}
                           onChange={(e) => setEditBadge(e.target.value)}
                           placeholder="Badge"
-                          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+                          className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
                         />
                       </div>
                       <textarea
@@ -403,14 +403,14 @@ const CategoriesScreen = ({ showToast }) => {
                         value={editDesc}
                         onChange={(e) => setEditDesc(e.target.value)}
                         placeholder="Description"
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
                       />
                       <input
                         type="text"
                         value={editTags}
                         onChange={(e) => setEditTags(e.target.value)}
                         placeholder="Tags (comma-separated)"
-                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#2E8B57]"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#059669]"
                       />
                       <div className="flex justify-end gap-2">
                         <button
@@ -424,7 +424,7 @@ const CategoriesScreen = ({ showToast }) => {
                           type="button"
                           onClick={() => handleSaveEdit(cat.id)}
                           disabled={submitting}
-                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#2E8B57] hover:bg-[#247147] text-white text-xs font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Save
@@ -437,14 +437,14 @@ const CategoriesScreen = ({ showToast }) => {
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`w-2 h-2 rounded-full ${
-                              isVisible ? 'bg-[#2E8B57]' : 'bg-slate-300 dark:bg-slate-600'
+                              isVisible ? 'bg-[#059669]' : 'bg-slate-300 dark:bg-slate-600'
                             }`}
                           />
                           <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                             {cat.title}
                           </h4>
                           {cat.badge && (
-                            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#2E8B57]/10 text-[#2E8B57]">
+                            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#059669]/10 text-[#059669]">
                               {cat.badge}
                             </span>
                           )}
@@ -481,7 +481,7 @@ const CategoriesScreen = ({ showToast }) => {
                           title={isVisible ? 'Hide from Landing Page & User Portal' : 'Show on Landing Page & User Portal'}
                           className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                         >
-                          {isVisible ? <Eye className="w-4 h-4 text-[#2E8B57]" /> : <EyeOff className="w-4 h-4 text-slate-400" />}
+                          {isVisible ? <Eye className="w-4 h-4 text-[#059669]" /> : <EyeOff className="w-4 h-4 text-slate-400" />}
                         </button>
                         <button
                           type="button"

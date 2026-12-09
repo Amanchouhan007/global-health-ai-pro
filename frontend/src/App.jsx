@@ -320,7 +320,7 @@ function MainRouter() {
     return <LoginPage onNavigate={navigate} notice={authNotice || 'Please sign in to access your Patient Dashboard.'} />;
   }
 
-  // Default Route: Health Orbit Pro™ Redesigned Landing Page
+  // Default Route: Health2App™ Redesigned Landing Page
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#F8FAF9] text-slate-900 font-sans selection:bg-emerald-100 selection:text-emerald-900 transition-colors duration-200">
       {/* 1. Header / Navigation Bar matching reference Image 1 */}
@@ -356,31 +356,9 @@ function MainRouter() {
           <RiskLevelsSection onStartAssessment={() => navigate('/user/dashboard')} />
         </div>
 
-        {/* 6. Privacy / DPDP: Digital Personal Data Protection Act 2023 */}
-        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
-          <DPDPSection />
-        </div>
-
-        {/* 7. FAQ: Frequently Asked Questions */}
+        {/* 6. FAQ: Frequently Asked Questions */}
         <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
           <FAQSection />
-        </div>
-
-        {/* 8. Hero: brand, heading, description and complete doctor banner (Moved right above Feedback) */}
-        <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
-          <Hero
-            onStartAssessment={() => navigate('/user/dashboard')}
-            onExploreCategories={() => {
-              const el = document.getElementById('categories');
-              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-            onOpenDisclaimer={() => setShowDisclaimer(true)}
-          />
-        </div>
-
-        {/* 9. Feedback and Footer */}
-        <div id="patient-feedback" className="py-12 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
-          <FeedbackCard />
         </div>
       </main>
 

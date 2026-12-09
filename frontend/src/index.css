@@ -1,4 +1,4 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -406,7 +406,7 @@ html.dark .text-slate-800 {
 
 /* Primary Action Emerald in Dark Mode -> High-Contrast Emerald */
 html.dark .text-\[\#1677E8\],
-html.dark .text-\[\#2E8B57\],
+html.dark .text-\[\#059669\],
 html.dark .text-blue-600 {
   color: #34D399 !important;
 }
@@ -423,15 +423,15 @@ html.dark .text-slate-500 {
 
 /* Deep Emerald / Navy Action Buttons in Dark Mode -> Vibrant Emerald */
 html.dark button.bg-\[\#08165B\],
-html.dark button.bg-\[\#2E8B57\],
+html.dark button.bg-\[\#059669\],
 html.dark .bg-\[\#08165B\]:not(aside):not(nav),
-html.dark .bg-\[\#2E8B57\]:not(aside):not(nav) {
-  background-color: #2E8B57 !important;
+html.dark .bg-\[\#059669\]:not(aside):not(nav) {
+  background-color: #059669 !important;
   color: #FFFFFF !important;
 }
 
 html.dark button.bg-\[\#08165B\]:hover,
-html.dark button.bg-\[\#2E8B57\]:hover {
+html.dark button.bg-\[\#059669\]:hover {
   background-color: #0F766E !important;
 }
 

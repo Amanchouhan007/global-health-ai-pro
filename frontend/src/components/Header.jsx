@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import {
   Search,
   User,
@@ -134,12 +134,12 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
               onClick={() => handleNavClick('home', 'Home')}
               className="flex items-center gap-1 xs:gap-2 sm:gap-2.5 shrink-0 cursor-pointer select-none group"
             >
-              {/* Health Orbit Pro Official Emblem */}
+              {/* Health2App Official Emblem */}
               <HealthOrbitLogo className="w-6 h-6 xs:w-8 xs:h-8 sm:w-10 sm:h-10" idPrefix="header-logo" />
 
               <div className="flex flex-col">
                 <div className="flex items-center leading-none">
-                  <span className="text-[13px] xs:text-xl lg:text-[21px] xl:text-[23px] font-black text-[#2E8B57] tracking-tight">
+                  <span className="text-[13px] xs:text-xl lg:text-[21px] xl:text-[23px] font-black text-[#059669] tracking-tight">
                     {BRAND.prefix}
                   </span>
                   <span className="text-[9px] xs:text-[11px] sm:text-[13px] font-black text-white bg-[#D81B60] px-1 xs:px-1.5 sm:px-2 py-0.5 rounded-full ml-0.5 xs:ml-1 sm:ml-1.5 align-middle shadow-2xs tracking-normal">
@@ -163,7 +163,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                       key={item.label}
                       type="button"
                       onClick={() => handleNavClick(item.id, item.label)}
-                      className="flex items-center gap-1 px-1.5 lg:px-2 xl:px-2.5 py-1 rounded-full text-xs font-bold bg-[#EBF5F0] text-[#2E8B57] shadow-2xs cursor-pointer transition-all"
+                      className="flex items-center gap-1 px-1.5 lg:px-2 xl:px-2.5 py-1 rounded-full text-xs font-bold bg-[#EBF5F0] text-[#059669] shadow-2xs cursor-pointer transition-all"
                     >
                       <Home className="w-3.5 h-3.5 fill-current" />
                       <span>{item.label}</span>
@@ -184,17 +184,17 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                         type="button"
                         onClick={() => handleNavClick(item.id, item.label)}
                         className={`flex items-center gap-0.5 px-1.5 lg:px-2 py-1 rounded-full font-semibold whitespace-nowrap cursor-pointer transition-colors ${isActive
-                          ? 'text-[#2E8B57] font-bold bg-[#EBF5F0]'
-                          : 'hover:text-[#2E8B57] hover:bg-[#F2F8F5]'
+                          ? 'text-[#059669] font-bold bg-[#EBF5F0]'
+                          : 'hover:text-[#059669] hover:bg-[#F2F8F5]'
                           }`}
                       >
                         <span>{item.label}</span>
-                        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${isDropdownOpen ? 'rotate-180 text-[#2E8B57]' : ''}`} />
+                        <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${isDropdownOpen ? 'rotate-180 text-[#059669]' : ''}`} />
                       </button>
 
                       {isDropdownOpen && (
                         <div className="absolute left-0 mt-1 w-64 bg-white rounded-2xl shadow-xl border border-emerald-100 p-1.5 z-50 text-xs animate-in fade-in duration-150">
-                          <div className="px-3 py-1.5 text-[10.5px] font-black text-[#2E8B57] uppercase tracking-wider border-b border-emerald-50 flex items-center justify-between">
+                          <div className="px-3 py-1.5 text-[10.5px] font-black text-[#059669] uppercase tracking-wider border-b border-emerald-50 flex items-center justify-between">
                             <span>{item.label}</span>
                             <span className="text-[9.5px] font-normal text-slate-400">Quick Jump</span>
                           </div>
@@ -205,8 +205,8 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                                 type="button"
                                 onClick={() => handleDropdownItemClick(subItem)}
                                 className={`w-full text-left px-3 py-2 rounded-xl cursor-pointer transition-colors flex items-center justify-between text-xs ${subItem.isCta
-                                  ? 'bg-[#EBF5F0] text-[#2E8B57] font-bold hover:bg-emerald-100 mt-1'
-                                  : 'text-slate-700 hover:bg-[#F4F9F6] hover:text-[#2E8B57] font-medium'
+                                  ? 'bg-[#EBF5F0] text-[#059669] font-bold hover:bg-emerald-100 mt-1'
+                                  : 'text-slate-700 hover:bg-[#F4F9F6] hover:text-[#059669] font-medium'
                                   }`}
                               >
                                 <span>{subItem.label}</span>
@@ -225,8 +225,8 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                     type="button"
                     onClick={() => handleNavClick(item.id, item.label)}
                     className={`flex items-center gap-0.5 px-1.5 lg:px-2 py-1 rounded-full font-semibold whitespace-nowrap cursor-pointer transition-colors ${isActive
-                      ? 'text-[#2E8B57] font-bold bg-[#EBF5F0]'
-                      : 'hover:text-[#2E8B57] hover:bg-[#F2F8F5]'
+                      ? 'text-[#059669] font-bold bg-[#EBF5F0]'
+                      : 'hover:text-[#059669] hover:bg-[#F2F8F5]'
                       }`}
                   >
                     <span>{item.label}</span>
@@ -238,7 +238,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
               <button
                 type="button"
                 onClick={() => handleNavClick('chat-assistant', 'Symptom Checker')}
-                className="p-1.5 text-slate-600 hover:text-[#2E8B57] rounded-full hover:bg-[#F2F8F5] transition-colors cursor-pointer"
+                className="p-1.5 text-slate-600 hover:text-[#059669] rounded-full hover:bg-[#F2F8F5] transition-colors cursor-pointer"
                 title="Search symptoms"
                 aria-label="Search"
               >
@@ -254,15 +254,15 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                 <button
                   type="button"
                   onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-                  className="flex items-center gap-1 px-1.5 xs:px-2 sm:px-2.5 py-1 xs:py-1.5 rounded-full border border-emerald-200 bg-[#F4F9F6] text-xs font-bold text-[#2E8B57] hover:bg-[#EBF5F0] transition-colors cursor-pointer shadow-2xs"
+                  className="flex items-center gap-1 px-1.5 xs:px-2 sm:px-2.5 py-1 xs:py-1.5 rounded-full border border-emerald-200 bg-[#F4F9F6] text-xs font-bold text-[#059669] hover:bg-[#EBF5F0] transition-colors cursor-pointer shadow-2xs"
                   title="Select language"
                 >
-                  <Globe className="w-3.5 h-3.5 text-[#2E8B57]" />
+                  <Globe className="w-3.5 h-3.5 text-[#059669]" />
                   <span className="hidden 2xl:inline">
                     {currentLang === 'EN' ? 'EN | हिंदी | मराठी' : currentLang}
                   </span>
                   <span className="2xl:hidden text-[11px] sm:text-xs font-black">{currentLang}</span>
-                  <ChevronDown className="w-3 h-3 text-[#2E8B57]" />
+                  <ChevronDown className="w-3 h-3 text-[#059669]" />
                 </button>
 
                 {langDropdownOpen && (
@@ -279,7 +279,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                           setLangDropdownOpen(false);
                         }}
                         className={`w-full text-left px-2.5 py-2 rounded-xl font-medium cursor-pointer flex items-center justify-between transition-colors ${currentLang === l.code
-                          ? 'bg-[#EBF5F0] text-[#2E8B57] font-bold'
+                          ? 'bg-[#EBF5F0] text-[#059669] font-bold'
                           : 'text-slate-700 hover:bg-slate-50'
                           }`}
                       >
@@ -296,7 +296,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                 <button
                   type="button"
                   onClick={onOpenDisclaimer}
-                  className="hidden lg:flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-[#2E8B57] hover:bg-[#EBF5F0] transition-colors cursor-pointer"
+                  className="hidden lg:flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-[#059669] hover:bg-[#EBF5F0] transition-colors cursor-pointer"
                   title="View Healthcare Disclaimer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
@@ -310,7 +310,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                   <button
                     type="button"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2E8B57] hover:bg-[#247147] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                   >
                     <User className="w-3.5 h-3.5" />
                     <span className="max-w-[90px] truncate">{user.name || 'Account'}</span>
@@ -329,7 +329,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                           setUserDropdownOpen(false);
                           onNavigate(user.role === 'admin' ? '/admin/dashboard' : '/user/dashboard');
                         }}
-                        className="w-full text-left px-3 py-2 rounded-xl text-slate-700 hover:bg-[#EBF5F0] hover:text-[#2E8B57] font-semibold transition-colors cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-xl text-slate-700 hover:bg-[#EBF5F0] hover:text-[#059669] font-semibold transition-colors cursor-pointer"
                       >
                         My Dashboard
                       </button>
@@ -351,7 +351,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                 <button
                   type="button"
                   onClick={() => onNavigate ? onNavigate('/login') : (window.location.pathname = '/login')}
-                  className="flex items-center gap-1 xs:gap-1.5 px-1.5 xs:px-3 sm:px-4 py-1 xs:py-1.5 rounded-full bg-[#2E8B57] hover:bg-[#247147] text-white text-[10px] xs:text-[11px] sm:text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  className="flex items-center gap-1 xs:gap-1.5 px-1.5 xs:px-3 sm:px-4 py-1 xs:py-1.5 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-[10px] xs:text-[11px] sm:text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <User className="w-3 h-3 xs:w-3.5 xs:h-3.5" />
                   <span>{t('nav', 'signIn', 'Sign In')}</span>
@@ -377,7 +377,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
               {/* Mobile Auth Status Banner */}
               <div className="px-4 py-2.5 rounded-xl bg-[#F4F9F6] border border-emerald-100 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <User className="w-4 h-4 text-[#2E8B57]" />
+                  <User className="w-4 h-4 text-[#059669]" />
                   <span className="text-xs font-bold text-slate-800">
                     {user ? (user.name || 'Logged In') : 'Guest Session'}
                   </span>
@@ -400,7 +400,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                       setMobileMenuOpen(false);
                       if (onNavigate) onNavigate('/login');
                     }}
-                    className="text-xs font-black text-[#2E8B57] hover:underline"
+                    className="text-xs font-black text-[#059669] hover:underline"
                   >
                     Sign In →
                   </button>
@@ -416,12 +416,12 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                       handleNavClick(item.id, item.label);
                     }}
                     className={`w-full text-left px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-between ${activeNav === item.label
-                      ? 'bg-[#EBF5F0] text-[#2E8B57] font-bold'
+                      ? 'bg-[#EBF5F0] text-[#059669] font-bold'
                       : 'text-slate-700 hover:bg-slate-50'
                       }`}
                   >
                     <div className="flex items-center gap-2">
-                      {item.isHome && <Home className="w-4 h-4 text-[#2E8B57]" />}
+                      {item.isHome && <Home className="w-4 h-4 text-[#059669]" />}
                       <span>{item.label}</span>
                     </div>
                     {item.hasDropdown && <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
@@ -432,7 +432,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
               {/* Mobile 6-Language Selector */}
               <div className="px-4 py-3 rounded-2xl bg-[#F8FAF9] border border-emerald-100 mt-2 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                  <Globe className="w-4 h-4 text-[#2E8B57]" />
+                  <Globe className="w-4 h-4 text-[#059669]" />
                   <span>6 Languages (with RTL):</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -444,7 +444,7 @@ export default function Header({ onNavigate, onOpenDisclaimer }) {
                         setMobileMenuOpen(false);
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${currentLang === lang.code
-                        ? 'bg-[#2E8B57] text-white shadow-2xs'
+                        ? 'bg-[#059669] text-white shadow-2xs'
                         : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                     >

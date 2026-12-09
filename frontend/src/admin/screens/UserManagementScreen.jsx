@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   Users,
   Search,
@@ -145,7 +145,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
       <div className="bg-white dark:bg-[#0B132B] rounded-2xl p-6 border border-emerald-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#2E8B57]" />
+            <Users className="w-6 h-6 text-[#059669]" />
             <span>{t('admin', 'userMgmtTitle', 'User Management & Access Control')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">
@@ -155,7 +155,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
 
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white font-black text-xs transition-colors self-start sm:self-auto shadow-xs cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-black text-xs transition-colors self-start sm:self-auto shadow-xs cursor-pointer"
         >
           <UserPlus className="w-4 h-4 stroke-[2.2]" />
           <span>{t('admin', 'addNewUser', 'Add New User')}</span>
@@ -214,7 +214,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('admin', 'searchUserPlaceholder', 'Search users by full name or email address...')}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0F1C36] text-slate-800 dark:text-white focus:border-[#2E8B57] outline-none text-xs sm:text-sm font-medium"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0F1C36] text-slate-800 dark:text-white focus:border-[#059669] outline-none text-xs sm:text-sm font-medium"
           />
         </div>
 
@@ -271,7 +271,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
                     <td className="py-3.5 px-4 sm:px-6">
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 ${
-                          user.role === 'Admin' ? 'bg-[#2E8B57] text-white' : 'bg-emerald-100 text-[#2E8B57]'
+                          user.role === 'Admin' ? 'bg-[#059669] text-white' : 'bg-emerald-100 text-[#059669]'
                         }`}>
                           {user.avatar}
                         </div>
@@ -327,7 +327,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
                         <button
                           onClick={() => setEditingUser(user)}
                           title={t('admin', 'editUserTip', 'Edit User')}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#2E8B57] hover:bg-[#EBF5F0] transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#059669] hover:bg-[#EBF5F0] transition-colors"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
@@ -438,7 +438,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#2E8B57] text-white font-bold hover:bg-[#247147] dark:hover:bg-emerald-700 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#059669] text-white font-bold hover:bg-[#047857] dark:hover:bg-emerald-700 cursor-pointer"
                 >
                   {t('admin', 'saveUserBtn', 'Save User Account')}
                 </button>
@@ -524,7 +524,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#2E8B57] text-white font-bold hover:bg-[#247147] dark:hover:bg-emerald-700 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#059669] text-white font-bold hover:bg-[#047857] dark:hover:bg-emerald-700 cursor-pointer"
                 >
                   {t('admin', 'saveUserBtn', 'Save User Account')}
                 </button>
@@ -571,7 +571,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
       {passwordResetUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="bg-white dark:bg-[#0F1C36] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-200 dark:border-emerald-900/60 space-y-4">
-            <div className="w-10 h-10 rounded-full bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#2E8B57] dark:text-emerald-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-400 flex items-center justify-center">
               <Key className="w-5 h-5" />
             </div>
             <div>
@@ -591,7 +591,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
               </button>
               <button
                 onClick={handleConfirmPasswordReset}
-                className="px-4 py-2 rounded-xl bg-[#2E8B57] text-white font-bold text-xs hover:bg-[#247147] dark:hover:bg-emerald-700 shadow-md shadow-emerald-900/15 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#059669] text-white font-bold text-xs hover:bg-[#047857] dark:hover:bg-emerald-700 shadow-md shadow-emerald-900/15 cursor-pointer"
               >
                 {t('admin', 'sendResetLinkBtn', 'Send Reset Link')}
               </button>
@@ -604,7 +604,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
       {resetResultModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="bg-white dark:bg-[#0F1C36] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-200 dark:border-emerald-900/60 space-y-4">
-            <div className="w-10 h-10 rounded-full bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#2E8B57] dark:text-emerald-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-400 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
@@ -625,7 +625,7 @@ export default function UserManagementScreen({ navigateTo, showToast }) {
                   navigator.clipboard?.writeText(resetResultModal.tempPassword);
                   setResetResultModal(prev => ({ ...prev, copied: true }));
                 }}
-                className="px-3 py-1.5 rounded-lg bg-[#2E8B57] text-white text-xs font-bold hover:bg-[#247147] cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-bold hover:bg-[#047857] cursor-pointer"
               >
                 {resetResultModal.copied ? 'Copied ✓' : 'Copy'}
               </button>

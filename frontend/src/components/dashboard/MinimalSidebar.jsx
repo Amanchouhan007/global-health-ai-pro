@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import {
   Plus,
   BookMarked,
@@ -55,7 +55,7 @@ export default function MinimalSidebar({
     ...cat,
     name: cat.title,
     description: cat.desc,
-    dotColor: cat.isMain ? 'bg-[#D81B60]' : 'bg-[#2E8B57]'
+    dotColor: cat.isMain ? 'bg-[#D81B60]' : 'bg-[#059669]'
   }));
 
   const getCategoryName = (cat) => {
@@ -106,11 +106,11 @@ export default function MinimalSidebar({
               className="flex items-center gap-2.5 cursor-pointer group"
               title={t('dashboard', 'returnHome', 'Return to Homepage')}
             >
-              {/* Official Health Orbit Pro Emblem */}
+              {/* Official Health2App Emblem */}
               <HealthOrbitLogo className="w-8 h-8" idPrefix="min-sidebar-logo" />
 
               <div className="flex items-center leading-none">
-                <span className={`text-[17px] font-bold tracking-tight ${isDark ? 'text-white' : 'text-[#2E8B57]'}`}>{BRAND.prefix}</span>
+                <span className={`text-[17px] font-bold tracking-tight ${isDark ? 'text-white' : 'text-[#059669]'}`}>{BRAND.prefix}</span>
                 <span className="text-[10px] font-black text-white bg-[#D81B60] px-1.5 py-0.5 rounded-full ml-1">{BRAND.suffix}™</span>
               </div>
             </div>
@@ -132,7 +132,7 @@ export default function MinimalSidebar({
                 onNewChat();
                 if (mobileOpen) setMobileOpen(false);
               }}
-              className="w-full py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-[#2E8B57] to-[#247147] hover:from-[#247147] hover:to-[#083F27] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer group border border-emerald-900/20"
+              className="w-full py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#083F27] text-white text-xs font-semibold shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer group border border-emerald-900/20"
             >
               <Plus className="w-4 h-4 text-emerald-200 group-hover:rotate-90 transition-transform stroke-[2.5]" />
               <span>{t('dashboard', 'newChat', 'New Assessment Chat')}</span>
@@ -149,11 +149,11 @@ export default function MinimalSidebar({
               }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 activeView === 'library'
-                  ? 'bg-[#EBF5F0] dark:bg-slate-800 text-[#2E8B57] dark:text-emerald-300 font-bold border border-emerald-200/80 dark:border-slate-700'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50/60 dark:hover:bg-slate-800 hover:text-[#2E8B57] dark:hover:text-white'
+                  ? 'bg-[#EBF5F0] dark:bg-slate-800 text-[#059669] dark:text-emerald-300 font-bold border border-emerald-200/80 dark:border-slate-700'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50/60 dark:hover:bg-slate-800 hover:text-[#059669] dark:hover:text-white'
               }`}
             >
-              <BookMarked className="w-4 h-4 text-[#2E8B57] dark:text-emerald-400" />
+              <BookMarked className="w-4 h-4 text-[#059669] dark:text-emerald-400" />
               <span>{t('dashboard', 'library', 'Library')}</span>
               <span className="ml-auto text-[10px] text-slate-400 dark:text-slate-500 font-medium">{t('dashboard', 'savedReports', 'Saved Reports')}</span>
             </button>
@@ -165,7 +165,7 @@ export default function MinimalSidebar({
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 {t('dashboard', 'healthFocus', 'Health Focus Categories')}
               </span>
-              <span className="text-[10px] font-bold text-[#2E8B57] dark:text-emerald-300 bg-[#EBF5F0] dark:bg-slate-800 border border-emerald-200/70 dark:border-slate-700 px-1.5 py-0.5 rounded-full font-mono">
+              <span className="text-[10px] font-bold text-[#059669] dark:text-emerald-300 bg-[#EBF5F0] dark:bg-slate-800 border border-emerald-200/70 dark:border-slate-700 px-1.5 py-0.5 rounded-full font-mono">
                 {dashboardCategories.length}
               </span>
             </div>
@@ -178,7 +178,7 @@ export default function MinimalSidebar({
               aria-expanded={categoriesDropdownOpen}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all cursor-pointer text-left ${
                 categoriesDropdownOpen
-                  ? 'bg-white dark:bg-slate-800 border-[#2E8B57] shadow-xs ring-2 ring-emerald-500/15'
+                  ? 'bg-white dark:bg-slate-800 border-[#059669] shadow-xs ring-2 ring-emerald-500/15'
                   : 'bg-[#F4F9F6] dark:bg-slate-800/80 hover:bg-[#EBF5F0] dark:hover:bg-slate-800 border-emerald-200/80 dark:border-slate-700 text-slate-800 dark:text-slate-200'
               }`}
             >
@@ -186,7 +186,7 @@ export default function MinimalSidebar({
                 {activeCategory ? (
                   <span className={`w-2.5 h-2.5 rounded-full ${activeCategory.dotColor} shrink-0`} />
                 ) : (
-                  <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#2E8B57] to-[#D81B60] shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-[#059669] to-[#D81B60] shrink-0" />
                 )}
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
                   {activeCategory ? getCategoryName(activeCategory) : t('dashboard', 'allCategories', 'All Health Categories')}
@@ -194,7 +194,7 @@ export default function MinimalSidebar({
               </div>
               <ChevronDown
                 className={`w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-200 ${
-                  categoriesDropdownOpen ? 'rotate-180 text-[#2E8B57]' : ''
+                  categoriesDropdownOpen ? 'rotate-180 text-[#059669]' : ''
                 }`}
               />
             </button>
@@ -212,16 +212,16 @@ export default function MinimalSidebar({
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left ${
                     !activeCategory && activeView === 'workspace'
-                      ? 'bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#2E8B57] dark:text-emerald-200 font-bold border border-emerald-200/70 dark:border-emerald-800/60'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50/50 dark:hover:bg-slate-800 hover:text-[#2E8B57] dark:hover:text-white'
+                      ? 'bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-200 font-bold border border-emerald-200/70 dark:border-emerald-800/60'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50/50 dark:hover:bg-slate-800 hover:text-[#059669] dark:hover:text-white'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-[#2E8B57] to-[#D81B60] shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-[#059669] to-[#D81B60] shrink-0" />
                     <span className="truncate font-semibold">{t('dashboard', 'allCategories', 'All Categories (General Guidance)')}</span>
                   </div>
                   {!activeCategory && activeView === 'workspace' && (
-                    <Check className="w-3.5 h-3.5 text-[#2E8B57] shrink-0 stroke-[2.5]" />
+                    <Check className="w-3.5 h-3.5 text-[#059669] shrink-0 stroke-[2.5]" />
                   )}
                 </button>
 
@@ -242,8 +242,8 @@ export default function MinimalSidebar({
                       }}
                       className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left ${
                         isSelected
-                          ? 'bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#2E8B57] dark:text-emerald-200 font-semibold border border-emerald-200/70 dark:border-emerald-800/60'
-                          : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50/50 dark:hover:bg-slate-800 hover:text-[#2E8B57] dark:hover:text-white'
+                          ? 'bg-[#EBF5F0] dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-200 font-semibold border border-emerald-200/70 dark:border-emerald-800/60'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-emerald-50/50 dark:hover:bg-slate-800 hover:text-[#059669] dark:hover:text-white'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -252,7 +252,7 @@ export default function MinimalSidebar({
                       </div>
 
                       {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-[#2E8B57] shrink-0 stroke-[2.5]" />
+                        <Check className="w-3.5 h-3.5 text-[#059669] shrink-0 stroke-[2.5]" />
                       )}
                     </button>
                   );

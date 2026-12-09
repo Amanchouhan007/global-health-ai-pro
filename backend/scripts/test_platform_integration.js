@@ -38,6 +38,13 @@ test('Real MariaDB: feedback, settings, activities, and document PATCH/DELETE pe
   let actId = null;
   const origSettings = await pool.query('SELECT settings_json, updated_by FROM admin_settings WHERE id = 1').catch(() => [[]]);
 
+  const adminToken = signJwt(
+    { id: 1, email: 'admin@gmail.com', role: 'admin', name: 'Test Admin' },
+    process.env.REAL_AUTH_JWT_SECRET || '0123456789abcdef0123456789abcdef0123456789abcdef',
+    300
+  );
+  const adminHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` };
+
   try {
     // 1. Feedback POST (public) + GET/PATCH (admin)
     const badFb = await fetch(`${base}/api/feedback`, {
@@ -56,14 +63,17 @@ test('Real MariaDB: feedback, settings, activities, and document PATCH/DELETE pe
     const fbJson = await okFb.json();
     fbId = fbJson.id;
 
-    const listFb = await fetch(`${base}/api/feedback`);
+    const unauthFb = await fetch(`${base}/api/feedback`);
+    assert.equal(unauthFb.status, 401);
+
+    const listFb = await fetch(`${base}/api/feedback`, { headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(listFb.status, 200);
     const listFbJson = await listFb.json();
     assert.ok(listFbJson.feedback.some((f) => f.id === fbId));
 
     const patchFb = await fetch(`${base}/api/feedback/${fbId}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders,
       body: JSON.stringify({ status: 'reviewed', admin_notes: 'Checked' }),
     });
     assert.equal(patchFb.status, 200);
@@ -71,18 +81,18 @@ test('Real MariaDB: feedback, settings, activities, and document PATCH/DELETE pe
     // 2. Settings PUT / GET
     const putSet = await fetch(`${base}/api/settings`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders,
       body: JSON.stringify({ settings: { appearance: { theme: 'dark' } } }),
     });
     assert.equal(putSet.status, 200);
-    const getSet = await fetch(`${base}/api/settings`);
+    const getSet = await fetch(`${base}/api/settings`, { headers: { Authorization: `Bearer ${adminToken}` } });
     const getSetJson = await getSet.json();
     assert.equal(getSetJson.settings.appearance.theme, 'dark');
 
     // 3. Activities POST / GET
     const postAct = await fetch(`${base}/api/activities`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders,
       body: JSON.stringify({ action: 'Test Action', target: 'Integration', category: 'System' }),
     });
     assert.equal(postAct.status, 201);
@@ -104,14 +114,17 @@ test('Real MariaDB: feedback, settings, activities, and document PATCH/DELETE pe
 
     const patchDoc = await fetch(`${base}/api/documents/${disposableDocId}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders,
       body: JSON.stringify({ title: 'Updated Title', category: 'Cardiology' }),
     });
     assert.equal(patchDoc.status, 200);
     const patchDocJson = await patchDoc.json();
     assert.equal(patchDocJson.document.title, 'Updated Title');
 
-    const delDoc = await fetch(`${base}/api/documents/${disposableDocId}`, { method: 'DELETE' });
+    const delDoc = await fetch(`${base}/api/documents/${disposableDocId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
     assert.equal(delDoc.status, 200);
 
     // 5. RBAC enforcement when REAL_AUTH_JWT_SECRET is active

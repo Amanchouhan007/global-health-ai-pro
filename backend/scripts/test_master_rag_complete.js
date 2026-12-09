@@ -302,6 +302,8 @@ test('chatRoutes: enforces 2000-char limit, rate limit (429), conflict disclosur
   };
 
   const { server, baseUrl } = await startTestApp('/api', chatRoutes);
+  process.env.AI_PROVIDER = 'kimi';
+  process.env.KIMI_API_KEY = 'test-mock-key';
   try {
     // 1. > 2000 chars rejected with 400
     const longRes = await fetch(`${baseUrl}/chat`, {

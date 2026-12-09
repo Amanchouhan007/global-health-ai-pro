@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Lock, Trash2, CheckCircle2, AlertTriangle, FileText, Mail, RefreshCw } from 'lucide-react';
 import { COMPANY_INFO } from '../config/company';
 import { useLanguage } from '../context/LanguageContext';
@@ -65,22 +65,22 @@ export default function DPDPSection() {
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EBF5F0] text-[#2E8B57] text-xs font-bold uppercase tracking-wider border border-emerald-200">
-            <ShieldCheck className="w-4 h-4 text-[#2E8B57]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EBF5F0] text-[#059669] text-xs font-bold uppercase tracking-wider border border-emerald-200">
+            <ShieldCheck className="w-4 h-4 text-[#059669]" />
             <span>{t('dpdp', 'badge', 'DPDP Act 2023 Compliant • Privacy-First Architecture')}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-            {t('dpdp', 'title', 'Your Health Data Belongs to You.')} <span className="text-[#2E8B57]">{t('dpdp', 'titleHighlight', 'Zero Server Tracking.')}</span>
+            {t('dpdp', 'title', 'Your Health Data Belongs to You.')} <span className="text-[#059669]">{t('dpdp', 'titleHighlight', 'Zero Server Tracking.')}</span>
           </h2>
           <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
-            {t('dpdp', 'desc', 'In compliance with the Indian Digital Personal Data Protection (DPDP) Act 2023, Health Orbit Pro™ is engineered on a local-first privacy standard. Your symptom queries and checklist selections are processed locally in your session and are never sold or profiled.')}
+            {t('dpdp', 'desc', 'In compliance with the Indian Digital Personal Data Protection (DPDP) Act 2023, Health2App™ is engineered on a local-first privacy standard. Your symptom queries and checklist selections are processed locally in your session and are never sold or profiled.')}
           </p>
         </div>
 
         {/* 4 Pillars Grid: strictly 1 column on mobile, 2 on tablet, 4 on desktop */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-10">
           <div className="p-6 sm:p-7 rounded-3xl bg-white border border-emerald-950/10 shadow-xs hover:shadow-lg transition-all text-left">
-            <div className="w-10 h-10 rounded-xl bg-[#EBF5F0] flex items-center justify-center text-[#2E8B57] mb-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EBF5F0] flex items-center justify-center text-[#059669] mb-3">
               <Lock className="w-5 h-5" />
             </div>
             <h3 className="text-lg font-black text-slate-900 mb-2">{t('dpdp', 'pillar1Title', 'Zero Server Tracking')}</h3>
@@ -95,7 +95,7 @@ export default function DPDPSection() {
             </div>
             <h3 className="text-lg font-black text-slate-900 mb-2">{t('dpdp', 'pillar2Title', 'Purpose Limitation')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed font-medium">
-              {t('dpdp', 'pillar2Desc', 'All clinical intelligence inputs are used solely to generate real-time guidance guidance. No user profiling, no behavioral tracking.')}
+              {t('dpdp', 'pillar2Desc', 'All clinical intelligence inputs are used solely to generate real-time guidance. No user profiling, no behavioral tracking.')}
             </p>
           </div>
 
@@ -110,7 +110,7 @@ export default function DPDPSection() {
           </div>
 
           <div className="p-6 sm:p-7 rounded-3xl bg-white border border-emerald-950/10 shadow-xs hover:shadow-lg transition-all text-left">
-            <div className="w-10 h-10 rounded-xl bg-[#EBF5F0] flex items-center justify-center text-[#2E8B57] mb-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EBF5F0] flex items-center justify-center text-[#059669] mb-3">
               <FileText className="w-5 h-5" />
             </div>
             <h3 className="text-lg font-black text-slate-900 mb-2">{t('dpdp', 'pillar4Title', 'Statutory 48h Redressal')}</h3>
@@ -123,11 +123,11 @@ export default function DPDPSection() {
         {/* Visual Architecture Demonstration of Local-First Sandbox */}
         <div className="mb-10 p-5 sm:p-7 rounded-3xl bg-white border border-emerald-950/10 shadow-xs space-y-4 text-left">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="text-xs font-black text-[#2E8B57] uppercase tracking-wider flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#2E8B57]" />
+            <span className="text-xs font-black text-[#059669] uppercase tracking-wider flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#059669]" />
               {t('dpdp', 'archTitle', 'Architectural Verification: How We Protect Your Clinical Privacy')}
             </span>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#2E8B57] border border-emerald-200">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#059669] border border-emerald-200">
               {t('dpdp', 'sessionIsolated', 'Session-Isolated Standard')}
             </span>
           </div>

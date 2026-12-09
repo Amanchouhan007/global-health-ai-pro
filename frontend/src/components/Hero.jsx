@@ -46,7 +46,7 @@ export default function Hero({ onOpenDisclaimer }) {
           src="/assets/hero_banner_clean_2x.webp"
           srcSet="/assets/hero_banner_clean_1x.webp 1024w, /assets/hero_banner_clean_2x.webp 2048w, /assets/hero_banner_clean_4k.webp 3840w"
           sizes="(min-width: 1920px) 100vw, (min-width: 1024px) 100vw, 100vw"
-          alt="Health Orbit Pro™ - Where Human Experience Meets AI. Senior Physician Dr Pratap Madhukar."
+          alt="Health2App™ - Where Human Experience Meets AI. Senior Physician Dr Pratap Madhukar."
           className="w-full h-auto block object-contain select-none"
           style={{
             width: '100%',

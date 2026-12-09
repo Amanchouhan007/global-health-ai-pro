@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+﻿import React, { useState, useMemo, useEffect } from 'react';
 import { ArrowLeft, Sparkles, Stethoscope } from 'lucide-react';
 import Header from './Header';
 import Footer from './Footer';
@@ -70,8 +70,8 @@ export default function CategoryChatPage({
         tags: portalMatch.examplePrompt ? [portalMatch.examplePrompt] : [],
         bgColor: 'bg-[#F2F8F5]',
         borderColor: portalMatch.borderColor || 'border-emerald-200',
-        textColor: portalMatch.textColor || 'text-[#2E8B57]',
-        iconColor: portalMatch.textColor || 'text-[#2E8B57]',
+        textColor: portalMatch.textColor || 'text-[#059669]',
+        iconColor: portalMatch.textColor || 'text-[#059669]',
         icon: Stethoscope
       };
     }
@@ -88,8 +88,8 @@ export default function CategoryChatPage({
         tags: customSource.tags || [],
         bgColor: customSource.bgColor || 'bg-[#F2F8F5]',
         borderColor: customSource.borderColor || 'border-emerald-200',
-        textColor: customSource.textColor || 'text-[#2E8B57]',
-        iconColor: customSource.iconColor || 'text-[#2E8B57]',
+        textColor: customSource.textColor || 'text-[#059669]',
+        iconColor: customSource.iconColor || 'text-[#059669]',
         icon: customSource.icon || Stethoscope
       };
     }
@@ -131,7 +131,7 @@ export default function CategoryChatPage({
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-[#2E8B57]/40 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#2E8B57] shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-[#059669]/40 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#059669] shadow-2xs transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{t('nav', 'backToHome', 'Back to Categories')}</span>
@@ -149,13 +149,13 @@ export default function CategoryChatPage({
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-start gap-3 sm:gap-4">
                 <div
-                  className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white flex items-center justify-center shrink-0 shadow-xs ${resolvedCategory.iconColor || 'text-[#2E8B57]'}`}
+                  className={`w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white flex items-center justify-center shrink-0 shadow-xs ${resolvedCategory.iconColor || 'text-[#059669]'}`}
                 >
                   <Icon className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.2]" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <h1 className={`text-lg sm:text-2xl font-black tracking-tight ${resolvedCategory.textColor || 'text-[#2E8B57]'}`}>
+                    <h1 className={`text-lg sm:text-2xl font-black tracking-tight ${resolvedCategory.textColor || 'text-[#059669]'}`}>
                       {resolvedCategory.title}
                     </h1>
                     {resolvedCategory.badge && (
@@ -180,7 +180,7 @@ export default function CategoryChatPage({
               {resolvedCategory.tags && resolvedCategory.tags.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 mr-1">
-                    <Sparkles className="w-3.5 h-3.5 text-[#2E8B57]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#059669]" />
                     Topics:
                   </span>
                   {resolvedCategory.tags.map((tag) => (
@@ -188,7 +188,7 @@ export default function CategoryChatPage({
                       key={tag}
                       type="button"
                       onClick={() => handleTopicClick(`Tell me about ${tag} in ${resolvedCategory.title}`)}
-                      className="px-2.5 py-1 rounded-full bg-white hover:bg-[#2E8B57] text-slate-700 hover:text-white border border-slate-200 hover:border-[#2E8B57] text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                      className="px-2.5 py-1 rounded-full bg-white hover:bg-[#059669] text-slate-700 hover:text-white border border-slate-200 hover:border-[#059669] text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                     >
                       {tag}
                     </button>
@@ -208,8 +208,8 @@ export default function CategoryChatPage({
                     onClick={() => onNavigate(`/category/${cat.id}`)}
                     className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#2E8B57] text-white shadow-xs'
-                        : 'bg-white/80 text-slate-600 hover:bg-white hover:text-[#2E8B57] border border-slate-200/80'
+                        ? 'bg-[#059669] text-white shadow-xs'
+                        : 'bg-white/80 text-slate-600 hover:bg-white hover:text-[#059669] border border-slate-200/80'
                     }`}
                   >
                     {cat.title}

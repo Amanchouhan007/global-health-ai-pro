@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   ShieldCheck,
   AlertTriangle,
@@ -216,7 +216,7 @@ export default function DraggableDisclaimerBox({
           setIsDismissed(false);
           setIsExpanded(true);
         }}
-        className="fixed left-3 sm:left-4 z-40 flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#2E8B57] hover:bg-[#247147] text-white text-xs font-bold shadow-xl border border-emerald-400/30 transition-transform hover:scale-105 cursor-pointer select-none max-w-[calc(100vw-1.5rem)]"
+        className="fixed left-3 sm:left-4 z-40 flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-xl border border-emerald-400/30 transition-transform hover:scale-105 cursor-pointer select-none max-w-[calc(100vw-1.5rem)]"
         style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
         title="Open DPDP Disclaimer"
       >
@@ -254,7 +254,7 @@ export default function DraggableDisclaimerBox({
               setIsExpanded(true);
             }
           }}
-          className={`flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-[#2E8B57] to-[#247147] text-white ${!isExpanded ? 'cursor-pointer' : 'cursor-grab'} active:cursor-grabbing border-b border-emerald-800`}
+          className={`flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-[#059669] to-[#047857] text-white ${!isExpanded ? 'cursor-pointer' : 'cursor-grab'} active:cursor-grabbing border-b border-emerald-800`}
           title={!isExpanded ? 'Click to open DPDP terms or drag anywhere' : 'Drag this box anywhere on your screen'}
         >
           <div className="flex items-center gap-2">
@@ -328,7 +328,7 @@ export default function DraggableDisclaimerBox({
               <span className="text-[10px] font-bold text-rose-600">
                 {t('draggableDisclaimer', 'emergency', 'Emergency: Call 108 / 112')}
               </span>
-              <span className="text-[11px] font-black text-[#2E8B57] hover:underline">
+              <span className="text-[11px] font-black text-[#059669] hover:underline">
                 {t('draggableDisclaimer', 'readTerms', 'Read DPDP Terms →')}
               </span>
             </div>
@@ -354,7 +354,7 @@ export default function DraggableDisclaimerBox({
                 <span>{t('draggableDisclaimer', 'scopeTitle', 'Clinical Scope & Educational Nature')}</span>
               </div>
               <p className="text-[11.5px] leading-relaxed text-amber-900/90 font-medium">
-                {t('draggableDisclaimer', 'scopeBody', `${BRAND.name}™ is a clinical guidance and guidance platform developed under the medical supervision of ${FOUNDER_INFO.name} (${FOUNDER_INFO.experience}). It does not establish a doctor-patient relationship and is not an emergency hospital service.`)}
+                {t('draggableDisclaimer', 'scopeBody', `${BRAND.name}™ is a clinical guidance platform developed under the medical supervision of ${FOUNDER_INFO.name} (${FOUNDER_INFO.experience}). It does not establish a doctor-patient relationship and is not an emergency hospital service.`)}
               </p>
               <p className="text-[10.5px] font-bold text-red-600 pt-0.5">
                 {t('draggableDisclaimer', 'emergencyBody', 'In acute emergencies (chest pain, breathing distress, sudden weakness), immediately dial 108 or 112.')}
@@ -363,22 +363,22 @@ export default function DraggableDisclaimerBox({
 
             {/* Core 2: Indian DPDP Act 2023 Statutory Guarantees */}
             <div className="p-3 rounded-xl bg-[#F4F9F6] border border-emerald-200 space-y-2">
-              <div className="flex items-center gap-1.5 font-black text-xs text-[#2E8B57]">
-                <Lock className="w-4 h-4 text-[#2E8B57] shrink-0" />
+              <div className="flex items-center gap-1.5 font-black text-xs text-[#059669]">
+                <Lock className="w-4 h-4 text-[#059669] shrink-0" />
                 <span>{t('draggableDisclaimer', 'dpdpArchTitle', 'DPDP Act 2023 • Local-First Architecture')}</span>
               </div>
               <ul className="space-y-1.5 text-[11px] text-slate-700 leading-snug">
                 <li className="flex items-start gap-1.5">
-                  <span className="text-[#2E8B57] font-bold">✓</span>
+                  <span className="text-[#059669] font-bold">✓</span>
                   <span><strong>{t('draggableDisclaimer', 'zeroProfilingTitle', 'Zero Server Profiling:')}</strong> {t('draggableDisclaimer', 'zeroProfilingBody', 'Your symptom queries and card notes remain in your device session. They are never sold or sent to ad brokers.')}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-[#2E8B57] font-bold">✓</span>
+                  <span className="text-[#059669] font-bold">✓</span>
                   <span><strong>{t('draggableDisclaimer', 'purposeTitle', 'Purpose Limitation:')}</strong> {t('draggableDisclaimer', 'purposeBody', 'Language preferences and anonymous feedback are used solely for UI rendering.')}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <span className="text-[#2E8B57] font-bold">✓</span>
-                  <span><strong>{t('draggableDisclaimer', 'grievanceTitle', 'Statutory 48h Grievance Redressal:')}</strong> {t('draggableDisclaimer', 'grievanceBody', 'Dedicated Data Protection Officer reachable at')} <a href={`mailto:${COMPANY_INFO.grievanceEmail}`} className="text-[#2E8B57] font-bold underline">{COMPANY_INFO.grievanceEmail}</a>.</span>
+                  <span className="text-[#059669] font-bold">✓</span>
+                  <span><strong>{t('draggableDisclaimer', 'grievanceTitle', 'Statutory 48h Grievance Redressal:')}</strong> {t('draggableDisclaimer', 'grievanceBody', 'Dedicated Data Protection Officer reachable at')} <a href={`mailto:${COMPANY_INFO.grievanceEmail}`} className="text-[#059669] font-bold underline">{COMPANY_INFO.grievanceEmail}</a>.</span>
                 </li>
               </ul>
             </div>
@@ -401,7 +401,7 @@ export default function DraggableDisclaimerBox({
                   setIsExpanded(false);
                   if (onCloseExternal) onCloseExternal();
                 }}
-                className="w-full py-2 px-3 rounded-xl bg-[#2E8B57] hover:bg-[#247147] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                className="w-full py-2 px-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
               >
                 {t('draggableDisclaimer', 'ackBtn', 'Acknowledge & Collapse (Keep Draggable)')}
               </button>

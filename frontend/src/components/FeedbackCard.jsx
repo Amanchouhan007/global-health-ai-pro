@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { MessageSquare, Star, Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { apiUrl } from '../config/api';
@@ -63,7 +63,7 @@ export default function FeedbackCard() {
               <MessageSquare className="w-3.5 h-3.5" />
               <span>{t('feedback', 'qualityBadge', 'Continuous Clinical Quality Improvement')}</span>
             </div>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#2E8B57] border border-emerald-200">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#059669] border border-emerald-200">
               {t('feedback', 'reviewBadge', 'Direct Physician Review')}
             </span>
           </div>
@@ -176,7 +176,7 @@ export default function FeedbackCard() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#2E8B57] hover:bg-[#0a462c] text-white text-sm sm:text-base font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
+            className="w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#059669] hover:bg-[#0a462c] text-white text-sm sm:text-base font-bold shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-75"
           >
             {isSubmitting ? (
               <>

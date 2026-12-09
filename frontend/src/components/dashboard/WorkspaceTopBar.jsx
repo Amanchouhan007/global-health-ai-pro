@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Menu, PhoneCall, Sparkles, X } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
@@ -42,7 +42,7 @@ export default function WorkspaceTopBar({
         {/* Minimalist Breadcrumb / Focused Mode Pill */}
         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           {activeView === 'library' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 xs:px-3 py-1 rounded-full bg-[#EBF5F0] dark:bg-slate-800 text-[#2E8B57] dark:text-emerald-300 border border-emerald-200 dark:border-slate-700 text-xs font-semibold truncate max-w-full">
+            <span className="inline-flex items-center gap-1.5 px-2.5 xs:px-3 py-1 rounded-full bg-[#EBF5F0] dark:bg-slate-800 text-[#059669] dark:text-emerald-300 border border-emerald-200 dark:border-slate-700 text-xs font-semibold truncate max-w-full">
               <span>{t('dashboard', 'personalHealthLibrary', 'Personal Health Library')}</span>
             </span>
           ) : activeCategory ? (
@@ -61,7 +61,7 @@ export default function WorkspaceTopBar({
             </div>
           ) : (
             <div className="inline-flex items-center gap-1.5 xs:gap-2 px-2.5 xs:px-3 py-1 rounded-full bg-white dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 border border-emerald-200/80 dark:border-slate-700 text-xs font-medium shadow-2xs min-w-0 max-w-full">
-              <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-[#2E8B57] to-[#0F766E] shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-gradient-to-tr from-[#059669] to-[#0F766E] shrink-0" />
               <span className="text-slate-500 dark:text-slate-400 text-[10.5px] xs:text-[11px] font-normal shrink-0 hidden xs:inline">{t('dashboard', 'triageMode', 'Guidance Mode:')}</span>
               <span className="font-bold text-slate-900 dark:text-white truncate text-xs">{t('dashboard', 'allCategories', 'All Categories / General')}</span>
             </div>

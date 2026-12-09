@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Siren,
   Clock,
@@ -56,7 +56,7 @@ export default function RiskLevelsSection({ onStartAssessment }) {
       color: 'text-emerald-800',
       bgColor: 'bg-[#EBF5F0]',
       borderColor: 'border-emerald-200',
-      tagColor: 'bg-[#2E8B57] text-white',
+      tagColor: 'bg-[#059669] text-white',
       definition: t('risk', 'greenDef', 'Mild, self-limiting symptoms that typically resolve with rest, balanced hydration, and gentle home supportive care.'),
       sampleCondition: t('risk', 'greenSample', 'Mild Tension Headache or Seasonal Runny Nose'),
       signs: t('risk', 'greenSigns', [
@@ -77,8 +77,8 @@ export default function RiskLevelsSection({ onStartAssessment }) {
 
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#2E8B57] shadow-2xs">
-            <ShieldCheck className="w-4 h-4 text-[#2E8B57]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-emerald-200 text-xs sm:text-sm font-bold text-[#059669] shadow-2xs">
+            <ShieldCheck className="w-4 h-4 text-[#059669]" />
             <span>{t('risk', 'badge', 'Clinical Guidance Architecture')}</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
@@ -122,7 +122,7 @@ export default function RiskLevelsSection({ onStartAssessment }) {
             onClick={() => setActiveSeverityTab('GREEN')}
             className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-black transition-all cursor-pointer flex items-center gap-2 ${
               activeSeverityTab === 'GREEN'
-                ? 'bg-[#2E8B57] text-white shadow-md scale-102 ring-2 ring-emerald-300'
+                ? 'bg-[#059669] text-white shadow-md scale-102 ring-2 ring-emerald-300'
                 : 'bg-white text-slate-700 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200'
             }`}
           >
@@ -181,7 +181,7 @@ export default function RiskLevelsSection({ onStartAssessment }) {
                 <button
                   type="button"
                   onClick={onStartAssessment}
-                  className="w-full py-2.5 rounded-xl bg-[#2E8B57] text-white text-xs font-bold hover:bg-[#247147] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-[#059669] text-white text-xs font-bold hover:bg-[#047857] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{t('risk', 'evalBtn', 'Evaluate Your Symptoms In This Tier')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />

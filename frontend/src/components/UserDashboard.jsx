@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -35,7 +35,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
     ...cat,
     name: cat.title,
     description: cat.desc,
-    dotColor: cat.isMain ? 'bg-[#D81B60]' : 'bg-[#2E8B57]'
+    dotColor: cat.isMain ? 'bg-[#D81B60]' : 'bg-[#059669]'
   }));
 
   const getCategoryName = (cat) => {
@@ -293,7 +293,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
           </div>
           <h2 className="text-xl font-bold text-slate-900">Sign In Required</h2>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Please sign in to access your personal GlobalHealthAI workspace.
+            Please sign in to access your personal Health2App™ workspace.
           </p>
           <div className="pt-2">
             <button
@@ -353,7 +353,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
               onRenameConversation={handleRenameConversation}
             />
           ) : (
-            /* MAIN CENTERED HEALTH WORKSPACE - GlobalHealthAI Theme */
+            /* MAIN CENTERED HEALTH WORKSPACE - Health2App Theme */
             <div className="max-w-7xl w-full mx-auto space-y-4 sm:space-y-6 py-1 xs:py-2 sm:py-4 overflow-hidden">
 
               {/* Landing Page Clinical Trust Ribbon */}
@@ -369,7 +369,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                 </div>
 
                 <div className="flex items-center gap-1.5 xs:gap-2 px-2 xs:px-3 py-1.5 rounded-xl bg-[#F4F9F6] dark:bg-slate-800/60 border border-emerald-200/70 dark:border-slate-700/60 text-left min-w-0 overflow-hidden">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-[#2E8B57] flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-[#059669] flex items-center justify-center shrink-0">
                     <BookOpen className="w-3.5 h-3.5" />
                   </div>
                   <div className="leading-tight min-w-0 flex-1 overflow-hidden">
@@ -401,8 +401,8 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
 
               {/* Clean Branding Greeting */}
               <div className="text-center space-y-2 pt-1 px-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF5F0] border border-emerald-200 text-[#2E8B57] text-xs font-semibold shadow-2xs">
-                  <Sparkles className="w-3.5 h-3.5 text-[#2E8B57]" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF5F0] border border-emerald-200 text-[#059669] text-xs font-semibold shadow-2xs">
+                  <Sparkles className="w-3.5 h-3.5 text-[#059669]" />
                   <span>{t('dashboard', 'ribbonBadge', 'Physician-Curated Symptom Education')}</span>
                 </div>
 
@@ -413,7 +413,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                 <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
                   {activeCategory ? (
                     <>
-                      {t('dashboard', 'focused', 'Focused:')} <strong className="text-[#2E8B57] font-bold">{getCategoryName(activeCategory)}</strong>. {t('dashboard', 'subheadline', 'Describe your symptoms, ask about lab reports, or check clinical red flags for safe and reliable guidance.')}
+                      {t('dashboard', 'focused', 'Focused:')} <strong className="text-[#059669] font-bold">{getCategoryName(activeCategory)}</strong>. {t('dashboard', 'subheadline', 'Describe your symptoms, ask about lab reports, or check clinical red flags for safe and reliable guidance.')}
                     </>
                   ) : (
                     t('dashboard', 'subheadline', 'Describe your symptoms, ask about lab reports, or check clinical red flags for safe and reliable guidance.')
@@ -497,7 +497,7 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                     <button
                       type="button"
                       onClick={() => setActiveCategory(null)}
-                      className="text-xs text-[#2E8B57] dark:text-emerald-400 hover:text-[#247147] dark:hover:text-white font-bold transition-colors cursor-pointer hover:underline"
+                      className="text-xs text-[#059669] dark:text-emerald-400 hover:text-[#047857] dark:hover:text-white font-bold transition-colors cursor-pointer hover:underline"
                     >
                       ✕ {t('dashboard', 'allCategories', 'Clear Focus (General)')}
                     </button>
@@ -513,15 +513,15 @@ export default function UserDashboard({ onNavigate, initialSymptom = '', initial
                         type="button"
                         onClick={() => setActiveCategory(cat)}
                         className={`p-2.5 xs:p-3 rounded-xl border text-left transition-all cursor-pointer group flex flex-col justify-between min-w-0 overflow-hidden ${isCurrent
-                          ? 'bg-white dark:bg-[#0F1C36] border-[#2E8B57] ring-2 ring-emerald-500/20 shadow-sm'
-                          : 'bg-white dark:bg-[#0B132B]/80 hover:bg-[#F4F9F6] dark:hover:bg-[#0F1C36] border-emerald-200/70 dark:border-slate-800 hover:border-[#2E8B57]/50 dark:hover:border-slate-700 shadow-2xs hover:shadow-xs'
+                          ? 'bg-white dark:bg-[#0F1C36] border-[#059669] ring-2 ring-emerald-500/20 shadow-sm'
+                          : 'bg-white dark:bg-[#0B132B]/80 hover:bg-[#F4F9F6] dark:hover:bg-[#0F1C36] border-emerald-200/70 dark:border-slate-800 hover:border-[#059669]/50 dark:hover:border-slate-700 shadow-2xs hover:shadow-xs'
                           }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
                           <span className={`w-2.5 h-2.5 rounded-full ${cat.dotColor} shrink-0`} />
-                          {isCurrent && <Check className="w-3.5 h-3.5 text-[#2E8B57] stroke-[2.5]" />}
+                          {isCurrent && <Check className="w-3.5 h-3.5 text-[#059669] stroke-[2.5]" />}
                         </div>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight group-hover:text-[#2E8B57] dark:group-hover:text-emerald-400 transition-colors truncate">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight group-hover:text-[#059669] dark:group-hover:text-emerald-400 transition-colors truncate">
                           {getCategoryName(cat)}
                         </span>
                         <span className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   FileText,
   CheckCircle,
@@ -81,9 +81,9 @@ export default function DashboardScreen({ navigateTo, showToast }) {
     return actAction;
   };
 
-  // Color mapping for content distribution (Health Orbit Pro™ clinical palette)
+  // Color mapping for content distribution (Health2App™ clinical palette)
   const categoryPalette = {
-    'Medical Research': { bg: 'bg-[#2E8B57]', fill: '#2E8B57', text: 'text-[#2E8B57]' },
+    'Medical Research': { bg: 'bg-[#059669]', fill: '#059669', text: 'text-[#059669]' },
     'Health Guidelines': { bg: 'bg-[#D81B60]', fill: '#D81B60', text: 'text-[#D81B60]' },
     'Educational Content': { bg: 'bg-[#0F766E]', fill: '#0F766E', text: 'text-[#0F766E]' },
     'Other Content': { bg: 'bg-emerald-500', fill: '#10b981', text: 'text-emerald-600' }
@@ -120,7 +120,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {t('admin', 'kpiTotalDocs', 'Total Documents')}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#059669] flex items-center justify-center">
               <FileText className="w-4 h-4 stroke-[2.3]" />
             </div>
           </div>
@@ -187,11 +187,11 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {t('admin', 'aiReadiness', 'Approval Coverage')}
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF5F0] text-[#059669] flex items-center justify-center">
               <Activity className="w-4 h-4 stroke-[2.3]" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-[#2E8B57] dark:text-emerald-400 mb-1">
+          <div className="text-2xl sm:text-3xl font-black text-[#059669] dark:text-emerald-400 mb-1">
             {measuredApprovalPercent}%
           </div>
           <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
@@ -210,7 +210,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-emerald-100">
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-[#2E8B57]" />
+                <Cpu className="w-5 h-5 text-[#059669]" />
                 <span>{t('admin', 'aiHealthTitle', 'AI System Health & Vector Pipeline')}</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -291,7 +291,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
               </div>
               <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                 aiConfig?.safetyInstructions?.noDiagnosisRule !== false
-                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#2E8B57] dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#059669] dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                   : 'bg-amber-100 text-amber-800 border-amber-200'
               }`}>
                 {aiConfig?.safetyInstructions?.noDiagnosisRule !== false ? t('admin', 'protectedBadge', 'Protected') : 'Custom'}
@@ -305,7 +305,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <span className="text-slate-500">{t('admin', 'safetyInstructionsNote', 'All retrieval and safety instructions adhere to global health guidelines.')}</span>
             <button
               onClick={() => navigateTo('ai')}
-              className="text-[#2E8B57] hover:text-[#247147] font-bold flex items-center gap-1 cursor-pointer"
+              className="text-[#059669] hover:text-[#047857] font-bold flex items-center gap-1 cursor-pointer"
             >
               <span>{t('admin', 'manageAIEngineBtn', 'Manage AI Engine')}</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -371,7 +371,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
 
           <button
             onClick={() => navigateTo('library')}
-            className="w-full mt-2 py-2 rounded-xl bg-[#EBF5F0] text-[#2E8B57] font-bold text-xs hover:bg-emerald-100/80 border border-emerald-200/70 transition-colors cursor-pointer text-center"
+            className="w-full mt-2 py-2 rounded-xl bg-[#EBF5F0] text-[#059669] font-bold text-xs hover:bg-emerald-100/80 border border-emerald-200/70 transition-colors cursor-pointer text-center"
           >
             {t('admin', 'exploreLibraryBtn', 'Explore Library')}
           </button>
@@ -387,7 +387,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
           <div className="flex items-center justify-between pb-4 border-b border-emerald-100">
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-[#2E8B57]" />
+                <Clock className="w-5 h-5 text-[#059669]" />
                 <span>{t('admin', 'recentActivityTitle', 'Recent System Activity')}</span>
               </h2>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -419,7 +419,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             ) : activities.slice(0, 5).map((act) => (
               <div key={act.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#EBF5F0] text-[#2E8B57] flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
+                  <div className="w-8 h-8 rounded-full bg-[#EBF5F0] text-[#059669] flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
                     {act.action.includes('Upload') ? 'UP' : act.action.includes('User') ? 'US' : 'AI'}
                   </div>
                   <div>
@@ -454,38 +454,38 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             <div className="mt-5 space-y-2.5">
               <button
                 onClick={() => navigateTo('upload')}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 hover:border-[#2E8B57] bg-[#F4F9F6] hover:bg-[#EBF5F0] transition-all text-left cursor-pointer group"
+                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 hover:border-[#059669] bg-[#F4F9F6] hover:bg-[#EBF5F0] transition-all text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#2E8B57] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#059669] text-white flex items-center justify-center shrink-0 shadow-xs">
                     <UploadCloud className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#2E8B57]">
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#059669]">
                       {t('admin', 'qaUploadDoc', 'Upload Document')}
                     </div>
                     <div className="text-[11px] text-slate-500">{t('admin', 'qaUploadDocSub', 'Add research or guidelines')}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#2E8B57]" />
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#059669]" />
               </button>
 
               <button
                 onClick={() => navigateTo('library')}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#2E8B57] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
+                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#059669] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center shrink-0 shadow-xs">
                     <BookOpen className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#2E8B57]">
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#059669]">
                       {t('admin', 'qaBrowseLib', 'Browse Library')}
                     </div>
                     <div className="text-[11px] text-slate-500">{t('admin', 'qaBrowseLibSub', 'Inspect chunks & metadata')}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#2E8B57]" />
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#059669]" />
               </button>
 
               <button
@@ -508,27 +508,27 @@ export default function DashboardScreen({ navigateTo, showToast }) {
 
               <button
                 onClick={() => navigateTo('settings')}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#2E8B57] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
+                className="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-[#059669] bg-slate-50/50 hover:bg-[#EBF5F0]/60 transition-all text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-slate-700 text-white flex items-center justify-center shrink-0 shadow-xs">
                     <Sliders className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#2E8B57]">
+                    <div className="text-xs font-bold text-slate-900 group-hover:text-[#059669]">
                       {t('admin', 'qaPlatformSettings', 'Platform Settings')}
                     </div>
                     <div className="text-[11px] text-slate-500">{t('admin', 'qaPlatformSettingsSub', 'System & admin security')}</div>
                   </div>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#2E8B57]" />
+                <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#059669]" />
               </button>
             </div>
           </div>
 
           <div className="pt-4 text-center">
             <span className="text-[11px] font-medium text-slate-400">
-              {t('admin', 'archVersion', 'GlobalHealthAI Clinical Architecture v2.4')}
+              {t('admin', 'archVersion', 'Health2App™ Clinical Architecture v2.4')}
             </span>
           </div>
         </div>
@@ -548,7 +548,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
               value={fbSearch}
               onChange={(e) => { setFbSearch(e.target.value); setFbPage(1); }}
               placeholder="Search feedback..."
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-[#2E8B57]"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-[#059669]"
             />
             <select
               value={fbStatusFilter}
@@ -560,7 +560,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
               <option value="reviewed">Reviewed</option>
               <option value="resolved">Resolved</option>
             </select>
-            <span className="px-2.5 py-1 rounded-full bg-[#EBF5F0] text-[#2E8B57] text-xs font-bold">
+            <span className="px-2.5 py-1 rounded-full bg-[#EBF5F0] text-[#059669] text-xs font-bold">
               {filteredFeedback.length} entries
             </span>
           </div>
@@ -582,7 +582,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
                   </div>
                   <p className="text-slate-600 break-words">{fb.message}</p>
                   {fb.admin_notes && (
-                    <p className="text-[11px] text-[#2E8B57] font-semibold">Note: {fb.admin_notes}</p>
+                    <p className="text-[11px] text-[#059669] font-semibold">Note: {fb.admin_notes}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -595,7 +595,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
                         const r = await updateFeedbackStatus(fb.id, 'reviewed', notes.trim() || null);
                         if (showToast) showToast(r.ok ? 'Feedback marked as reviewed.' : 'Failed to update feedback status.');
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#2E8B57] text-slate-700 font-semibold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#059669] text-slate-700 font-semibold cursor-pointer"
                     >
                       Mark Reviewed
                     </button>
@@ -609,7 +609,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
                         const r = await updateFeedbackStatus(fb.id, 'resolved', notes.trim() || null);
                         if (showToast) showToast(r.ok ? 'Feedback marked as resolved.' : 'Failed to update feedback status.');
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-[#2E8B57] text-white font-semibold hover:bg-[#247147] cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#059669] text-white font-semibold hover:bg-[#047857] cursor-pointer"
                     >
                       Resolve
                     </button>
