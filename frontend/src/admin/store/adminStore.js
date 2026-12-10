@@ -331,16 +331,16 @@ CRITICAL RULES:
 // Initial System Settings
 const INITIAL_SETTINGS = {
   general: {
-    appName: 'Health2App',
-    tagline: 'Symptom Education • Clinical Guidance • Safe Next Steps',
+    appName: 'Health2App™',
+    tagline: 'One Health Concern. One App.',
     defaultLanguage: 'English',
     timezone: 'Asia/Kolkata (UTC +05:30)',
     dateFormat: 'YYYY-MM-DD'
   },
   profile: {
     name: 'Dr. Pratap Madhukar',
-    email: 'admin@globalhealthai.org',
-    role: 'Lead Clinical Director & Administrator',
+    email: 'admin@health2app.com',
+    role: 'Founder & Chief Medical Editor',
     avatar: 'PM',
     phone: '+91 98200 12345'
   },

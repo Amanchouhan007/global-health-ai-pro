@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   LayoutGrid,
   ArrowRight,
@@ -266,7 +266,7 @@ export default function ExploreCategories({ onActiveCategoryChange, onSelectCate
         aria-label={t('categories', 'title', 'Explore by Category')}
         className="flex flex-wrap lg:flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-1"
       >
-        {clientCategories.map((cat) => {
+        {clientCategories.slice(0, 5).map((cat) => {
           const isActive = activeCategory?.id === cat.id;
           return (
             <button

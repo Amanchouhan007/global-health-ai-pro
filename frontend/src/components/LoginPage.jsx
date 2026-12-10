@@ -244,7 +244,7 @@ export default function LoginPage({ onNavigate, notice }) {
                 <span className={`text-[24px] sm:text-[27px] font-black tracking-tight ${
                   isDark ? 'text-white' : 'text-[#059669]'
                 }`}>
-                  Health Orbit
+                  Health2
                 </span>
                 <span className="text-[14px] sm:text-[15px] font-black text-white bg-[#D81B60] px-2 py-0.5 rounded-full ml-1.5 align-middle shadow-xs">
                   Pro™
@@ -278,7 +278,7 @@ export default function LoginPage({ onNavigate, notice }) {
             <p className={`text-xs sm:text-[13px] leading-relaxed max-w-[500px] font-normal ${
               isDark ? 'text-slate-300' : 'text-slate-600'
             }`}>
-              A physician-curated, AI-powered symptom education and decision intelligence platform with 1,000 clinically reviewed cards from 38 years of frontline medical practice.
+              A physician-curated, AI-powered symptom education and decision intelligence platform built on 38 years of frontline medical practice.
             </p>
           </div>
 
@@ -318,7 +318,7 @@ export default function LoginPage({ onNavigate, notice }) {
             }`}>
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span>1,000 Symptom Cards</span>
+                <span>Clinical Health Cards</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400 shrink-0" />
@@ -330,7 +330,7 @@ export default function LoginPage({ onNavigate, notice }) {
               </div>
               <div className="flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                <span>HIPAA & Privacy Safe</span>
+                <span>Privacy-First & Encrypted</span>
               </div>
             </div>
           </div>
@@ -601,7 +601,7 @@ export default function LoginPage({ onNavigate, notice }) {
               isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200/60 text-slate-500'
             }`}>
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              <span>Protected by 256-Bit SSL Encryption • HIPAA Compliant</span>
+              <span>Protected by 256-Bit SSL Encryption • Built around DPDP 2023 principles</span>
             </div>
 
           </div>

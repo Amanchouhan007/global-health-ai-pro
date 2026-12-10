@@ -28,11 +28,11 @@ export default function DoctorProfileSection({ onStartAssessment }) {
 
             {/* Left: Doctor Photo Card */}
             <div className="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left">
-              <div className="relative w-60 h-60 sm:w-72 sm:h-72 rounded-3xl overflow-hidden border-4 border-white/30 shadow-2xl bg-slate-900">
+              <div className="relative w-60 sm:w-72 rounded-2xl overflow-hidden border-2 border-white/90 ring-4 ring-emerald-200/25 shadow-xl bg-white shrink-0">
                 <img
                   src="/assets/dr_pratap_founder_square.jpg"
                   alt={FOUNDER_INFO.name}
-                  className="w-full h-full object-cover object-top"
+                  className="w-full h-auto block"
                   style={{ imageRendering: '-webkit-optimize-contrast' }}
                   loading="eager"
                 />

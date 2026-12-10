@@ -146,12 +146,16 @@ export function rankChunksForQuery(candidateChunks, query, options = {}) {
       if (lowerContent.includes(term)) keywordScore += 3;
     }
 
-    const catMatched = isStrictCategory ? matchesCategoryDomain(ch, normalizedCat) : true;
+    const chunkCatNorm = (ch.category || '').trim().toLowerCase().replace(/[-_]+/g, ' ');
+    const targetCatNorm = normalizedCat ? normalizedCat.replace(/[-_]+/g, ' ') : '';
+    const directCategoryMatch = Boolean(targetCatNorm && chunkCatNorm && chunkCatNorm === targetCatNorm);
+
+    const catMatched = isStrictCategory ? (directCategoryMatch || matchesCategoryDomain(ch, normalizedCat)) : true;
     if (isStrictCategory && !catMatched) {
       continue;
     }
-    if (isStrictCategory && catMatched && keywordScore > 0) {
-      keywordScore += 10;
+    if ((directCategoryMatch || (isStrictCategory && catMatched)) && keywordScore > 0) {
+      keywordScore += directCategoryMatch ? 15 : 10;
     }
 
     let semanticScore = 0;

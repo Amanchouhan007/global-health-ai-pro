@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { apiUrl } from '../../config/api';
 import {
   UploadCloud,
@@ -26,14 +26,29 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
 
   const [files, setFiles] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
+  const [categories, setCategories] = useState([]);
   const [formData, setFormData] = useState({
     title: '',
-    category: 'Health Guidelines',
+    category: '',
+    subcategory: '',
     sourceType: 'WHO Guideline',
     description: '',
     language: 'English',
     tags: 'Clinical Guidance, Evidence Based, Protocol'
   });
+
+  useEffect(() => {
+    let active = true;
+    fetch(apiUrl('/api/categories'))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Failed'))))
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data?.categories) ? data.categories.filter((c) => c.is_active !== 0) : [];
+        setCategories(list);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const [pipelineState, setPipelineState] = useState(null); 
   // null | { step: 'validating'|'extracting'|'chunking'|'indexing'|'completed'|'failed', progress: number, error?: string }
@@ -111,6 +126,10 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
       alert('Please provide a Document Title.');
       return;
     }
+    if (!formData.category.trim()) {
+      alert('Please select a Primary Medical Category.');
+      return;
+    }
 
     setPipelineState({ step: 'validating', progress: 20 });
 
@@ -163,7 +182,8 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
     setFiles([]);
     setFormData({
       title: '',
-      category: 'Health Guidelines',
+      category: '',
+      subcategory: '',
       sourceType: 'WHO Guideline',
       description: '',
       language: 'English',
@@ -188,9 +208,9 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-xs font-bold flex items-center gap-1.5">
+          <span className="px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Auto-Approved Knowledge
+            Pending Clinical Review
           </span>
         </div>
       </div>
@@ -319,19 +339,22 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block font-bold text-slate-900 dark:text-slate-200 mb-1.5">
-                  {t('admin', 'medCategoryLabel', 'Medical Category')} <span className="text-rose-500">*</span>
+                  {t('admin', 'medCategoryLabel', 'Primary Medical Category')} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value, subcategory: '' })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
                 >
-                  <option value="Health Guidelines" className="dark:bg-[#0B132B] dark:text-white">Health Guidelines</option>
-                  <option value="Medical Research" className="dark:bg-[#0B132B] dark:text-white">Medical Research</option>
-                  <option value="Educational Content" className="dark:bg-[#0B132B] dark:text-white">Educational Content</option>
-                  <option value="Clinical Practice" className="dark:bg-[#0B132B] dark:text-white">Clinical Practice</option>
-                  <option value="Pharmacology" className="dark:bg-[#0B132B] dark:text-white">Pharmacology</option>
-                  <option value="Other Content" className="dark:bg-[#0B132B] dark:text-white">Other Content</option>
+                  <option value="" className="dark:bg-[#0B132B] dark:text-white">-- Select Primary Medical Category --</option>
+                  {categories.map((cat) => {
+                    const label = cat.title || cat.name || cat.slug || cat.id;
+                    return (
+                      <option key={cat.id || cat.slug || label} value={label} className="dark:bg-[#0B132B] dark:text-white">
+                        {label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -363,10 +386,12 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                   onChange={(e) => setFormData({ ...formData, language: e.target.value })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
                 >
-                  <option value="English" className="dark:bg-[#0B132B] dark:text-white">English</option>
-                  <option value="Hindi" className="dark:bg-[#0B132B] dark:text-white">Hindi (हिंदी)</option>
+                  <option value="English" className="dark:bg-[#0B132B] dark:text-white">English (EN)</option>
+                  <option value="Hindi" className="dark:bg-[#0B132B] dark:text-white">Hindi (हिन्दी)</option>
                   <option value="Marathi" className="dark:bg-[#0B132B] dark:text-white">Marathi (मराठी)</option>
-                  <option value="Spanish" className="dark:bg-[#0B132B] dark:text-white">Spanish (Español)</option>
+                  <option value="Gujarati" className="dark:bg-[#0B132B] dark:text-white">Gujarati (ગુજરાતી)</option>
+                  <option value="Bengali" className="dark:bg-[#0B132B] dark:text-white">Bengali (বাংলা)</option>
+                  <option value="Arabic" className="dark:bg-[#0B132B] dark:text-white">Arabic (العربية)</option>
                 </select>
               </div>
 
@@ -407,7 +432,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 }`}
               >
                 <UploadCloud className="w-5 h-5 stroke-[2.2]" />
-                <span>{t('admin', 'uploadAndIndexBtn', 'Upload & Start Knowledge Indexing')}</span>
+                <span>Upload &amp; Process Document</span>
               </button>
             )}
 
@@ -426,7 +451,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                       {pipelineState.step === 'extracting' && 'Stage 2/4: Text Extraction & OCR Parsing...'}
                       {pipelineState.step === 'chunking' && 'Stage 3/4: Semantic Chunking & Metadata Binding...'}
                       {pipelineState.step === 'indexing' && 'Stage 4/4: Vector Embedding & Knowledge Indexing...'}
-                      {pipelineState.step === 'completed' && 'Processing Complete! Available to AI.'}
+                      {pipelineState.step === 'completed' && 'Uploaded & Extracted! Pending Clinical Review.'}
                     </span>
                   </span>
                   <span className="font-black text-[#059669] dark:text-emerald-400 text-sm">{pipelineState.progress}%</span>

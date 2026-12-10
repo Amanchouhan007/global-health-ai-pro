@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   User,
@@ -37,8 +37,14 @@ export default function SettingsScreen({ navigateTo, showToast }) {
   const [systemForm, setSystemForm] = useState({ ...settings.systemLimits });
 
   useEffect(() => {
-    setGeneralForm({ ...settings.general });
-    setProfileForm({ ...settings.profile });
+    const g = { ...settings.general };
+    if (!g.appName || g.appName === 'GlobalHealthAI') g.appName = 'Health2App™';
+    if (!g.tagline || g.tagline === 'Symptom Education • Clinical Guidance • Safe Next Steps') g.tagline = 'One Health Concern. One App.';
+    setGeneralForm(g);
+    const p = { ...settings.profile };
+    if (!p.email || p.email === 'admin@globalhealthai.org') p.email = 'admin@health2app.com';
+    if (!p.role || p.role === 'Lead Clinical Director & Administrator') p.role = 'Founder & Chief Medical Editor';
+    setProfileForm(p);
     setSecurityForm({ ...settings.security });
     setNotifForm({ ...settings.notifications });
     setSystemForm({ ...settings.systemLimits });
@@ -145,7 +151,7 @@ export default function SettingsScreen({ navigateTo, showToast }) {
           className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#047857] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs transition-colors self-start sm:self-auto cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Reset Demo Data</span>
+          <span>Reset UI Cache</span>
         </button>
       </div>
 

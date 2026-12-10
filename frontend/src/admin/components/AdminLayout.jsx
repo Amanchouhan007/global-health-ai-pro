@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   UploadCloud,
@@ -34,6 +34,9 @@ import DashboardScreen from '../screens/DashboardScreen';
 import UploadDocumentScreen from '../screens/UploadDocumentScreen';
 import DocumentLibraryScreen from '../screens/DocumentLibraryScreen';
 import AIManagementScreen from '../screens/AIManagementScreen';
+import EmergencyRuleManagerScreen from '../screens/EmergencyRuleManagerScreen';
+import LanguageApprovalManagerScreen from '../screens/LanguageApprovalManagerScreen';
+import ContentVersionHistoryScreen from '../screens/ContentVersionHistoryScreen';
 import UserManagementScreen from '../screens/UserManagementScreen';
 import CategoriesScreen from '../screens/CategoriesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
@@ -65,7 +68,10 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
     { id: 'ai', label: t('admin', 'ai', 'AI Management'), icon: Cpu },
     { id: 'users', label: t('admin', 'users', 'User Management'), icon: Users },
     { id: 'categories', label: t('admin', 'categories', 'Categories'), icon: LayoutGrid },
-    { id: 'settings', label: t('admin', 'settings', 'Settings'), icon: Settings }
+    { id: 'settings', label: t('admin', 'settings', 'Settings'), icon: Settings },
+    { id: 'emergency-rules', label: 'Emergency Rules', icon: Settings },
+    { id: 'language-approvals', label: 'Language Approvals', icon: Settings },
+    { id: 'version-history', label: 'Content Versions', icon: Settings }
   ];
 
   const handleNavClick = (id) => {
@@ -297,7 +303,7 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                 <div className="flex items-center gap-2">
                   <HealthOrbitLogo className="w-8 h-8" idPrefix="admin-mobile-logo" />
                   <div className="flex items-center gap-1.5">
-                    <span className={`font-black ${isDark ? 'text-white' : 'text-[#059669]'}`}>Health Orbit</span>
+                    <span className={`font-black ${isDark ? 'text-white' : 'text-[#059669]'}`}>Health2</span>
                     <span className="px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-[9px] font-black tracking-wide">Pro™</span>
                   </div>
                 </div>
@@ -500,6 +506,15 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
             )}
             {activeScreen === 'settings' && (
               <SettingsScreen navigateTo={handleNavClick} showToast={showToast} />
+            )}
+            {activeScreen === 'emergency-rules' && (
+              <EmergencyRuleManagerScreen navigateTo={handleNavClick} showToast={showToast} />
+            )}
+            {activeScreen === 'language-approvals' && (
+              <LanguageApprovalManagerScreen navigateTo={handleNavClick} showToast={showToast} />
+            )}
+            {activeScreen === 'version-history' && (
+              <ContentVersionHistoryScreen navigateTo={handleNavClick} showToast={showToast} />
             )}
           </main>
 

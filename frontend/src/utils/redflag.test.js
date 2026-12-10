@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkRedFlag, detectCountry, EMERGENCY } from './redflag.js';
+import { checkRedFlag, detectCountry, EMERGENCY, DRAFT_EMERGENCY_CATEGORIES, evaluateDraftEmergencyRules } from './redflag.js';
 
 test('English emergency phrases', () => {
   assert.equal(checkRedFlag('chest pain going to left arm and sweating'), 'cardiac');
@@ -36,4 +36,49 @@ test('Country emergency lookup falls back safely', () => {
   assert.equal(EMERGENCY[detectCountry('IN')].main, '112');
   assert.equal(EMERGENCY[detectCountry('AE')].main, '999');
   assert.equal(EMERGENCY.DEFAULT.main, '');
+});
+
+test('All 25 draft emergency categories are individually detectable and pending clinical review', () => {
+  assert.equal(DRAFT_EMERGENCY_CATEGORIES.length, 25);
+  assert.ok(DRAFT_EMERGENCY_CATEGORIES.every((c) => c.approvalStatus === 'pending_clinical_review'));
+
+  const cases = [
+    ['cardiac_attack', 'having a heart attack'],
+    ['severe_breathing', 'cannot breathe properly'],
+    ['stroke', 'face drooping on one side'],
+    ['unconsciousness', 'patient is unconscious'],
+    ['cardiac_arrest', 'cardiac arrest no pulse'],
+    ['seizures', 'having a seizure'],
+    ['severe_bleeding', 'heavy bleeding'],
+    ['anaphylaxis', 'severe allergic reaction with throat swelling'],
+    ['choking', 'choking on food'],
+    ['poisoning_overdose', 'accidental drug overdose'],
+    ['self_harm', 'thinking of suicide'],
+    ['head_injury', 'severe head injury'],
+    ['road_accident', 'major road accident'],
+    ['severe_burns', 'severe burn on arm'],
+    ['electric_shock', 'got an electric shock'],
+    ['drowning', 'child drowning in pool'],
+    ['pregnancy_emergency', 'bleeding in pregnancy'],
+    ['ectopic_pregnancy', 'suspected ectopic pregnancy'],
+    ['newborn_emergency', 'newborn blue'],
+    ['child_illness', 'child unresponsive'],
+    ['diabetic_emergency', 'severe hypoglycemia'],
+    ['sepsis', 'suspected sepsis'],
+    ['heatstroke', 'heatstroke collapse'],
+    ['sudden_headache', 'sudden severe headache'],
+    ['sudden_vision_loss', 'sudden vision loss'],
+  ];
+
+  assert.equal(cases.length, 25);
+  for (const [expectedId, phrase] of cases) {
+    const res = evaluateDraftEmergencyRules(phrase);
+    assert.equal(res.matched, true, `Expected match for ${expectedId}`);
+    assert.equal(res.categoryId, expectedId);
+    assert.equal(res.approvalStatus, 'pending_clinical_review');
+  }
+
+  const safeCheck = evaluateDraftEmergencyRules('mild cold');
+  assert.equal(safeCheck.matched, false);
+  assert.equal(safeCheck.isSafe, false);
 });

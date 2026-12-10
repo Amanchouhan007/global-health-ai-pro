@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   FileText,
   CheckCircle,
@@ -177,7 +177,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             {totalChunks} <span className="text-sm font-bold text-slate-400">{t('admin', 'chunksLabel', 'chunks')}</span>
           </div>
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0F766E]">
-            <span>{indexedContentPercent}% {t('admin', 'vectorizedLabel', 'vectorized')}</span>
+            <span>{backendTelemetry?.embeddingsConfigured ? `${indexedContentPercent}% ${t('admin', 'vectorizedLabel', 'vectorized')}` : 'Lexical FULLTEXT indexed'}</span>
           </div>
         </div>
 
@@ -302,7 +302,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
 
           {/* Quick link to AI config */}
           <div className="mt-5 pt-3 border-t border-emerald-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">{t('admin', 'safetyInstructionsNote', 'All retrieval and safety instructions adhere to global health guidelines.')}</span>
+            <span className="text-slate-500">{t('admin', 'safetyInstructionsNote', 'All retrieval and safety instructions adhere to Health2App™ clinical guidelines.')}</span>
             <button
               onClick={() => navigateTo('ai')}
               className="text-[#059669] hover:text-[#047857] font-bold flex items-center gap-1 cursor-pointer"

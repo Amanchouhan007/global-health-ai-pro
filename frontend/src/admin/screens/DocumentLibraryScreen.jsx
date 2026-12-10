@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
   Search,
@@ -683,7 +683,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
       {/* DOCUMENT DETAILS MODAL / DRAWER */}
       {activeDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className={`bg-white dark:bg-[#0F1C36] rounded-3xl w-full ${drawerTab === 'original' ? 'max-w-5xl' : 'max-w-2xl'} max-h-[92vh] flex flex-col shadow-2xl border border-emerald-200/80 dark:border-slate-700 overflow-hidden transition-all duration-300`}>
+          <div className="bg-white dark:bg-[#0F1C36] rounded-3xl w-full max-w-5xl h-[86vh] max-h-[86vh] flex flex-col shadow-2xl border border-emerald-200/80 dark:border-slate-700 overflow-hidden">
             
             {/* Modal Header */}
             <div className="p-6 border-b border-emerald-200/80 dark:border-slate-700 flex items-start justify-between bg-gradient-to-r from-[#EBF5F0]/80 to-white dark:from-slate-800/80 dark:to-[#0F1C36]">
@@ -711,7 +711,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
             </div>
 
             {/* Modal Internal Tabs (High contrast in Dark and Light mode) */}
-            <div className="flex border-b border-slate-200 dark:border-slate-800 px-6 bg-slate-50/90 dark:bg-slate-900/80 text-xs font-bold overflow-x-auto">
+            <div className="shrink-0 flex border-b border-slate-200 dark:border-slate-800 px-6 bg-slate-50/90 dark:bg-slate-900/80 text-xs font-bold overflow-x-auto">
               <button
                 onClick={() => setDrawerTab('original')}
                 className={`py-3 px-3 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
@@ -759,7 +759,7 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 overflow-y-auto space-y-4 text-xs">
+            <div className="flex-1 min-h-0 p-6 overflow-y-auto space-y-4 text-xs">
               
               {/* TAB 1: ORIGINAL DOCUMENT (PDF / FILE PREVIEW) */}
               {drawerTab === 'original' && (

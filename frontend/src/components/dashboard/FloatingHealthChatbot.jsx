@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { apiUrl } from '../../config/api';
-import { checkRedFlag, detectCountry, EMERGENCY } from '../../utils/redflag';
+import { checkRedFlag, detectCountry, EMERGENCY, evaluateDraftEmergencyRules } from '../../utils/redflag';
+import { trackEvent } from '../../utils/analytics';
 import {
   MessageSquare,
   X,
@@ -309,6 +310,7 @@ export default function FloatingHealthChatbot({
       .join('\n\n');
 
     const shareText = `*Health2App™ — Clinical Guidance Summary*\n\n${conversation}\n\n_Note: For health education only. WhatsApp is not an emergency service._`;
+    trackEvent('share_initiated');
     setWhatsappPreviewText(shareText);
   };
 
@@ -422,13 +424,15 @@ export default function FloatingHealthChatbot({
     setAttachedFile(null);
 
     const redFlagType = checkRedFlag(messageText);
+    const draftEval = redFlagType ? null : evaluateDraftEmergencyRules(messageText);
+    const effectiveEmergencyType = redFlagType || (draftEval?.matched ? draftEval.categoryId : null);
     const countryCode = detectCountry();
     const countryEmergency = EMERGENCY[countryCode] || EMERGENCY.DEFAULT;
     const emergencyNumberText = countryEmergency.main
       ? `Call ${countryEmergency.ambulance && countryEmergency.ambulance !== countryEmergency.main ? `${countryEmergency.ambulance} / ${countryEmergency.main}` : countryEmergency.main} now`
       : 'Call your local emergency number or go to the nearest emergency department immediately';
 
-    if (redFlagType === 'selfharm') {
+    if (effectiveEmergencyType === 'selfharm' || effectiveEmergencyType === 'self_harm') {
       const crisisMsg = {
         id: (Date.now() + 1).toString(),
         sender: 'ai',
@@ -441,19 +445,21 @@ export default function FloatingHealthChatbot({
       return;
     }
 
-    if (redFlagType) {
+    if (effectiveEmergencyType) {
+      const label = draftEval?.matched ? draftEval.label : effectiveEmergencyType;
       const instantEmergencyMsg = {
         id: (Date.now() + 1).toString(),
         sender: 'ai',
         isEmergency: true,
         urgency: 'RED',
-        text: `**This could be an emergency**\n\nYour message mentions possible ${redFlagType} warning symptoms. ${emergencyNumberText}. Do not drive yourself.`,
+        text: `**This could be an emergency**\n\nYour message mentions possible ${label} warning symptoms. ${emergencyNumberText}. Do not drive yourself.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, instantEmergencyMsg]);
     }
 
     setIsTyping(true);
+    trackEvent('chat_started');
     if (onMessageSent) {
       onMessageSent(messageText);
     }
@@ -509,7 +515,7 @@ export default function FloatingHealthChatbot({
           body: JSON.stringify({
             message: text,
             language: currentLang || 'EN',
-            category: activeCategory?.id || 'symptoms',
+            category: activeCategory?.title || activeCategory?.id || 'symptoms',
             history: recentHistory
           })
         });
@@ -549,6 +555,7 @@ export default function FloatingHealthChatbot({
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }]);
     } catch {
+      trackEvent('chat_unavailable');
       const isEmergency = Boolean(redFlagType) || detectEmergencyRedFlags(text);
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
@@ -1027,6 +1034,7 @@ export default function FloatingHealthChatbot({
           type="text"
           value={inputMessage}
           onChange={(e) => setInputMessage(e.target.value)}
+          onFocus={() => { if (typeof window !== 'undefined' && window.innerWidth < 768) setIsMaximized(true); }}
           onKeyDown={handleKeyDown}
           placeholder={isListening ? "Listening... Speak now..." : t('chat', 'placeholder', "Consult Dr. Pratap: Describe your symptom or health question...")}
           className="flex-1 min-w-0 bg-transparent px-1.5 sm:px-2 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none"
@@ -1172,8 +1180,8 @@ export default function FloatingHealthChatbot({
               <div className="flex items-center gap-1.5 leading-tight flex-wrap">
                 <h3 className="text-xs font-black tracking-tight truncate">
                   {categoryTitle
-                    ? `Health2App™ Clinical Assistant • ${categoryTitle}`
-                    : 'Health2App™ Clinical Assistant'}
+                    ? `Dr. Pratap AI Guidance • ${categoryTitle}`
+                    : 'Dr. Pratap AI Guidance'}
                 </h3>
                 <span className="text-[8.5px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40">
                   {t('chat', 'live', 'Live')}

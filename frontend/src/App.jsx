@@ -334,7 +334,10 @@ function MainRouter() {
             <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
               Be knowledgeable about your health, in your own words.
             </h1>
-            <p className="mt-2 text-sm sm:text-base text-slate-600 font-medium">
+            <p className="mt-1.5 text-base sm:text-lg font-bold text-[#059669]">
+              बनो अपनी सेहत के ज्ञानी — अपनी ज़ुबानी
+            </p>
+            <p className="mt-1 text-sm sm:text-base text-slate-600 font-medium">
               Your health questions. Answers in your own language.
             </p>
           </div>

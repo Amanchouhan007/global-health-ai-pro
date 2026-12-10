@@ -1,4 +1,4 @@
-// Comprehensive Multilingual Translation Catalog for Health2App™
+﻿// Comprehensive Multilingual Translation Catalog for Health2App™
 // Strict 6 Languages: English (EN), Hindi (HI), Marathi (MR), Gujarati (GU), Bengali (BN), Arabic (AR)
 
 export const SUPPORTED_LANGUAGES = [
@@ -303,7 +303,7 @@ export const TRANSLATIONS = {
       "greenSample": "Mild Tension Headache or Seasonal Runny Nose",
       "greenAction": "Rest in a well-ventilated room, stay hydrated, observe symptoms over 24 hours, and seek clinical advice if symptoms worsen.",
       "ctaBtn": "Evaluate Your Symptoms Now",
-      "mandatedAction": "Suggested Next Step:",
+      "mandatedAction": "Recommended Next Steps:",
       "samplePrefix": "Sample:",
       "keySymptomsTitle": "Key Symptoms & Manifestations:",
       "evalBtn": "Evaluate Your Symptoms In This Tier",
