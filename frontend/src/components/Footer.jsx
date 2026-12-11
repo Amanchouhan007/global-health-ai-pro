@@ -89,7 +89,7 @@ export default function Footer({ onOpenDisclaimer, onOpenAgeGate, onNavigate }) 
               </p>
             </div>
 
-            {/* 5-Language Switcher Pills */}
+            {/* 6-Language Switcher Pills */}
             <div className="pt-1">
               <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-slate-400" /> {t('footer', 'multiLangEdition', 'Multi-Language Edition')}
@@ -100,7 +100,7 @@ export default function Footer({ onOpenDisclaimer, onOpenAgeGate, onNavigate }) 
                     key={l.code}
                     type="button"
                     onClick={() => setLanguage(l.code)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
+                    className={`min-h-[38px] sm:min-h-[32px] px-2.5 py-1.5 rounded text-[11px] font-bold transition-all ${
                       currentLang === l.code
                         ? 'bg-emerald-600 text-white'
                         : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'

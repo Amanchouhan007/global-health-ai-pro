@@ -15,7 +15,18 @@ const STATUS_BADGES = {
   approved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   rejected: 'bg-rose-50 text-rose-800 border-rose-200',
   published: 'bg-[#059669] text-white border-[#059669]',
+  stale: 'bg-orange-50 text-orange-800 border-orange-200',
   inactive: 'bg-slate-200 text-slate-600 border-slate-300',
+};
+
+const STATUS_LABELS = {
+  draft: 'Draft',
+  pending_clinical_review: 'Pending Clinical Review',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  published: 'Published / Active',
+  stale: 'Stale / Reapproval Required',
+  inactive: 'Inactive',
 };
 
 export default function EmergencyRuleManagerScreen({ showToast }) {
@@ -33,10 +44,13 @@ export default function EmergencyRuleManagerScreen({ showToast }) {
   const [editingId, setEditingId] = useState(null);
   const [draftInput, setDraftInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loadingSettings, setLoadingSettings] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const [expandedAuditId, setExpandedAuditId] = useState(null);
 
   useEffect(() => {
     let active = true;
+    setLoadingSettings(true);
     fetch(apiUrl('/api/settings'), { headers: getAuthHeaders() })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((data) => {
@@ -60,7 +74,12 @@ export default function EmergencyRuleManagerScreen({ showToast }) {
           })
         );
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (active) setErrorMsg(err?.message || 'Unable to load saved emergency rule state.');
+      })
+      .finally(() => {
+        if (active) setLoadingSettings(false);
+      });
     return () => {
       active = false;
     };
@@ -202,6 +221,12 @@ export default function EmergencyRuleManagerScreen({ showToast }) {
         </div>
       </div>
 
+      {loadingSettings && (
+        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          Loading saved emergency rule governance state...
+        </div>
+      )}
+
       {errorMsg && (
         <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
           {errorMsg}
@@ -215,6 +240,7 @@ export default function EmergencyRuleManagerScreen({ showToast }) {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-black text-slate-900">{rule.label}</span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600">{rule.id}</span>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">v{rule.version || 1}</span>
                 <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_BADGES[rule.approvalStatus] || STATUS_BADGES.pending_clinical_review}`}>
                   {rule.approvalStatus === 'approved' || rule.approvalStatus === 'published' ? (
                     <CheckCircle2 className="w-3 h-3" />
@@ -223,7 +249,7 @@ export default function EmergencyRuleManagerScreen({ showToast }) {
                   ) : (
                     <Clock className="w-3 h-3" />
                   )}
-                  {rule.approvalStatus}
+                  {STATUS_LABELS[rule.approvalStatus] || rule.approvalStatus}
                 </span>
               </div>
 
@@ -310,10 +336,37 @@ export default function EmergencyRuleManagerScreen({ showToast }) {
                 </button>
               </div>
             ) : (
-              <div className="text-[11px] text-slate-600 space-y-0.5">
+              <div className="text-[11px] text-slate-600 space-y-1">
                 <p><span className="font-semibold">Keywords:</span> {rule.keywordsText}</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-slate-500">
+                  <span>Reviewed: {rule.reviewedAt ? new Date(rule.reviewedAt).toLocaleString() : 'Not yet reviewed'}</span>
+                  {rule.publishedAt && <span>Published: {new Date(rule.publishedAt).toLocaleString()}</span>}
+                  {Array.isArray(rule.auditHistory) && rule.auditHistory.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setExpandedAuditId(expandedAuditId === rule.id ? null : rule.id)}
+                      className="font-semibold text-[#059669] hover:underline cursor-pointer"
+                    >
+                      {expandedAuditId === rule.id ? 'Hide Audit History' : `Audit History (${rule.auditHistory.length})`}
+                    </button>
+                  )}
+                </div>
                 {rule.rejectionReason && (
                   <p className="text-rose-700"><span className="font-semibold">Rejection reason:</span> {rule.rejectionReason}</p>
+                )}
+                {expandedAuditId === rule.id && Array.isArray(rule.auditHistory) && rule.auditHistory.length > 0 && (
+                  <div className="mt-1 p-2 rounded-lg bg-slate-50 border border-slate-200 space-y-1 text-[10.5px]">
+                    {rule.auditHistory.map((entry, idx) => (
+                      <div key={idx} className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+                        <span className="font-semibold text-slate-800">
+                          {entry.action || entry.status || 'update'}
+                          {entry.reviewer ? ` by ${entry.reviewer}` : ''}
+                          {entry.reason ? ` — ${entry.reason}` : ''}
+                        </span>
+                        <span>{entry.at ? new Date(entry.at).toLocaleString() : ''}</span>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

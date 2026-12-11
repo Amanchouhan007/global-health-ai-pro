@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Verified Founder & Company Configuration
  * Contains verified clinical credentials and company contact information.
  */
@@ -9,7 +9,7 @@ export const FOUNDER_INFO = {
   experience: '38 Years of Clinical Experience',
   clinicalEditorNote: 'Clinical Editor & Chief Medical Mentor',
   photo: '/assets/dr-pratap-portrait-mountain.jpg',
-  quote: 'In my 38 years of medical practice, I have seen people ignore serious symptoms and lose sleep over minor health problems. Health Orbit Pro™ brings medical experience and AI together to help every family know when to worry, what to do and when to seek medical help.',
+  quote: 'In my 38 years of medical practice, I have seen people ignore serious symptoms and lose sleep over minor health problems. Health2App™ brings medical experience and AI together to help every family know when to worry, what to do and when to seek medical help.',
   pillars: [
     { title: '38+ Years Practice', desc: 'Decades of direct patient consultations and primary care' },
     { title: '1,000+ Health Cards', desc: 'Evidence-based clinical taxonomy and red-flag rules' },
@@ -19,11 +19,11 @@ export const FOUNDER_INFO = {
 
 export const COMPANY_INFO = {
   platformName: 'Health2App™',
-  mission: 'Empowering families with accessible, evidence-backed clinical guidance in 5 languages.',
-  officialEmail: 'contact@healthorbitpro.org',
-  supportEmail: 'support@healthorbitpro.org',
-  grievanceEmail: 'grievance@healthorbitpro.org',
-  dpoEmail: 'privacy@healthorbitpro.org',
+  mission: 'Empowering families with accessible, evidence-backed clinical guidance in 6 languages.',
+  officialEmail: 'contact@health2app.org',
+  supportEmail: 'support@health2app.org',
+  grievanceEmail: 'grievance@health2app.org',
+  dpoEmail: 'privacy@health2app.org',
   compliance: 'Indian Digital Personal Data Protection (DPDP Act 2023) Aligned',
   headquarters: 'Mumbai, Maharashtra, India',
   emergencyNumbers: {

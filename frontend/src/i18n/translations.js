@@ -1,4 +1,4 @@
-﻿// Comprehensive Multilingual Translation Catalog for Health2App™
+// Comprehensive Multilingual Translation Catalog for Health2App™
 // Strict 6 Languages: English (EN), Hindi (HI), Marathi (MR), Gujarati (GU), Bengali (BN), Arabic (AR)
 
 export const SUPPORTED_LANGUAGES = [
@@ -255,7 +255,7 @@ export const TRANSLATIONS = {
       "role": "Founder | Senior Physician | Family Health Mentor",
       "credentials": "Harvard Medical School – Certified Lifestyle & Wellness Coach • 38 Years of Clinical Experience",
       "messageTitle": "A Clinical Message from the Founder",
-      "quote": "In my 38 years of medical practice, I have seen people ignore serious symptoms and lose sleep over minor health problems. Health Orbit Pro™ brings medical experience and AI together to help every family know when to worry, what to do and when to seek medical help.",
+      "quote": "In my 38 years of medical practice, I have seen people ignore serious symptoms and lose sleep over minor health problems. Health2App™ brings medical experience and AI together to help every family know when to worry, what to do and when to seek medical help.",
       "pillar1Title": "Evidence Base",
       "pillar1Text": "ICMR & WHO Protocols",
       "pillar2Title": "Clinical Review",
@@ -654,7 +654,7 @@ export const TRANSLATIONS = {
       "saveSettingsBtn": "Save Platform Settings",
       "kpiActiveAssets": "Active knowledge assets",
       "kpiApprovedDocs": "Approved Documents",
-      "kpiApprovedSub": "100% of admin uploads valid",
+      "kpiApprovedSub": "Clinically approved knowledge docs",
       "kpiKnowledgeTopics": "Knowledge Topics",
       "kpiTopicsSub": "Categorized clinical tags",
       "kpiIndexedContent": "Indexed Content",
@@ -1633,7 +1633,7 @@ export const TRANSLATIONS = {
       "resetPasswordTip": "पासवर्ड रीसेट करें",
       "deleteUserTip": "उपयोगकर्ता हटाएं",
       "doctorNamePlaceholder": "उदा. डॉ. प्रताप मधुकर",
-      "emailPlaceholder": "उदा. admin@globalhealthai.org",
+      "emailPlaceholder": "उदा. admin@health2app.org",
       "tabOriginalDoc": "मूल दस्तावेज़",
       "tabOverviewSummary": "अवलोकन एवं सारांश",
       "tabExtractedChunks": "निकाला गया पाठ एवं चंक्स",
@@ -2495,7 +2495,7 @@ export const TRANSLATIONS = {
       "resetPasswordTip": "पासवर्ड रीसेट करा",
       "deleteUserTip": "वापरकर्ता हटवा",
       "doctorNamePlaceholder": "उदा. डॉ. प्रताप मधुकर",
-      "emailPlaceholder": "उदा. admin@globalhealthai.org",
+      "emailPlaceholder": "उदा. admin@health2app.org",
       "tabOriginalDoc": "मूळ दस्तऐवज",
       "tabOverviewSummary": "आढावा आणि सारांश",
       "tabExtractedChunks": "काढलेला मजकूर आणि चंक्स",
@@ -3357,7 +3357,7 @@ export const TRANSLATIONS = {
       "resetPasswordTip": "પાસવર્ડ રીસેટ કરો",
       "deleteUserTip": "વપરાશકર્તા કાઢી નાખો",
       "doctorNamePlaceholder": "દા.ત. ડૉ. પ્રતાપ મધુકર",
-      "emailPlaceholder": "દા.ત. admin@globalhealthai.org",
+      "emailPlaceholder": "દા.ત. admin@health2app.org",
       "tabOriginalDoc": "મૂળ દસ્તાવેજ",
       "tabOverviewSummary": "ઝાંખી અને સારાંશ",
       "tabExtractedChunks": "કાઢેલ લખાણ અને ચંક્સ",
@@ -4219,7 +4219,7 @@ export const TRANSLATIONS = {
       "resetPasswordTip": "পাসওয়ার্ড রিসেট করুন",
       "deleteUserTip": "ব্যবহারকারী মুছুন",
       "doctorNamePlaceholder": "উদাঃ ডাঃ প্রতাপ মধুকর",
-      "emailPlaceholder": "উদাঃ admin@globalhealthai.org",
+      "emailPlaceholder": "উদাঃ admin@health2app.org",
       "tabOriginalDoc": "মূল নথি",
       "tabOverviewSummary": "পর্যালোচনা ও সারাংশ",
       "tabExtractedChunks": "উদ্ধৃত পাঠ্য ও খণ্ডসমূহ (চাঙ্কস)",
@@ -5081,7 +5081,7 @@ export const TRANSLATIONS = {
       "resetPasswordTip": "إعادة تعيين كلمة المرور",
       "deleteUserTip": "حذف المستخدم",
       "doctorNamePlaceholder": "مثال: د. براتاب مادهوكار",
-      "emailPlaceholder": "مثال: admin@globalhealthai.org",
+      "emailPlaceholder": "مثال: admin@health2app.org",
       "tabOriginalDoc": "المستند الأصلي",
       "tabOverviewSummary": "نظرة عامة والملخص",
       "tabExtractedChunks": "النص المستخرج والأجزاء",

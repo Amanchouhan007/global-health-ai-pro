@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Globe, Clock, CheckCircle2 } from 'lucide-react';
+import { Globe, Clock, CheckCircle2, AlertTriangle, Eye } from 'lucide-react';
 import { apiUrl } from '../../config/api';
 import { getRealAuthToken } from '../../context/RealAuthContext';
 
@@ -14,6 +14,7 @@ export default function LanguageApprovalManagerScreen({ showToast }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [submittingKey, setSubmittingKey] = useState(null);
+  const [previewDocId, setPreviewDocId] = useState(null);
 
   const loadDocuments = useCallback(() => {
     setLoading(true);
@@ -64,7 +65,23 @@ export default function LanguageApprovalManagerScreen({ showToast }) {
     }
   };
 
-  const filtered = docs.filter((d) => (filter === 'pending' ? d.approval_status !== 'approved' : true));
+  const LANG_CODES = [
+    { code: 'en', label: 'EN', name: 'English', dir: 'ltr' },
+    { code: 'hi', label: 'HI', name: 'Hindi', dir: 'ltr' },
+    { code: 'mr', label: 'MR', name: 'Marathi', dir: 'ltr' },
+    { code: 'gu', label: 'GU', name: 'Gujarati', dir: 'ltr' },
+    { code: 'bn', label: 'BN', name: 'Bengali', dir: 'ltr' },
+    { code: 'ar', label: 'AR', name: 'Arabic', dir: 'rtl' },
+  ];
+
+  const isDocFullyApproved = (d) =>
+    Boolean(d.en_approved && d.hi_approved && d.mr_approved && d.gu_approved && d.bn_approved && d.ar_approved);
+
+  const filtered = docs.filter((d) => {
+    if (filter === 'pending') return !isDocFullyApproved(d);
+    if (filter === 'approved') return isDocFullyApproved(d);
+    return true;
+  });
 
   return (
     <div className="space-y-5">
@@ -93,7 +110,21 @@ export default function LanguageApprovalManagerScreen({ showToast }) {
           >
             Pending Review
           </button>
+          <button
+            type="button"
+            onClick={() => setFilter('approved')}
+            className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${filter === 'approved' ? 'bg-[#059669] text-white' : 'text-slate-600'}`}
+          >
+            All 6 Approved
+          </button>
         </div>
+      </div>
+
+      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+        <span>
+          Approving one language never approves others. Note: backend currently persists per-language boolean flags (`en_approved`–`ar_approved`), reviewer name, and `last_reviewed_at`; per-language translation text and rejection-reason history require backend `document_language_approvals` exposure.
+        </span>
       </div>
 
       {error && (
@@ -109,35 +140,69 @@ export default function LanguageApprovalManagerScreen({ showToast }) {
           {filtered.length === 0 ? (
             <div className="p-6 text-xs text-slate-500">No documents match this filter.</div>
           ) : (
-            filtered.map((doc) => (
+            filtered.map((doc) => {
+              const primaryLang = String(doc.language || 'English').toLowerCase();
+              const isPreviewOpen = previewDocId === doc.id;
+              const reviewedDate = doc.last_reviewed_at
+                ? new Date(doc.last_reviewed_at).toLocaleString()
+                : 'Not yet reviewed';
+              return (
               <div key={doc.id} className="p-4 flex flex-col gap-3">
-                <div className="space-y-1">
-                  <div className="text-xs font-black text-slate-900">{doc.title || doc.file_name || doc.id}</div>
-                  <div className="text-[11px] text-slate-500">
-                    Content ID: {doc.content_id || 'Pending assignment'} · Version: {doc.content_version || '1.0'} · Reviewer: {doc.reviewer_name || 'Unassigned'}
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="text-xs font-black text-slate-900">{doc.title || doc.file_name || doc.id}</div>
+                    <div className="text-[11px] text-slate-500 flex flex-wrap gap-x-2 gap-y-0.5">
+                      <span>Content ID: {doc.content_id || 'Pending assignment'}</span>
+                      <span>· Version: v{doc.content_version || '1.0'}</span>
+                      <span>· Source Language: {doc.language || 'English'}</span>
+                      <span>· Reviewer: {doc.reviewer_name || 'Unassigned'}</span>
+                      <span>· Last Reviewed: {reviewedDate}</span>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDocId(isPreviewOpen ? null : doc.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0 self-start"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-[#059669]" />
+                    {isPreviewOpen ? 'Hide Preview' : 'Content Preview'}
+                  </button>
                 </div>
+
+                {isPreviewOpen && (
+                  <div
+                    dir={primaryLang.startsWith('ar') ? 'rtl' : 'ltr'}
+                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 max-h-40 overflow-y-auto whitespace-pre-wrap"
+                  >
+                    {doc.extracted_text
+                      ? `${doc.extracted_text.slice(0, 600)}${doc.extracted_text.length > 600 ? '...' : ''}`
+                      : 'Source text preview unavailable in list payload. Open Document Library to inspect full extracted chunks.'}
+                  </div>
+                )}
+
                 <div className="flex items-center gap-2 flex-wrap">
-                  {[
-                    { code: 'en', label: 'EN', approved: Boolean(doc.en_approved) },
-                    { code: 'hi', label: 'HI', approved: Boolean(doc.hi_approved) },
-                    { code: 'mr', label: 'MR', approved: Boolean(doc.mr_approved) },
-                    { code: 'gu', label: 'GU', approved: Boolean(doc.gu_approved) },
-                    { code: 'bn', label: 'BN', approved: Boolean(doc.bn_approved) },
-                    { code: 'ar', label: 'AR', approved: Boolean(doc.ar_approved) },
-                  ].map((lang) => {
+                  {LANG_CODES.map((lang) => {
+                    const approved = Boolean(doc[`${lang.code}_approved`]);
+                    const hasSourceMatch =
+                      primaryLang.startsWith(lang.code) || primaryLang === lang.name.toLowerCase();
+                    const hasTranslation = Boolean(doc.translations?.[lang.code]) || hasSourceMatch;
                     const busy = submittingKey === `${doc.id}-${lang.code}`;
+                    const statusLabel = approved
+                      ? 'Approved'
+                      : hasTranslation
+                        ? 'Review pending'
+                        : 'Translation unavailable';
                     return (
-                      <div key={lang.code} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50">
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${lang.approved ? 'text-emerald-800' : 'text-amber-800'}`}>
-                          {lang.approved ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                          {lang.label}: {lang.approved ? 'Approved' : 'Review pending'}
+                      <div key={lang.code} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50">
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${approved ? 'text-emerald-800' : hasTranslation ? 'text-amber-800' : 'text-slate-600'}`}>
+                          {approved ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                          {lang.label}: {statusLabel}
                         </span>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleLanguageAction(doc.id, lang.code, 'approve')}
-                          className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#059669] text-white hover:bg-[#047857] cursor-pointer disabled:opacity-50"
+                          className="text-[10px] font-bold px-2 py-1 rounded bg-[#059669] text-white hover:bg-[#047857] cursor-pointer disabled:opacity-50"
                         >
                           Approve
                         </button>
@@ -145,7 +210,7 @@ export default function LanguageApprovalManagerScreen({ showToast }) {
                           type="button"
                           disabled={busy}
                           onClick={() => handleLanguageAction(doc.id, lang.code, 'reject')}
-                          className="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white hover:bg-rose-700 cursor-pointer disabled:opacity-50"
+                          className="text-[10px] font-bold px-2 py-1 rounded bg-rose-600 text-white hover:bg-rose-700 cursor-pointer disabled:opacity-50"
                         >
                           Reject
                         </button>
@@ -154,7 +219,8 @@ export default function LanguageApprovalManagerScreen({ showToast }) {
                   })}
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       )}

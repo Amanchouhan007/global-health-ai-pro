@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { History, Search, RotateCcw } from 'lucide-react';
+import { History, Search, RotateCcw, AlertTriangle, CheckCircle2, GitCompare } from 'lucide-react';
 import { apiUrl } from '../../config/api';
 import { getRealAuthToken } from '../../context/RealAuthContext';
 
@@ -17,6 +17,8 @@ export default function ContentVersionHistoryScreen({ showToast }) {
   const [versions, setVersions] = useState([]);
   const [versionsLoading, setVersionsLoading] = useState(false);
   const [rollingBack, setRollingBack] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+  const [compareIds, setCompareIds] = useState({ left: '', right: '' });
 
   useEffect(() => {
     let active = true;
@@ -41,11 +43,17 @@ export default function ContentVersionHistoryScreen({ showToast }) {
     setSelectedDocId(docId);
     setVersionsLoading(true);
     setError('');
+    setSuccessMsg('');
     try {
       const res = await fetch(apiUrl(`/api/documents/${docId}/versions`), { headers: getAuthHeaders() });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-      setVersions(Array.isArray(data?.versions) ? data.versions : []);
+      const list = Array.isArray(data?.versions) ? data.versions : [];
+      setVersions(list);
+      setCompareIds({
+        left: list[1]?.id ? String(list[1].id) : '',
+        right: list[0]?.id ? String(list[0].id) : '',
+      });
     } catch (err) {
       setError(err.message || 'Unable to load version history.');
       setVersions([]);
@@ -55,11 +63,16 @@ export default function ContentVersionHistoryScreen({ showToast }) {
   };
 
   const handleRollback = async (docId, targetVersionId, versionNumber) => {
-    if (!window.confirm(`Rollback document to version ${versionNumber}? Language approvals will be reset.`)) {
+    if (!targetVersionId) {
+      setError('Invalid target version ID.');
+      return;
+    }
+    if (!window.confirm(`Rollback document to v${versionNumber} (Version ID: ${targetVersionId})? This creates a new version entry and resets language approvals.`)) {
       return;
     }
     setRollingBack(true);
     setError('');
+    setSuccessMsg('');
     try {
       const res = await fetch(apiUrl(`/api/documents/${docId}/rollback`), {
         method: 'POST',
@@ -68,7 +81,9 @@ export default function ContentVersionHistoryScreen({ showToast }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || `Rollback failed (${res.status})`);
-      if (showToast) showToast(`Rolled back to ${data.versionNumber}. Approvals reset.`);
+      const msg = `Rolled back to v${versionNumber} (recorded as v${data.versionNumber || versionNumber}). Re-verify all 6 language approvals.`;
+      setSuccessMsg(msg);
+      if (showToast) showToast(msg);
       await loadVersions(docId);
     } catch (err) {
       setError(err.message || 'Rollback failed.');
@@ -114,6 +129,20 @@ export default function ContentVersionHistoryScreen({ showToast }) {
         </div>
       )}
 
+      {successMsg && (
+        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+        <span>
+          Rollback changes the selected document&apos;s active version metadata and preserves prior history. Note: backend rollback currently resets EN/HI/MR flags only and does not automatically rebuild extracted text chunks or reset GU/BN/AR flags.
+        </span>
+      </div>
+
       {loading ? (
         <div className="p-6 text-xs text-slate-500">Loading content versions...</div>
       ) : (
@@ -143,32 +172,73 @@ export default function ContentVersionHistoryScreen({ showToast }) {
                 </div>
 
                 {selectedDocId === doc.id && (
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                     {versionsLoading ? (
                       <div className="text-xs text-slate-500">Loading versions...</div>
                     ) : versions.length === 0 ? (
                       <div className="text-xs text-slate-500">No historical versions recorded yet.</div>
                     ) : (
-                      versions.map((v) => (
-                        <div key={v.id} className="flex items-center justify-between gap-2 text-xs bg-white p-2.5 rounded-lg border border-slate-200">
-                          <div>
-                            <span className="font-bold text-slate-900">v{v.version_number}</span>
-                            <span className="text-slate-500 ml-2">by {v.created_by}</span>
-                            {v.rollback_from_version && (
-                              <span className="text-amber-700 ml-2">(rollback from v{v.rollback_from_version})</span>
-                            )}
+                      <>
+                        {versions.map((v) => (
+                          <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs bg-white p-2.5 rounded-lg border border-slate-200">
+                            <div className="space-y-0.5">
+                              <div>
+                                <span className="font-bold text-slate-900">v{v.version_number}</span>
+                                <span className="text-slate-500 ml-2">by {v.created_by || 'Unknown'}</span>
+                                {v.rollback_from_version && (
+                                  <span className="text-amber-700 ml-2">(rollback from v{v.rollback_from_version})</span>
+                                )}
+                              </div>
+                              <div className="text-[10.5px] text-slate-500">
+                                Version ID: {v.id} · Created: {v.created_at ? new Date(v.created_at).toLocaleString() : 'Timestamp unavailable'}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={rollingBack}
+                              onClick={() => handleRollback(doc.id, v.id, v.version_number)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-700 cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              Rollback to v{v.version_number}
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            disabled={rollingBack}
-                            onClick={() => handleRollback(doc.id, v.id, v.version_number)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-700 cursor-pointer disabled:opacity-50"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            Rollback
-                          </button>
-                        </div>
-                      ))
+                        ))}
+
+                        {versions.length >= 2 && (
+                          <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-2">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                              <GitCompare className="w-3.5 h-3.5 text-[#059669]" />
+                              <span>Version Comparison</span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                              {['left', 'right'].map((side) => {
+                                const ver = versions.find((item) => String(item.id) === String(compareIds[side]));
+                                return (
+                                  <div key={side} className="space-y-1.5">
+                                    <select
+                                      value={compareIds[side]}
+                                      onChange={(e) => setCompareIds((prev) => ({ ...prev, [side]: e.target.value }))}
+                                      className="w-full px-2 py-1 rounded border border-slate-200 text-xs bg-slate-50"
+                                    >
+                                      {versions.map((v) => (
+                                        <option key={v.id} value={String(v.id)}>
+                                          v{v.version_number} ({v.created_at ? new Date(v.created_at).toLocaleDateString() : `ID ${v.id}`})
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <div className="p-2 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-700 max-h-32 overflow-y-auto whitespace-pre-wrap">
+                                      {ver?.content_snapshot
+                                        ? ver.content_snapshot.slice(0, 500)
+                                        : `Metadata only (v${ver?.version_number || '?'} by ${ver?.created_by || 'Unknown'}). Full text snapshot not returned by this endpoint.`}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 )}

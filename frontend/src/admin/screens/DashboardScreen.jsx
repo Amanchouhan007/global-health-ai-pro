@@ -145,7 +145,7 @@ export default function DashboardScreen({ navigateTo, showToast }) {
             {approvedDocuments}
           </div>
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-            <span>{t('admin', 'kpiApprovedSub', '100% of admin uploads valid')}</span>
+            <span>{t('admin', 'kpiApprovedSub', 'Clinically approved knowledge docs')}</span>
           </div>
         </div>
 

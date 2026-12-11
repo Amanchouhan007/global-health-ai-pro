@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { trackEvent } from './utils/analytics';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import ExploreCategories from './components/ExploreCategories';
 import HowItWorksSection from './components/HowItWorksSection';
 import DoctorProfileSection from './components/DoctorProfileSection';
+import FiveStrengths from './components/common/FiveStrengths';
 import DemoVideoSection from './components/DemoVideoSection';
 import RiskLevelsSection from './components/RiskLevelsSection';
 import DPDPSection from './components/DPDPSection';
@@ -26,6 +28,12 @@ import { LanguageProvider } from './context/LanguageContext';
 
 function MainRouter() {
   const { user } = useAuth();
+  const pageViewTrackedRef = useRef(false);
+  useEffect(() => {
+    if (pageViewTrackedRef.current) return;
+    pageViewTrackedRef.current = true;
+    trackEvent('page_view', import.meta.env);
+  }, []);
   const [showDisclaimer, setShowDisclaimer] = useState(() => {
     try {
       return sessionStorage.getItem('healthorbit_disclaimer_ack') !== 'true';
@@ -361,6 +369,9 @@ function MainRouter() {
         <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">
           <DoctorProfileSection onStartAssessment={() => navigate('/user/dashboard')} />
         </div>
+
+        {/* 4b. Five Strengths Editorial Philosophy */}
+        <FiveStrengths />
 
         {/* 5. Risk Levels: Red, Yellow & Green Clinical Guidance */}
         <div className="lg:min-h-[calc(100vh-4.25rem)] lg:flex lg:flex-col lg:justify-center scroll-mt-16">

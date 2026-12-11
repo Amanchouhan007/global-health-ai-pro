@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useAdminStore } from '../store/adminStore';
 import { useLanguage } from '../../context/LanguageContext';
+import { apiUrl } from '../../config/api';
 
 export default function DocumentLibraryScreen({ navigateTo, showToast }) {
   const {
@@ -69,6 +70,33 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
   const [metaSaving, setMetaSaving] = useState(false);
   const [drawerChunksState, setDrawerChunksState] = useState({ loading: false, available: false, chunks: [], cards: [], error: null });
   const [drawerFileState, setDrawerFileState] = useState({ loading: false, url: null, error: null });
+  const [apiCategories, setApiCategories] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(apiUrl('/api/categories'))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data?.categories) ? data.categories.filter((c) => c.is_active !== 0) : [];
+        setApiCategories(list.map((c) => c.title || c.name || c.slug || c.id).filter(Boolean));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const categoryOptions = useMemo(() => {
+    const set = new Set(apiCategories);
+    (documents || []).forEach((d) => {
+      if (d?.category) set.add(d.category);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [apiCategories, documents]);
+
+  const needsClassification = (doc) => {
+    const cat = String(doc?.category || '').trim().toLowerCase();
+    return !cat || cat === 'general health' || cat === 'uncategorized' || cat === 'other content';
+  };
 
   useEffect(() => {
     if (!activeDoc || drawerTab !== 'original') {
@@ -156,7 +184,9 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
     if (lang === 'English') return t('admin', 'langEnglish', 'English');
     if (lang === 'Hindi') return t('admin', 'langHindi', 'Hindi');
     if (lang === 'Marathi') return t('admin', 'langMarathi', 'Marathi');
-    if (lang === 'Spanish') return t('admin', 'langSpanish', 'Spanish');
+    if (lang === 'Gujarati') return t('admin', 'langGujarati', 'Gujarati');
+    if (lang === 'Bengali') return t('admin', 'langBengali', 'Bengali');
+    if (lang === 'Arabic') return t('admin', 'langArabic', 'Arabic');
     return lang;
   };
 
@@ -177,7 +207,9 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
         (doc.tags || []).some(t => t.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (doc.description || '').toLowerCase().includes(searchQuery.toLowerCase());
 
-      const matchesCat = selectedCategory === 'All' || doc.category === selectedCategory;
+      const matchesCat =
+        selectedCategory === 'All' ||
+        (selectedCategory === '__needs_classification__' ? needsClassification(doc) : doc.category === selectedCategory);
       const matchesType = selectedFileType === 'All' || doc.fileType === selectedFileType;
       const matchesLang = selectedLanguage === 'All' || doc.language === selectedLanguage;
       const matchesStatus = selectedStatus === 'All' || doc.status === selectedStatus;
@@ -389,15 +421,10 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
             className="px-2.5 py-1.5 rounded-lg border border-emerald-200/80 font-medium text-slate-700 bg-slate-50 outline-none text-xs"
           >
             <option value="All">{t('admin', 'allCategories', 'All Categories')}</option>
-            <option value="Health Guidelines">{t('admin', 'catHealthGuidelines', 'Health Guidelines')}</option>
-            <option value="Medical Research">{t('admin', 'catMedicalResearch', 'Medical Research')}</option>
-            <option value="Educational Content">{t('admin', 'catEducationalContent', 'Educational Content')}</option>
-            <option value="Clinical Practice">{t('admin', 'catClinicalPractice', 'Clinical Practice')}</option>
-            <option value="Clinical Guidance">Clinical Guidance</option>
-            <option value="Cardiology">Cardiology</option>
-            <option value="Endocrinology">Endocrinology</option>
-            <option value="Pediatrics">Pediatrics</option>
-            <option value="Pharmacology">{t('admin', 'catPharmacology', 'Pharmacology')}</option>
+            <option value="__needs_classification__">Needs Classification</option>
+            {categoryOptions.map((cat) => (
+              <option key={cat} value={cat}>{getCategoryName(cat)}</option>
+            ))}
           </select>
 
           {/* File Type Filter */}
@@ -423,7 +450,9 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
             <option value="English">{t('admin', 'langEnglish', 'English')}</option>
             <option value="Hindi">{t('admin', 'langHindi', 'Hindi')}</option>
             <option value="Marathi">{t('admin', 'langMarathi', 'Marathi')}</option>
-            <option value="Spanish">{t('admin', 'langSpanish', 'Spanish')}</option>
+            <option value="Gujarati">{t('admin', 'langGujarati', 'Gujarati')}</option>
+            <option value="Bengali">{t('admin', 'langBengali', 'Bengali')}</option>
+            <option value="Arabic">{t('admin', 'langArabic', 'Arabic')}</option>
           </select>
 
           {/* Status Filter */}
@@ -540,9 +569,16 @@ export default function DocumentLibraryScreen({ navigateTo, showToast }) {
 
                     {/* Category */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="px-2.5 py-1 rounded-full bg-[#EBF5F0] text-slate-900 font-bold text-[11px] border border-emerald-200/70">
-                        {getCategoryName(doc.category)}
-                      </span>
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="px-2.5 py-1 rounded-full bg-[#EBF5F0] text-slate-900 font-bold text-[11px] border border-emerald-200/70">
+                          {getCategoryName(doc.category)}
+                        </span>
+                        {needsClassification(doc) && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                            Needs Classification
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* File Type */}

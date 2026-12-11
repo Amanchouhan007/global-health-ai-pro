@@ -194,7 +194,7 @@ const INITIAL_USERS = [
   {
     id: 'usr-001',
     name: 'Dr. Pratap Madhukar',
-    email: 'admin@globalhealthai.org',
+    email: 'admin@health2app.com',
     role: 'Admin',
     status: 'Active',
     registeredDate: '2026-08-15',
@@ -475,6 +475,12 @@ async function fetchDocumentsFromBackend() {
                 temperature: cfgData.config.temperature !== undefined ? parseFloat(cfgData.config.temperature) : globalStore.aiConfig.temperature,
                 maxOutputTokens: Number(cfgData.config.max_tokens || globalStore.aiConfig.maxOutputTokens || 2000),
                 maxTokens: Number(cfgData.config.max_tokens || globalStore.aiConfig.maxTokens || 2000),
+                enabledModules: (() => {
+                  const raw = cfgData.config.enabled_modules;
+                  if (!raw) return globalStore.aiConfig.enabledModules || { chat: true, documents: true, scoring: true };
+                  if (typeof raw === 'object') return raw;
+                  try { return JSON.parse(raw); } catch { return { chat: true, documents: true, scoring: true }; }
+                })(),
               }
             : {}),
           retrievalSettings: settingsData?.success && settingsData.settings?.retrievalSettings
@@ -786,6 +792,7 @@ export function useAdminStore() {
           temperature: Number(merged.temperature),
           max_tokens: maxTokens,
           system_prompt_chat: systemPrompt,
+          ...(merged.enabledModules ? { enabled_modules: merged.enabledModules } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));

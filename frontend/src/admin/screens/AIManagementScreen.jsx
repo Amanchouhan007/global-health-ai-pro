@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { apiUrl } from '../../config/api';
 import {
   Cpu,
@@ -91,6 +91,31 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
   const [playgroundLang, setPlaygroundLang] = useState('English');
   const [playgroundRunning, setPlaygroundRunning] = useState(false);
   const [playgroundResult, setPlaygroundResult] = useState(null);
+  const [killSwitchSaving, setKillSwitchSaving] = useState(false);
+  const [killSwitchError, setKillSwitchError] = useState('');
+
+  const enabledModules = aiConfig.enabledModules || { chat: true, documents: true, scoring: true };
+  const isChatEnabled = enabledModules.chat !== false;
+
+  const handleToggleChatKillSwitch = async () => {
+    const nextEnabled = !isChatEnabled;
+    if (!nextEnabled) {
+      const ok = window.confirm('Disable live AI Chat module? Users will receive an unavailability notice for AI responses until re-enabled. Browser emergency red-flag detection remains active.');
+      if (!ok) return;
+    }
+    setKillSwitchSaving(true);
+    setKillSwitchError('');
+    const nextModules = { ...enabledModules, chat: nextEnabled };
+    const res = await updateAIConfig({ enabledModules: nextModules });
+    setKillSwitchSaving(false);
+    if (!res?.ok) {
+      const msg = res?.error || 'Failed to update AI module status.';
+      setKillSwitchError(msg);
+      if (showToast) showToast(msg);
+      return;
+    }
+    if (showToast) showToast(`AI Chat module ${nextEnabled ? 'enabled' : 'disabled'}.`);
+  };
 
   const sampleQuestions = [
     'What blood pressure reading is classified as high according to clinical guidelines?',
@@ -210,13 +235,37 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="px-3 py-1 rounded-full bg-[#EBF5F0] dark:bg-emerald-900/50 text-[#059669] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60 text-xs font-bold flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
             {aiConfig.model}
           </span>
+          <button
+            type="button"
+            disabled={killSwitchSaving}
+            onClick={handleToggleChatKillSwitch}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5 ${
+              isChatEnabled
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-rose-50 hover:text-rose-800 hover:border-rose-300'
+                : 'bg-rose-600 text-white border-rose-700 hover:bg-emerald-600 hover:border-emerald-700'
+            }`}
+            title="Toggle AI Chat module (enabled_modules.chat)"
+          >
+            <span className={`w-2 h-2 rounded-full ${isChatEnabled ? 'bg-emerald-500' : 'bg-white'}`}></span>
+            {killSwitchSaving
+              ? 'Updating...'
+              : isChatEnabled
+                ? 'AI Chat: Enabled (Click to Disable)'
+                : 'AI Chat: Disabled (Click to Enable)'}
+          </button>
         </div>
       </div>
+
+      {killSwitchError && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
+          {killSwitchError}
+        </div>
+      )}
 
       {/* INTERNAL TABS: EXACTLY 5 TABS */}
       <div className="bg-white dark:bg-[#0F1C36] rounded-2xl border border-emerald-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
@@ -901,7 +950,9 @@ export default function AIManagementScreen({ navigateTo, showToast }) {
                   <option value="English">English</option>
                   <option value="Hindi">Hindi (हिंदी)</option>
                   <option value="Marathi">Marathi (मराठी)</option>
-                  <option value="Spanish">Spanish</option>
+                  <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                  <option value="Bengali">Bengali (বাংলা)</option>
+                  <option value="Arabic">Arabic (العربية)</option>
                 </select>
 
                 <button

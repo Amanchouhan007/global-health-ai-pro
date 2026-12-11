@@ -303,8 +303,8 @@ export default function AdminLayout({ activeScreen, setActiveScreen, onExitToLan
                 <div className="flex items-center gap-2">
                   <HealthOrbitLogo className="w-8 h-8" idPrefix="admin-mobile-logo" />
                   <div className="flex items-center gap-1.5">
-                    <span className={`font-black ${isDark ? 'text-white' : 'text-[#059669]'}`}>Health2</span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-[9px] font-black tracking-wide">Pro™</span>
+                    <span className={`font-black ${isDark ? 'text-white' : 'text-[#059669]'}`}>{BRAND.prefix}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#E11D48] text-white text-[9px] font-black tracking-wide">{BRAND.suffix}™</span>
                   </div>
                 </div>
                 <button

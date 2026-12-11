@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { apiUrl } from '../../config/api';
 import { checkRedFlag, detectCountry, EMERGENCY, evaluateDraftEmergencyRules } from '../../utils/redflag';
 import { trackEvent } from '../../utils/analytics';
@@ -56,6 +57,32 @@ export default function FloatingHealthChatbot({
 }) {
   const { currentLang, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobileViewport(mobile);
+      if (!mobile) {
+        setIsMaximized(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (!isMaximized || !isMobileViewport || typeof document === 'undefined') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMaximized, isMobileViewport]);
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [attachedFile, setAttachedFile] = useState(null);
@@ -310,15 +337,38 @@ export default function FloatingHealthChatbot({
       .join('\n\n');
 
     const shareText = `*Health2App™ — Clinical Guidance Summary*\n\n${conversation}\n\n_Note: For health education only. WhatsApp is not an emergency service._`;
-    trackEvent('share_initiated');
+    trackEvent('share_initiated', import.meta.env);
     setWhatsappPreviewText(shareText);
   };
 
-  const confirmWhatsAppShare = () => {
+  const confirmWhatsAppShare = async () => {
     if (!whatsappPreviewText) return;
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappPreviewText)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const popup = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!popup && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Health2App™ — Clinical Guidance Summary',
+          text: whatsappPreviewText,
+        });
+      } catch {
+        // user cancelled native share
+      }
+    }
     setWhatsappPreviewText(null);
+  };
+
+  const handleNativeShare = async () => {
+    if (!whatsappPreviewText || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
+    try {
+      await navigator.share({
+        title: 'Health2App™ — Clinical Guidance Summary',
+        text: whatsappPreviewText,
+      });
+      setWhatsappPreviewText(null);
+    } catch {
+      // user cancelled native share
+    }
   };
 
   const isInitialMount = useRef(true);
@@ -459,7 +509,7 @@ export default function FloatingHealthChatbot({
     }
 
     setIsTyping(true);
-    trackEvent('chat_started');
+    trackEvent('chat_started', import.meta.env);
     if (onMessageSent) {
       onMessageSent(messageText);
     }
@@ -555,7 +605,7 @@ export default function FloatingHealthChatbot({
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }]);
     } catch {
-      trackEvent('chat_unavailable');
+      trackEvent('chat_unavailable', import.meta.env);
       const isEmergency = Boolean(redFlagType) || detectEmergencyRedFlags(text);
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
@@ -613,7 +663,7 @@ export default function FloatingHealthChatbot({
   const renderMessages = () => (
     <div
       ref={chatContainerRef}
-      className={`flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm ${isDarkBoard ? 'bg-transparent' : 'bg-slate-50/70'
+      className={`flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm ${isDarkBoard ? 'bg-transparent' : 'bg-slate-50/70'
         }`}
     >
       {messages.map((msg) => {
@@ -651,7 +701,7 @@ export default function FloatingHealthChatbot({
                       <button
                         type="button"
                         onClick={() => navigator.clipboard?.writeText(msg.text || '')}
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        className="min-h-[36px] sm:min-h-[28px] text-[11px] font-semibold px-2.5 py-1 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
                         title="Copy clinical response"
                       >
                         Copy
@@ -859,7 +909,7 @@ export default function FloatingHealthChatbot({
             key={idx}
             type="button"
             onClick={() => handleSend(q)}
-            className={`text-[10.5px] px-2.5 py-0.5 rounded-full border transition-colors cursor-pointer font-medium shrink-0 ${isDarkBoard
+            className={`min-h-[36px] sm:min-h-[28px] text-[11px] px-3 py-1 rounded-full border transition-colors cursor-pointer font-medium shrink-0 ${isDarkBoard
               ? 'bg-[#F0FDF4] hover:bg-[#059669] text-[#059669] hover:text-white border-emerald-200'
               : 'bg-[#F2F8F5] hover:bg-[#EBF5F0] text-[#059669] hover:text-[#047857] border-emerald-200/80'
               }`}
@@ -1156,9 +1206,11 @@ export default function FloatingHealthChatbot({
   if (inline) {
     const chatCard = (
       <div
-        className={`w-full rounded-2xl overflow-hidden flex flex-col ${isDarkBoard
-          ? 'h-[clamp(300px,74dvh,700px)] border border-emerald-200/90 shadow-[0_14px_40px_rgba(13,92,58,0.12)]'
-          : 'h-[clamp(320px,55dvh,400px)] bg-white border border-emerald-950/15 shadow-lg'
+        className={`w-full overflow-hidden flex flex-col ${isMaximized
+          ? 'fixed inset-0 z-50 h-[100dvh] rounded-none bg-white md:static md:inset-auto md:z-auto md:rounded-2xl ' + (isDarkBoard ? 'md:h-[clamp(300px,74dvh,700px)] md:border md:border-emerald-200/90 md:shadow-[0_14px_40px_rgba(13,92,58,0.12)]' : 'md:h-[clamp(320px,55dvh,400px)] md:border md:border-emerald-950/15 md:shadow-lg')
+          : 'rounded-2xl ' + (isDarkBoard
+            ? 'h-[clamp(300px,74dvh,700px)] border border-emerald-200/90 shadow-[0_14px_40px_rgba(13,92,58,0.12)]'
+            : 'h-[clamp(320px,55dvh,400px)] bg-white border border-emerald-950/15 shadow-lg')
           }`}
         style={
           isDarkBoard
@@ -1209,9 +1261,19 @@ export default function FloatingHealthChatbot({
               <button
                 type="button"
                 aria-label="Close Chatboard"
-                onClick={onClose}
-                className="p-1 rounded-full bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white transition-colors cursor-pointer"
+                onClick={() => { setIsMaximized(false); onClose(); }}
+                className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white transition-colors cursor-pointer"
                 title="Close chatboard"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            ) : isMaximized ? (
+              <button
+                type="button"
+                aria-label="Minimize Chatboard"
+                onClick={() => setIsMaximized(false)}
+                className="md:hidden p-2 rounded-full bg-white/10 hover:bg-white/20 text-emerald-100 hover:text-white transition-colors cursor-pointer"
+                title="Minimize chat"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1347,10 +1409,19 @@ export default function FloatingHealthChatbot({
       </div>
     );
 
+    const shouldPortalMobile = isMaximized && isMobileViewport && typeof document !== 'undefined';
+
     if (compact) {
       return (
         <>
-          {chatCard}
+          {shouldPortalMobile ? (
+            <>
+              <div className="h-[clamp(300px,74dvh,700px)] md:hidden" aria-hidden="true" />
+              {createPortal(chatCard, document.body)}
+            </>
+          ) : (
+            chatCard
+          )}
           {renderCameraModal()}
         </>
       );
@@ -1375,7 +1446,14 @@ export default function FloatingHealthChatbot({
             </p>
           </div>
 
-          {chatCard}
+          {shouldPortalMobile ? (
+            <>
+              <div className="h-[clamp(320px,55dvh,400px)] md:hidden" aria-hidden="true" />
+              {createPortal(chatCard, document.body)}
+            </>
+          ) : (
+            chatCard
+          )}
         </div>
 
         {/* Live Camera Modal */}
@@ -1422,11 +1500,15 @@ export default function FloatingHealthChatbot({
       </div>
 
       {/* Floating Modal Window */}
-      {isOpen && (
+      {isOpen && (() => {
+        const floatingWindow = (
         <div
-          className="fixed right-3 sm:right-6 w-[min(410px,calc(100vw-1.5rem))] h-[min(540px,calc(100dvh-5.5rem))] rounded-3xl shadow-2xl border border-emerald-200/90 bg-white flex flex-col z-50 overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200"
+          className={`fixed z-50 bg-white flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200 ${isMaximized && isMobileViewport
+            ? 'inset-0 w-full h-[100dvh] rounded-none md:inset-auto md:right-6 md:w-[min(410px,calc(100vw-1.5rem))] md:h-[min(540px,calc(100dvh-5.5rem))] md:rounded-3xl md:shadow-2xl md:border md:border-emerald-200/90'
+            : 'right-3 sm:right-6 w-[min(410px,calc(100vw-1.5rem))] h-[min(540px,calc(100dvh-5.5rem))] rounded-3xl shadow-2xl border border-emerald-200/90'
+            }`}
           style={{
-            bottom: 'max(4.5rem, calc(env(safe-area-inset-bottom) + 3.75rem))',
+            bottom: isMaximized && isMobileViewport ? undefined : 'max(4.5rem, calc(env(safe-area-inset-bottom) + 3.75rem))',
             boxShadow: '0 20px 50px -10px rgba(13, 92, 58, 0.28), 0 0 0 1px rgba(13, 92, 58, 0.15)'
           }}
         >
@@ -1461,8 +1543,8 @@ export default function FloatingHealthChatbot({
               </button>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer"
+                onClick={() => { setIsMaximized(false); setIsOpen(false); }}
+                className="p-2 rounded-lg hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer"
                 title="Close chat"
               >
                 <X className="w-4 h-4" />
@@ -1600,7 +1682,11 @@ export default function FloatingHealthChatbot({
           {/* Input Bar */}
           {renderInputBar()}
         </div>
-      )}
+        );
+        return isMaximized && isMobileViewport && typeof document !== 'undefined'
+          ? createPortal(floatingWindow, document.body)
+          : floatingWindow;
+      })()}
 
       {/* Live Camera Modal */}
       {renderCameraModal()}
@@ -1629,7 +1715,7 @@ export default function FloatingHealthChatbot({
               onChange={(e) => setWhatsappPreviewText(e.target.value)}
               className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#059669]"
             />
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setWhatsappPreviewText(null)}
@@ -1637,6 +1723,15 @@ export default function FloatingHealthChatbot({
               >
                 Cancel
               </button>
+              {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                <button
+                  type="button"
+                  onClick={handleNativeShare}
+                  className="px-3 py-1.5 rounded-lg border border-emerald-300 text-xs font-bold text-[#059669] hover:bg-emerald-50 cursor-pointer"
+                >
+                  Share via Device
+                </button>
+              )}
               <button
                 type="button"
                 onClick={confirmWhatsAppShare}

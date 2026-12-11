@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   BookOpen,
   ListCheck,
@@ -22,6 +22,7 @@ import {
   Stethoscope
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import CardFooter from './common/CardFooter';
 import { getLocalizedCard, getLocalizedCatalog } from '../data/clinicalCardsCatalog';
 
 export default function HealthCardShowcase({ 
@@ -476,6 +477,12 @@ export default function HealthCardShowcase({
           </button>
 
         </div>
+
+        <CardFooter
+          contentId={activeCard.id}
+          locale={currentLang}
+          reviewStatus="pending"
+        />
 
       </div>
 

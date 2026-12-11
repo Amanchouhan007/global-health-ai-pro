@@ -27,6 +27,8 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
   const [files, setFiles] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     category: '',
@@ -39,14 +41,22 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
 
   useEffect(() => {
     let active = true;
+    setCategoriesLoading(true);
+    setCategoriesError('');
     fetch(apiUrl('/api/categories'))
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Failed'))))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((data) => {
         if (!active) return;
         const list = Array.isArray(data?.categories) ? data.categories.filter((c) => c.is_active !== 0) : [];
         setCategories(list);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (!active) return;
+        setCategoriesError(err?.message || 'Failed to load categories');
+      })
+      .finally(() => {
+        if (active) setCategoriesLoading(false);
+      });
     return () => { active = false; };
   }, []);
 
@@ -305,7 +315,7 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
               <span>Indexing Standards</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-300 leading-relaxed">
-              Text is automatically extracted, segmented into 500-token semantic chunks with 50-token overlap, and vectorized using medical domain embeddings.
+              Text is extracted (with optional OCR if configured), parsed into clinical cards or character-window chunks, and indexed for MySQL FULLTEXT retrieval (vector embeddings are added only when configured). All uploads remain Pending Clinical Review until approved.
             </p>
           </div>
 
@@ -343,10 +353,13 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                 </label>
                 <select
                   value={formData.category}
+                  disabled={categoriesLoading}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value, subcategory: '' })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200/80 dark:border-slate-700 focus:border-[#059669] dark:focus:border-emerald-400 outline-none text-xs sm:text-sm text-slate-900 dark:text-white font-medium bg-white dark:bg-[#0B132B]"
                 >
-                  <option value="" className="dark:bg-[#0B132B] dark:text-white">-- Select Primary Medical Category --</option>
+                  <option value="" className="dark:bg-[#0B132B] dark:text-white">
+                    {categoriesLoading ? 'Loading categories...' : '-- Select Primary Medical Category --'}
+                  </option>
                   {categories.map((cat) => {
                     const label = cat.title || cat.name || cat.slug || cat.id;
                     return (
@@ -356,6 +369,9 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                     );
                   })}
                 </select>
+                {categoriesError && (
+                  <p className="mt-1 text-[11px] font-semibold text-rose-600">{categoriesError}</p>
+                )}
               </div>
 
               <div>
@@ -443,15 +459,18 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                   <span className="font-black text-slate-900 dark:text-white text-sm flex items-center gap-2">
                     {pipelineState.step === 'completed' ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                    ) : pipelineState.step === 'failed' ? (
+                      <AlertTriangle className="w-5 h-5 text-rose-500" />
                     ) : (
                       <RefreshCw className="w-5 h-5 text-[#059669] dark:text-emerald-400 animate-spin" />
                     )}
                     <span>
-                      {pipelineState.step === 'validating' && 'Stage 1/4: File Validation & Security Scan...'}
-                      {pipelineState.step === 'extracting' && 'Stage 2/4: Text Extraction & OCR Parsing...'}
-                      {pipelineState.step === 'chunking' && 'Stage 3/4: Semantic Chunking & Metadata Binding...'}
-                      {pipelineState.step === 'indexing' && 'Stage 4/4: Vector Embedding & Knowledge Indexing...'}
+                      {pipelineState.step === 'validating' && 'Stage 1/4: File Validation...'}
+                      {pipelineState.step === 'extracting' && 'Stage 2/4: Uploading & Text Extraction...'}
+                      {pipelineState.step === 'chunking' && 'Stage 3/4: Card Parsing & Chunking...'}
+                      {pipelineState.step === 'indexing' && 'Stage 4/4: FULLTEXT Knowledge Indexing...'}
                       {pipelineState.step === 'completed' && 'Uploaded & Extracted! Pending Clinical Review.'}
+                      {pipelineState.step === 'failed' && 'Upload or Extraction Failed.'}
                     </span>
                   </span>
                   <span className="font-black text-[#059669] dark:text-emerald-400 text-sm">{pipelineState.progress}%</span>
@@ -481,9 +500,9 @@ export default function UploadDocumentScreen({ navigateTo, showToast }) {
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>{t('admin', 'stepChunked', 'Chunked')}</span>
                   </div>
-                  <div className={`p-2 rounded-lg flex items-center gap-1.5 ${pipelineState.progress === 100 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{t('admin', 'stepIndexed', 'Indexed')}</span>
+                  <div className={`p-2 rounded-lg flex items-center gap-1.5 ${pipelineState.progress === 100 ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-400'}`}>
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>{t('admin', 'stepPendingReview', 'Pending Review')}</span>
                   </div>
                 </div>
 
